@@ -27,6 +27,10 @@ try {
     require_once __DIR__ . '/../include/bootstrap.php';
     require_once __DIR__ . '/../include/ui.php';
     require_once __DIR__ . '/../include/report_fallback.php';
+    require_once __DIR__ . '/../include/timezone.php';
+    if (!empty($_SESSION['timezone'])) {
+        @date_default_timezone_set(mikhmon_valid_timezone((string)$_SESSION['timezone']));
+    }
     mikhmon_require_schema();
 
     $db = mikhmon_database();
@@ -51,6 +55,12 @@ try {
     $data = $sales->paginate($session, $filter, $page, $perPage, 'date', 'desc');
     $stats = $sales->stats($session, $filterMeta['server'] !== '' ? $filterMeta['server'] : null);
     $status = $service->summary($session);
+    $cachedHotspot = \Mikhmon\Router\HotspotServerResolver::fromCache($session, true);
+    $serverOptions = \Mikhmon\Router\HotspotServerResolver::filterOptions(
+        $cachedHotspot['names'],
+        $sales->serverNames($session),
+        $filterMeta['server']
+    );
 
     $baseQuery = \Mikhmon\Support\SalesFilter::query($filterMeta, $session);
     $baseUrl = './?' . http_build_query($baseQuery);
@@ -85,6 +95,7 @@ try {
         'pager_html' => mikhmon_pager((int)$data['total'], (int)$data['page'], (int)$data['perPage'], $baseUrl),
         'stats' => $stats,
         'status' => $status,
+        'server_options' => $serverOptions,
         'source_badge_html' => mikhmon_source_badge($status),
         'checked_at' => date('Y-m-d H:i:s'),
     ), JSON_UNESCAPED_SLASHES);

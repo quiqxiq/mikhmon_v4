@@ -99,15 +99,48 @@ final class ResultCache
      */
     public static function get(string $session, string $key)
     {
+        $entry = self::peek($session, $key, false);
+        return $entry !== null ? $entry['data'] : null;
+    }
+
+    /**
+     * Read cached entry metadata, optionally returning expired (stale) data.
+     *
+     * @return array{data:mixed,created_at:int,expires_at:int,stale:bool}|null
+     */
+    public static function peek(string $session, string $key, bool $allowExpired = false): ?array
+    {
         $hash = self::hash($session, $key);
+        $now = time();
         if (isset(self::$memo[$hash])) {
-            return self::$memo[$hash]['data'];
-        }
-        $cached = self::readFile($hash, $session);
-        if ($cached === null || $cached['expires_at'] < time()) {
+            $memo = self::$memo[$hash];
+            $created = isset($memo['created_at']) ? (int)$memo['created_at'] : $now;
+            $stale = !empty($memo['stale']);
+            if (!$stale || $allowExpired) {
+                return array(
+                    'data' => $memo['data'],
+                    'created_at' => $created,
+                    'expires_at' => $created,
+                    'stale' => $stale,
+                );
+            }
             return null;
         }
-        return $cached['data'];
+        $cached = self::readFile($hash, $session);
+        if ($cached === null) {
+            return null;
+        }
+        $expiresAt = isset($cached['expires_at']) ? (int)$cached['expires_at'] : 0;
+        $isExpired = $expiresAt < $now;
+        if ($isExpired && !$allowExpired) {
+            return null;
+        }
+        return array(
+            'data' => $cached['data'],
+            'created_at' => isset($cached['created_at']) ? (int)$cached['created_at'] : 0,
+            'expires_at' => $expiresAt,
+            'stale' => $isExpired,
+        );
     }
 
     public static function flushSession(string $session): void

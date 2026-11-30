@@ -35,13 +35,19 @@ include('../lang/'.$langid.'.php');
 
   // Do not hold the PHP session lock while talking to the router.
   $need_logging_setup = ($load === 'logs') && empty($_SESSION[$session.'logging_disk']);
+  $session_timezone = isset($_SESSION['timezone']) ? (string)$_SESSION['timezone'] : '';
   session_write_close();
 
 // routeros api
   require_once(__DIR__ . '/../include/bootstrap.php');
+  include_once('../include/timezone.php');
+  if ($session_timezone !== '') {
+    @date_default_timezone_set(mikhmon_valid_timezone($session_timezone));
+  }
   include_once('../lib/routeros_api.class.php');
   include_once('../lib/router.php');
   include_once('../lib/formatbytesbites.php');
+  include_once('../include/report_fallback.php');
   $API = new RouterosAPI();
   $API->debug = false;
 
@@ -208,39 +214,73 @@ include('../lang/'.$langid.'.php');
 } else if ($load == "servers") {
   try {
     $API->connect($iphost, $userhost, decrypt($passwdhost));
-    $hotspotRead = mikhmon_router_cached($API, $session, '/ip/hotspot/print', array('.proplist' => 'name'), 20);
+    $hotspotRead = mikhmon_router_cached(
+      $API,
+      $session,
+      \Mikhmon\Router\HotspotServerResolver::CACHE_COMMAND,
+      \Mikhmon\Router\HotspotServerResolver::cacheParams(),
+      \Mikhmon\Router\HotspotServerResolver::DEFAULT_TTL
+    );
     $activeRead = mikhmon_router_cached($API, $session, '/ip/hotspot/active/print', array('.proplist' => 'server'), 15);
     $usersRead = mikhmon_router_cached($API, $session, '/ip/hotspot/user/print', array('.proplist' => 'server'), 15);
 
     $dashSalesStats = array();
     $salesRepo = new \Mikhmon\Storage\SalesRepository(mikhmon_database());
-    foreach ($salesRepo->serverStats($session) as $row) {
-      $dashSalesStats[(string)$row['server_name']] = $row;
+    if ($salesRepo->count($session) > 0) {
+      foreach ($salesRepo->serverStats($session) as $row) {
+        $dashSalesStats[(string)$row['server_name']] = $row;
+      }
+    } else {
+      $liveCached = mikhmon_live_cache_read('live-sales', $session, 120);
+      if (is_array($liveCached) && !empty($liveCached['rows']) && is_array($liveCached['rows'])) {
+        $todayKey = date('Y-m-d');
+        $monthKey = date('Y-m');
+        foreach ($liveCached['rows'] as $liveRow) {
+          if (!is_array($liveRow)) { continue; }
+          $srvKey = trim((string)(isset($liveRow['server_name']) ? $liveRow['server_name'] : ''));
+          if ($srvKey === '') { $srvKey = '__none__'; }
+          if (!isset($dashSalesStats[$srvKey])) {
+            $dashSalesStats[$srvKey] = array(
+              'server_name' => $srvKey,
+              'total_count' => 0,
+              'today_count' => 0,
+              'today_sum' => 0.0,
+              'month_count' => 0,
+              'month_sum' => 0.0,
+            );
+          }
+          $price = (float)(isset($liveRow['price']) ? $liveRow['price'] : 0);
+          $dKey = (string)(isset($liveRow['date_key']) ? $liveRow['date_key'] : '');
+          $mKey = (string)(isset($liveRow['month_key']) ? $liveRow['month_key'] : substr($dKey, 0, 7));
+          $dashSalesStats[$srvKey]['total_count']++;
+          if ($dKey === $todayKey) {
+            $dashSalesStats[$srvKey]['today_count']++;
+            $dashSalesStats[$srvKey]['today_sum'] += $price;
+          }
+          if ($mKey === $monthKey) {
+            $dashSalesStats[$srvKey]['month_count']++;
+            $dashSalesStats[$srvKey]['month_sum'] += $price;
+          }
+        }
+      }
     }
+
+    // Strictly build KPI cards from cached /ip/hotspot/print (never include "all" or "__none__").
     $serverMap = array();
-    foreach ((array)$hotspotRead['data'] as $srv) {
-      $name = isset($srv['name']) ? trim((string)$srv['name']) : '';
-      if ($name !== '') { $serverMap[$name] = array('name' => $name, 'active' => 0, 'users' => 0); }
+    foreach (\Mikhmon\Router\HotspotServerResolver::extractNames($hotspotRead['data']) as $name) {
+      $serverMap[$name] = array('name' => $name, 'active' => 0, 'users' => 0);
     }
     foreach ((array)$activeRead['data'] as $act) {
       $name = isset($act['server']) ? trim((string)$act['server']) : '';
-      if ($name === '') { continue; }
-      if (!isset($serverMap[$name])) { $serverMap[$name] = array('name' => $name, 'active' => 0, 'users' => 0); }
+      if ($name === '' || !isset($serverMap[$name])) { continue; }
       $serverMap[$name]['active']++;
     }
     foreach ((array)$usersRead['data'] as $usr) {
       $name = isset($usr['server']) ? trim((string)$usr['server']) : '';
-      if ($name === '' || $name === 'all') { continue; }
-      if (!isset($serverMap[$name])) { $serverMap[$name] = array('name' => $name, 'active' => 0, 'users' => 0); }
+      if ($name === '' || strtolower($name) === 'all' || !isset($serverMap[$name])) { continue; }
       $serverMap[$name]['users']++;
     }
-    foreach ($dashSalesStats as $name => $row) {
-      if ($name === '__none__') { continue; }
-      if (!isset($serverMap[$name])) { $serverMap[$name] = array('name' => $name, 'active' => 0, 'users' => 0); }
-    }
-    if (isset($dashSalesStats['__none__'])) {
-      $serverMap['__none__'] = array('name' => '__none__', 'active' => 0, 'users' => 0);
-    }
+
     $serverRows = array();
     foreach ($serverMap as $name => $base) {
       $stats = isset($dashSalesStats[$name]) ? $dashSalesStats[$name] : null;
@@ -261,12 +301,13 @@ include('../lang/'.$langid.'.php');
     };
     \Mikhmon\Http\View::render('components/server-cards', array(
       'rows' => $serverRows,
+      'archiveStats' => isset($dashSalesStats['__none__']) ? $dashSalesStats['__none__'] : null,
       'formatMoney' => $dash_spr_fmt,
       'session' => $session,
       'cachedAt' => max((int)$hotspotRead['created_at'], (int)$activeRead['created_at'], (int)$usersRead['created_at']),
     ));
   } catch (\Throwable $e) {
-    echo '<div class="card" style="margin-top:10px;"><div class="card-header"><h3><i class="fa fa-server"></i> Per Server</h3></div><div class="card-body"><span class="text-red">Data server gagal dimuat: ' . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8') . '. <a href="?session=' . urlencode((string)$session) . '&refresh=1">Coba lagi</a></span></div></div>';
+    echo '<div id="mmServerCards" class="card" style="margin-top:10px;"><div class="card-header"><h3><i class="fa fa-server"></i> Per Server</h3></div><div class="card-body"><span class="text-red">Data server gagal dimuat: ' . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8') . '. <a href="?session=' . urlencode((string)$session) . '&refresh=1">Coba lagi</a></span></div></div>';
   }
 } else if ($load == "logs") {
 

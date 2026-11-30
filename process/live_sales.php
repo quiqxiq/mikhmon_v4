@@ -21,6 +21,10 @@ if (!isset($_SESSION['mikhmon'])) {
 require_once(__DIR__ . '/../include/bootstrap.php');
 require_once(__DIR__ . '/../lib/router.php');
 require_once(__DIR__ . '/../include/report_fallback.php');
+require_once(__DIR__ . '/../include/timezone.php');
+if (!empty($_SESSION['timezone'])) {
+    @date_default_timezone_set(mikhmon_valid_timezone((string)$_SESSION['timezone']));
+}
 
 $session = isset($_GET['session']) ? (string)$_GET['session'] : '';
 if ($session === '' || preg_match('/^[A-Za-z0-9_.-]+$/', $session) !== 1) {
@@ -34,28 +38,6 @@ $compareMode = isset($_GET['compare']) && (string)$_GET['compare'] === '1';
 $fresh = isset($_GET['fresh']) && (string)$_GET['fresh'] === '1';
 $meta = \Mikhmon\Support\SalesFilter::fromQuery($_GET);
 $filter = $meta['filter'];
-
-function mm_live_match(array $parsed, array $filter): bool
-{
-    $date = (string)($parsed['date_key'] ?? '');
-    if (!empty($filter['date_from']) && $date < $filter['date_from']) { return false; }
-    if (!empty($filter['date_to']) && $date > $filter['date_to']) { return false; }
-    if (!empty($filter['month_key']) && (string)($parsed['month_key'] ?? '') !== $filter['month_key']) { return false; }
-    if (!empty($filter['month_name']) && substr($date, 5, 2) !== $filter['month_name']) { return false; }
-    if (!empty($filter['year']) && substr($date, 0, 4) !== $filter['year']) { return false; }
-    if (!empty($filter['server'])) {
-        $server = (string)($parsed['server_name'] ?? '');
-        if ($filter['server'] === '__none__') {
-            if ($server !== '') { return false; }
-        } elseif ($server !== $filter['server']) { return false; }
-    }
-    if (!empty($filter['q'])) {
-        $q = strtolower((string)$filter['q']);
-        $hay = strtolower((string)($parsed['username'] ?? '') . ' ' . (string)($parsed['sale_comment'] ?? '') . ' ' . (string)($parsed['profile'] ?? ''));
-        if (strpos($hay, $q) === false) { return false; }
-    }
-    return true;
-}
 
 $today = date('Y-m-d');
 $month = date('Y-m');
@@ -112,7 +94,7 @@ $emitRow = static function (array $parsed, string $name) use ($filter, $summaryM
             }
         }
     }
-    if (!mm_live_match($parsed, $filter)) { return; }
+    if (!mikhmon_live_row_matches($parsed, $filter)) { return; }
     $count++;
     $price = (float)($parsed['price'] ?? 0);
     $summary['total_count']++;

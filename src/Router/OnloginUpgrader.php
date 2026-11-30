@@ -24,9 +24,10 @@ final class OnloginUpgrader
     public static function serverLookupSnippet(): string
     {
         return ':local mmsrv ""; '
-            . ':foreach mma in=[/ip/hotspot/active/find where user=$user] do={ :set mmsrv [ /ip/hotspot/active/get $mma server ] }; '
-            . ':if ($mmsrv = "") do={ :local mmu [/ip/hotspot/user/find where name=$user]; :if ([:len $mmu] > 0) do={ :set mmsrv [/ip/hotspot/user/get $mmu server] } }; '
-            . ':if ($mmsrv = "") do={ :local mmh [/ip/hotspot/find where interface=$interface]; :if ([:len $mmh] > 0) do={ :set mmsrv [/ip/hotspot/get $mmh name] } }; ';
+            . ':foreach mma in=[/ip/hotspot/active/find where user="$user"] do={ :set mmsrv [ /ip/hotspot/active/get $mma server ] }; '
+            . ':if ($mmsrv = "" || $mmsrv = "all") do={ :foreach mmh in=[/ip/hotspot/find where interface=$interface] do={ :set mmsrv [/ip/hotspot/get $mmh name] } }; '
+            . ':if ($mmsrv = "" || $mmsrv = "all") do={ :local mmu [/ip/hotspot/user/find where name="$user"]; :if ([:len $mmu] > 0) do={ :local mmus [/ip/hotspot/user/get $mmu server]; :if ($mmus != "" && $mmus != "all") do={ :set mmsrv $mmus } } }; '
+            . ':if ($mmsrv = "all") do={ :set mmsrv "" }; ';
     }
 
     /**
@@ -91,11 +92,11 @@ final class OnloginUpgrader
             return null;
         }
 
-        // Older Mikhmon generator: inline /system script add name="...";
-        $pattern = '/\/system script add\s+name="([^"]*)"\s+source="([^"]*)"\s+comment="mikhmon"/';
+        // Older Mikhmon generator: inline /system script add name="..." ... comment=mikhmon
+        $pattern = '/\/system script add\s+name="([^"]*)"([^}\r\n]*?comment="?mikhmon"?)/';
         if (preg_match($pattern, $onlogin, $m) === 1) {
             $newRecord = self::serverLookupSnippet()
-                . '/system script add name="' . $m[1] . '|#MMSRV1#|$mmsrv" source="' . $m[2] . '" comment="mikhmon"';
+                . '/system script add name="' . $m[1] . '|#MMSRV1#|$mmsrv"' . $m[2];
             return preg_replace($pattern, $newRecord, $onlogin, 1);
         }
         return null;

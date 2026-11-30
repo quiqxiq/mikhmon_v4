@@ -62,6 +62,7 @@ $stats = array('month_sum' => 0.0, 'prev_sum' => 0.0, 'today_count' => 0, 'today
 $status = array('empty' => true, 'in_sync' => false, 'db' => array('total' => 0, 'missing' => 0), 'router' => array('records' => 0, 'complete' => false));
 $serverNames = array();
 $yearKeys = array();
+$dbSessionCount = 0;
 
 try {
     mikhmon_require_schema();
@@ -74,9 +75,13 @@ try {
     $status = $service->summary($session);
     $serverNames = $sales->serverNames($session);
     $yearKeys = $sales->yearKeys($session);
+    $dbSessionCount = $sales->count($session);
 } catch (Throwable $e) {
     $dbError = $e->getMessage();
 }
+
+$cachedHotspot = \Mikhmon\Router\HotspotServerResolver::fromCache($session, true);
+$serverOptions = \Mikhmon\Router\HotspotServerResolver::filterOptions($cachedHotspot['names'], $serverNames, $serverFilter);
 
 $filterTotal = (int)$data['total'];
 $filterSum = (float)$data['sum'];
@@ -86,7 +91,7 @@ $deltaPct = $stats['prev_sum'] > 0 ? ($delta / $stats['prev_sum'] * 100) : ($sta
 $monthOptions = \Mikhmon\Support\SalesFilter::months();
 $yearOptions = array_values(array_unique(array_merge($yearKeys, array(date('Y')))));
 rsort($yearOptions);
-$useLiveFallback = ($dbError !== '') || ($data['total'] === 0);
+$useLiveFallback = ($dbError !== '') || ($dbSessionCount === 0);
 
 // Explicit delete: local DB and/or router scripts for the current filter.
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_data'])) {
@@ -195,6 +200,7 @@ $actions = $syncButton
       <form method="get" action="./" class="mm-toolbar" id="mmFilterForm">
         <input type="hidden" name="report" value="selling">
         <input type="hidden" name="session" value="<?= mikhmon_e($session); ?>">
+        <input type="hidden" name="month_key" id="f-month-key" value="<?= mikhmon_e($monthKey !== null ? $monthKey : ''); ?>">
         <div class="mm-field">
           <label for="f-date-from">Dari tanggal</label>
           <input class="mm-input" id="f-date-from" type="date" name="date_from" value="<?= mikhmon_e($dateFrom !== null ? $dateFrom : ''); ?>">
@@ -226,9 +232,8 @@ $actions = $syncButton
           <label for="f-server">Server</label>
           <select class="mm-select" id="f-server" name="server">
             <option value="">Semua server</option>
-            <?php foreach ($serverNames as $srv): ?>
-              <?php $srvValue = $srv === '' ? '__none__' : $srv; ?>
-              <option value="<?= mikhmon_e($srvValue); ?>" <?= $serverFilter === $srvValue ? 'selected' : ''; ?>><?= $srv === '' ? 'Tanpa server (data lama)' : mikhmon_e($srv); ?></option>
+            <?php foreach ($serverOptions as $opt): ?>
+              <option value="<?= mikhmon_e($opt['value']); ?>" <?= $serverFilter === $opt['value'] ? 'selected' : ''; ?>><?= mikhmon_e($opt['label']); ?></option>
             <?php endforeach; ?>
           </select>
         </div>
@@ -239,6 +244,51 @@ $actions = $syncButton
         <button class="btn bg-primary" type="submit"><i class="fa fa-search"></i> Filter</button>
         <a class="btn bg-secondary" id="mmFilterReset" href="./?report=selling&session=<?= mikhmon_e($session); ?>"><i class="fa fa-eraser"></i> Reset</a>
       </form>
+      <script>
+      (function () {
+        var form = document.getElementById('mmFilterForm');
+        var monthKeyInput = document.getElementById('f-month-key');
+        if (form && monthKeyInput) {
+          ['f-date-from', 'f-date-to', 'f-month-name', 'f-year'].forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el) {
+              el.addEventListener('change', function () { monthKeyInput.value = ''; });
+            }
+          });
+        }
+        window.mmSyncServerSelect = function (options) {
+          var sel = document.getElementById('f-server');
+          if (!sel || !Array.isArray(options)) { return; }
+          var current = sel.value || (new URLSearchParams(location.search).get('server') || '');
+          while (sel.options.length > 1) { sel.remove(1); }
+          var seen = {};
+          options.forEach(function (opt) {
+            if (!opt || !opt.value || seen[opt.value]) { return; }
+            seen[opt.value] = true;
+            var o = document.createElement('option');
+            o.value = opt.value;
+            o.textContent = opt.label || opt.value;
+            if (current === opt.value) { o.selected = true; }
+            sel.appendChild(o);
+          });
+          if (current && !seen[current]) {
+            var extra = document.createElement('option');
+            extra.value = current;
+            extra.textContent = current === '__none__' ? 'Tanpa server (data lama)' : current;
+            extra.selected = true;
+            sel.appendChild(extra);
+          }
+        };
+        <?php if (empty($cachedHotspot['fresh'])): ?>
+        fetch('./process/hotspot_servers.php?session=' + encodeURIComponent(<?= json_encode((string)$session); ?>), {credentials: 'same-origin'})
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            if (d && d.ok && Array.isArray(d.options)) { window.mmSyncServerSelect(d.options); }
+          })
+          .catch(function () {});
+        <?php endif; ?>
+      })();
+      </script>
 
       <?php if ($useLiveFallback): ?>
         <div id="mmLiveSales" class="mm-live-panel" data-session="<?= mikhmon_e($session); ?>">
@@ -309,23 +359,94 @@ $actions = $syncButton
               onPerPage: function (size) { perPage = size; page = 1; renderPage(); }
             });
           }
-          function updateKpis() {
-            var total = 0, today = 0, month = 0, totalCount = allRows.length;
-            var todayCount = 0, monthCount = 0;
+          function updateKpis(withKpiCards) {
+            var filteredTotal = 0, filteredCount = allRows.length;
             allRows.forEach(function (row) {
+              filteredTotal += Number(row.price || 0);
+            });
+            var totalHtml = '<b>' + filteredCount.toLocaleString('id-ID') + '</b> transaksi · <b>' + money(filteredTotal) + '</b>';
+            var headSummary = document.getElementById('mmHeaderSummary');
+            if (headSummary) { headSummary.innerHTML = totalHtml; }
+            var totalEl = document.getElementById('mmReportTotal');
+            if (totalEl) { totalEl.innerHTML = 'Total: ' + totalHtml; }
+            if (!withKpiCards) { return; }
+
+            var params = new URLSearchParams(location.search);
+            var srv = params.get('server') || '';
+            var cachedAll = readLiveCache();
+            var kpiRows = allRows;
+            if (cachedAll && cachedAll.length) {
+              kpiRows = srv
+                ? cachedAll.filter(function (row) {
+                    var rs = String(row.server_name || '');
+                    return srv === '__none__' ? rs === '' : rs === srv;
+                  })
+                : cachedAll;
+            }
+            var total = 0, today = 0, month = 0, prevMonthSum = 0, totalCount = kpiRows.length;
+            var todayCount = 0, monthCount = 0;
+            var curYear = Number(serverMonth.slice(0, 4));
+            var curMon = Number(serverMonth.slice(5, 7));
+            var prevDate = new Date(curYear, curMon - 2, 1);
+            var prevMonth = prevDate.getFullYear() + '-' + String(prevDate.getMonth() + 1).padStart(2, '0');
+            kpiRows.forEach(function (row) {
               var price = Number(row.price || 0); total += price;
-              if (row.date_key === serverToday) { today += price; todayCount++; }
-              if (String(row.date_key || '').slice(0, 7) === serverMonth) { month += price; monthCount++; }
+              var dk = String(row.date_key || '');
+              var mk = dk.slice(0, 7);
+              if (dk === serverToday) { today += price; todayCount++; }
+              if (mk === serverMonth) { month += price; monthCount++; }
+              if (mk === prevMonth) { prevMonthSum += price; }
             });
             var set = function (id, value) { var el = document.getElementById(id); if (el) { el.textContent = value; } };
-            set('mmKpiMonthValue', money(month)); set('mmKpiMonthNote', monthCount.toLocaleString('id-ID') + ' voucher (live)');
+            var delta = month - prevMonthSum;
+            var deltaPct = prevMonthSum > 0 ? (delta / prevMonthSum * 100) : (month > 0 ? 100 : 0);
+            set('mmKpiMonthValue', money(month));
+            var monthNote = document.getElementById('mmKpiMonthNote');
+            if (monthNote) {
+              monthNote.innerHTML = '<span class="' + (delta >= 0 ? 'text-green' : 'text-red') + '"><i class="fa fa-arrow-' + (delta >= 0 ? 'up' : 'down') + '"></i> '
+                + Math.abs(deltaPct).toLocaleString('id-ID', {minimumFractionDigits: 1, maximumFractionDigits: 1}) + '%</span> ('
+                + (delta >= 0 ? '+' : '-') + money(Math.abs(delta)) + ') dari bulan lalu (live)';
+            }
             set('mmKpiTodayValue', money(today)); set('mmKpiTodayNote', todayCount.toLocaleString('id-ID') + ' voucher terjual (live)');
             set('mmKpiTotalCount', totalCount.toLocaleString('id-ID')); set('mmKpiTotalNote', 'total voucher (live)');
             set('mmKpiTotalSum', money(total)); set('mmKpiTotalSumNote', 'total penjualan (live)');
-            var totalEl = document.getElementById('mmReportTotal');
-            if (totalEl) { totalEl.innerHTML = 'Total: <b>' + totalCount.toLocaleString('id-ID') + '</b> transaksi · <b>' + money(total) + '</b>'; }
           }
-          function renderPage() {
+          function syncLiveMeta() {
+            var params = new URLSearchParams(location.search);
+            var qsNow = location.search.replace(/^\?/, '');
+            ['mmBtnCsv', 'mmBtnPrint'].forEach(function (id) {
+              var link = document.getElementById(id);
+              if (!link) { return; }
+              try {
+                var u = new URL(link.getAttribute('href'), location.href);
+                var tok = u.searchParams.get('token');
+                var nextParams = new URLSearchParams(qsNow);
+                nextParams.delete('report');
+                if (tok) { nextParams.set('token', tok); }
+                link.setAttribute('href', u.pathname + '?' + nextParams.toString());
+              } catch (e) {}
+            });
+            var parts = [];
+            var df = params.get('date_from') || '';
+            var dt = params.get('date_to') || '';
+            if (df || dt) { parts.push(df === dt ? df : (df || 'awal') + ' – ' + (dt || 'sekarang')); }
+            var mn = params.get('month_name') || '';
+            var yr = params.get('year') || '';
+            if (mn) { parts.push('Bulan ' + mn + (yr ? ' ' + yr : '')); }
+            else if (yr) { parts.push('Tahun ' + yr); }
+            var mk = params.get('month_key') || '';
+            if (mk) { parts.push(mk); }
+            var srv = params.get('server') || '';
+            if (srv) { parts.push('Server: ' + (srv === '__none__' ? 'Tanpa server' : srv)); }
+            var labelText = parts.length ? parts.join(' · ') : 'Semua data';
+            setText('mmPeriodLabel', labelText);
+            var cardLbl = document.querySelector('#mmCardPeriodLabel span');
+            if (cardLbl) { cardLbl.textContent = labelText; }
+            var delLbl = document.getElementById('mmDeleteFilterLabel');
+            if (delLbl) { delLbl.textContent = labelText; }
+          }
+          function setText(id, value) { var el = document.getElementById(id); if (el) { el.textContent = value; } }
+          function renderPage(withKpiCards) {
             if (!body) { return; }
             body.innerHTML = '';
             var start = (page - 1) * perPage;
@@ -333,19 +454,23 @@ $actions = $syncButton
             for (var i = start; i < end; i++) {
               var row = allRows[i];
               var tr = document.createElement('tr');
-              [String(i + 1), row.date_key, row.time_key, row.server_name, row.username, row.profile, row.sale_comment, money(row.price)].forEach(function (value) {
-                var td = document.createElement('td'); td.textContent = value || ''; tr.appendChild(td);
+              [String(i + 1), row.date_key, row.time_key, row.server_name, row.username, row.profile, row.sale_comment, money(row.price)].forEach(function (value, cIdx) {
+                var td = document.createElement('td');
+                if (cIdx === 6) { td.className = 'is-wrap'; }
+                if (cIdx === 7) { td.className = 'is-num'; }
+                td.textContent = value || '';
+                tr.appendChild(td);
               });
               body.appendChild(tr);
             }
             if (wrap) { wrap.style.display = allRows.length ? '' : 'none'; }
             if (empty) { empty.style.display = allRows.length ? 'none' : ''; }
-            updateKpis();
+            updateKpis(!!withKpiCards);
             renderPager();
           }
           function scheduleRender() {
             if (pendingRender) { return; }
-            pendingRender = window.setTimeout(function () { pendingRender = 0; renderPage(); }, 120);
+            pendingRender = window.setTimeout(function () { pendingRender = 0; renderPage(false); }, 120);
           }
           function scheduleRefresh() {
             if (refreshTimer) { clearTimeout(refreshTimer); }
@@ -357,10 +482,12 @@ $actions = $syncButton
             var dt = params.get('date_to') || '';
             var mn = params.get('month_name') || '';
             var yr = params.get('year') || '';
+            var mk = params.get('month_key') || '';
             var srv = params.get('server') || '';
             var q = (params.get('q') || '').trim().toLowerCase();
             if (df && d < df) { return false; }
             if (dt && d > dt) { return false; }
+            if (mk && d.slice(0, 7) !== mk) { return false; }
             if (mn && d.slice(5, 7) !== mn) { return false; }
             if (yr && d.slice(0, 4) !== yr) { return false; }
             if (srv) {
@@ -374,7 +501,7 @@ $actions = $syncButton
             return true;
           }
           function isUnfiltered(params) {
-            return !(params.get('date_from') || params.get('date_to') || params.get('month_name') || params.get('year') || params.get('server') || (params.get('q') || '').trim());
+            return !(params.get('date_from') || params.get('date_to') || params.get('month_name') || params.get('year') || params.get('month_key') || params.get('server') || (params.get('q') || '').trim());
           }
           var sessionKey = <?= json_encode((string)$session); ?>;
           var masterKey = 'mm_live_sales_all:' + sessionKey;
@@ -395,7 +522,7 @@ $actions = $syncButton
             var params = new URLSearchParams(location.search);
             allRows = cached.filter(function (r) { return matchLiveRow(r, params); });
             page = 1;
-            renderPage();
+            renderPage(true);
             setInfo('Menampilkan ' + allRows.length.toLocaleString('id-ID') + ' record cache · memperbarui live…');
             return true;
           }
@@ -436,8 +563,9 @@ $actions = $syncButton
                       if (event.type === 'done') {
                         allRows = nextRows;
                         if (isUnfiltered(params)) { writeLiveCache(nextRows); }
-                        page = 1;
-                        renderPage();
+                        var maxPage = Math.max(1, Math.ceil(allRows.length / perPage));
+                        if (page > maxPage) { page = maxPage; }
+                        renderPage(true);
                         setInfo('Selesai: ' + Number(event.rows).toLocaleString('id-ID') + ' record dari MikroTik.');
                         window.MM_LIVE_COUNT = Number(event.rows) || 0;
                         document.dispatchEvent(new CustomEvent('mm-live-sales-loaded', {detail: {count: window.MM_LIVE_COUNT}}));
@@ -464,12 +592,23 @@ $actions = $syncButton
           }
           var filterForm = document.getElementById('mmFilterForm');
           var resetBtn = document.getElementById('mmFilterReset');
+          function syncLiveForm() {
+            if (!filterForm) { return; }
+            var params = new URLSearchParams(location.search);
+            ['date_from', 'date_to', 'month_name', 'year', 'month_key', 'server', 'q'].forEach(function (name) {
+              var el = filterForm.elements[name];
+              if (el) { el.value = params.get(name) || ''; }
+            });
+          }
           function navigateLive(nextUrl) {
             if (window.history && window.history.pushState) {
               window.history.pushState(null, '', nextUrl);
+              page = 1;
+              syncLiveForm();
+              syncLiveMeta();
               if (!applyInstantCache()) {
                 allRows = [];
-                renderPage();
+                renderPage(true);
               }
               loadLive();
             } else {
@@ -493,7 +632,10 @@ $actions = $syncButton
             });
           }
           window.addEventListener('popstate', function () {
-            if (!applyInstantCache()) { allRows = []; renderPage(); }
+            page = 1;
+            syncLiveForm();
+            syncLiveMeta();
+            if (!applyInstantCache()) { allRows = []; renderPage(true); }
             loadLive();
           });
           var cta = document.getElementById('mmLiveSyncCta');
@@ -524,18 +666,22 @@ $actions = $syncButton
               </tr>
             </thead>
             <tbody id="mmDbBody">
-              <?php foreach ($data['rows'] as $i => $row): ?>
-                <tr>
-                  <td><?= (int)(($data['page'] - 1) * $data['perPage'] + $i + 1); ?></td>
-                  <td><?= mikhmon_e($row['date_key']); ?></td>
-                  <td><?= mikhmon_e($row['time_key']); ?></td>
-                  <td><?= mikhmon_e($row['server_name']); ?></td>
-                  <td><?= mikhmon_e($row['username']); ?></td>
-                  <td><?= mikhmon_e($row['profile']); ?></td>
-                  <td class="is-wrap"><?= mikhmon_e($row['sale_comment']); ?></td>
-                  <td class="is-num"><?= mikhmon_e($fmt($row['price'])); ?></td>
-                </tr>
-              <?php endforeach; ?>
+              <?php if (empty($data['rows'])): ?>
+                <tr><td colspan="8" class="mm-muted">Tidak ada data penjualan untuk filter ini.</td></tr>
+              <?php else: ?>
+                <?php foreach ($data['rows'] as $i => $row): ?>
+                  <tr>
+                    <td><?= (int)(($data['page'] - 1) * $data['perPage'] + $i + 1); ?></td>
+                    <td><?= mikhmon_e($row['date_key']); ?></td>
+                    <td><?= mikhmon_e($row['time_key']); ?></td>
+                    <td><?= mikhmon_e($row['server_name']); ?></td>
+                    <td><?= mikhmon_e($row['username']); ?></td>
+                    <td><?= mikhmon_e($row['profile']); ?></td>
+                    <td class="is-wrap"><?= mikhmon_e($row['sale_comment']); ?></td>
+                    <td class="is-num"><?= mikhmon_e($fmt($row['price'])); ?></td>
+                  </tr>
+                <?php endforeach; ?>
+              <?php endif; ?>
             </tbody>
           </table>
         </div>
@@ -582,8 +728,18 @@ $actions = $syncButton
             var body = document.getElementById('mmDbBody');
             if (body) {
               body.innerHTML = '';
+              var rowsList = d.rows || [];
+              if (!rowsList.length) {
+                var emptyTr = document.createElement('tr');
+                var emptyTd = document.createElement('td');
+                emptyTd.colSpan = 8;
+                emptyTd.className = 'mm-muted';
+                emptyTd.textContent = 'Tidak ada data penjualan untuk filter ini.';
+                emptyTr.appendChild(emptyTd);
+                body.appendChild(emptyTr);
+              }
               var offset = ((Number(d.page || 1) - 1) * Number(d.perPage || 50));
-              (d.rows || []).forEach(function (row, idx) {
+              rowsList.forEach(function (row, idx) {
                 var tr = document.createElement('tr');
                 var cols = [
                   String(offset + idx + 1),
@@ -618,6 +774,10 @@ $actions = $syncButton
               setText('mmPeriodLabel', d.period_label);
               var cardLbl = document.querySelector('#mmCardPeriodLabel span');
               if (cardLbl) { cardLbl.textContent = d.period_label; }
+              setText('mmDeleteFilterLabel', d.period_label);
+            }
+            if (Array.isArray(d.server_options) && window.mmSyncServerSelect) {
+              window.mmSyncServerSelect(d.server_options);
             }
             var qsNow = location.search.replace(/^\?/, '');
             ['mmBtnCsv', 'mmBtnPrint'].forEach(function (id) {
@@ -720,7 +880,7 @@ $actions = $syncButton
             var form = document.getElementById('mmFilterForm');
             if (!form) { return; }
             var params = new URLSearchParams(location.search);
-            ['date_from', 'date_to', 'month_name', 'year', 'server', 'q'].forEach(function (name) {
+            ['date_from', 'date_to', 'month_name', 'year', 'month_key', 'server', 'q'].forEach(function (name) {
               var el = form.elements[name];
               if (el) { el.value = params.get(name) || ''; }
             });
@@ -833,7 +993,7 @@ $actions = $syncButton
     <form method="post" action="<?= mikhmon_e($baseUrl); ?>">
       <?= mikhmon_csrf_field(); ?>
       <input type="hidden" name="delete_data" value="1">
-      <p class="mm-muted">Filter aktif: <b><?= mikhmon_e($periodLabel); ?></b><?= $q !== '' ? ' · pencarian: ' . mikhmon_e($q) : ''; ?></p>
+      <p class="mm-muted">Filter aktif: <b id="mmDeleteFilterLabel"><?= mikhmon_e($periodLabel); ?></b><?= $q !== '' ? ' · pencarian: ' . mikhmon_e($q) : ''; ?></p>
       <label class="mm-sync-option"><input type="checkbox" name="del_db" value="1" checked> <span>Hapus dari <b>database</b></span></label>
       <label class="mm-sync-option"><input type="checkbox" name="del_router" value="1"> <span>Hapus <b>script di MikroTik</b> (lambat, mengikuti filter tanggal/bulan/server)</span></label>
       <hr style="border:none;border-top:1px solid var(--mm-border);margin:10px 0;">
