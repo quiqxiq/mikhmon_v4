@@ -252,7 +252,7 @@ if (!isset($_SESSION["mikhmon"])) {
           </div>
           </div>
             <div id="mmServerCards" class="card" style="margin-top:10px;">
-              <div class="card-header"><h3><i class="fa fa-server"></i> Per Server</h3></div>
+              <div class="card-header"><h3><i class="fa fa-server"></i> Penjualan Voucher Per-Server</h3></div>
               <div class="card-body"><span class="mm-muted"><i class="fa fa-circle-o-notch fa-spin"></i> Memuat data server...</span></div>
             </div>
             <div class="card">
@@ -477,7 +477,7 @@ if (!isset($_SESSION["mikhmon"])) {
       .catch(function () {
         var cur = document.getElementById('mmServerCards');
         if (cur) {
-          cur.innerHTML = '<div class="card-header"><h3><i class="fa fa-server"></i> Per Server</h3></div><div class="card-body"><span class="text-red">Data server gagal dimuat. <a href="?session=' + encodeURIComponent(mmSession) + '&refresh=1">Coba lagi</a></span></div>';
+          cur.innerHTML = '<div class="card-header"><h3><i class="fa fa-server"></i> Penjualan Voucher Per-Server</h3></div><div class="card-body"><span class="text-red">Data server gagal dimuat. <a href="?session=' + encodeURIComponent(mmSession) + '&refresh=1">Coba lagi</a></span></div>';
         }
       })
       .finally(function () { inFlight = false; });

@@ -7,7 +7,7 @@
  */
 ?>
 <div id="mmServerCards" class="card" style="margin-top:10px;">
-  <div class="card-header"><h3><i class="fa fa-server"></i> Per Server</h3></div>
+  <div class="card-header"><h3><i class="fa fa-server"></i> Penjualan Voucher Per-Server</h3></div>
   <div class="card-body">
     <div class="row" style="display:flex;flex-wrap:wrap;">
       <?php foreach ($rows as $srv): ?>
@@ -25,12 +25,5 @@
       <?php endforeach; ?>
       <?php if (empty($rows)): ?><div class="col-12 pd-10">-</div><?php endif; ?>
     </div>
-    <?php if (!empty($archiveStats) && ((int)($archiveStats['today_count'] ?? 0) > 0 || (int)($archiveStats['month_count'] ?? 0) > 0 || (int)($archiveStats['total_count'] ?? 0) > 0)): ?>
-      <div style="margin-top:8px;font-size:12px;opacity:.85;">
-        <a onclick="cancelPage()" href="./?report=selling&session=<?= urlencode((string)$session); ?>&server=__none__" style="color:inherit;text-decoration:underline;">
-          Arsip tanpa server: Today <b><?= htmlspecialchars($formatMoney($archiveStats['today_sum'] ?? 0), ENT_QUOTES, 'UTF-8'); ?></b> (<?= number_format((int)($archiveStats['today_count'] ?? 0), 0, ',', '.'); ?>) · Month <b><?= htmlspecialchars($formatMoney($archiveStats['month_sum'] ?? 0), ENT_QUOTES, 'UTF-8'); ?></b> (<?= number_format((int)($archiveStats['month_count'] ?? 0), 0, ',', '.'); ?>)
-        </a>
-      </div>
-    <?php endif; ?>
   </div>
 </div>
