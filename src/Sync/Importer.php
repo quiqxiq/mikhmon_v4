@@ -7,6 +7,7 @@ namespace Mikhmon\Sync;
 use Mikhmon\Storage\Database;
 use Mikhmon\Storage\RouterRecordRepository;
 use Mikhmon\Storage\SalesRepository;
+use Mikhmon\Storage\SessionResolver;
 use Mikhmon\Storage\SyncRunRepository;
 use Mikhmon\Support\Config;
 use Mikhmon\Support\RecordParser;
@@ -78,9 +79,13 @@ final class Importer
 
             $importedNames = array();
             $invalidNames = array();
+            $resolved = SessionResolver::resolve($this->db, $session);
+            $sid = $resolved['id'];
+            $sname = $resolved['name'] !== '' ? $resolved['name'] : $session;
             $this->db->transaction(function () use (
                 $pending,
-                $session,
+                $sid,
+                $sname,
                 &$inserted,
                 &$existing,
                 &$invalid,
@@ -99,7 +104,7 @@ final class Importer
                     $rosId = isset($row['ros_script_id']) ? (string)$row['ros_script_id'] : '';
                     $scriptComment = isset($row['script_comment']) ? (string)$row['script_comment'] : '';
                     try {
-                        $didInsert = $this->sales->insertParsed($session, $name, $parsed, $rosId, $scriptComment);
+                        $didInsert = $this->sales->insertParsed($sname, $name, $parsed, $rosId, $scriptComment, $sid);
                         if ($didInsert) {
                             $inserted++;
                         } else {

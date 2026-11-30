@@ -146,9 +146,14 @@ final class ResultCache
     public static function flushSession(string $session): void
     {
         self::$memo = array();
-        $prefix = substr(sha1('session:' . $session), 0, 16) . '-';
-        foreach ((array)glob(self::dir() . '/' . $prefix . '*.json') as $file) {
-            @unlink($file);
+        $prefixes = array_unique(array(
+            substr(sha1(self::sessionScope($session)), 0, 16) . '-',
+            substr(sha1('session:' . $session), 0, 16) . '-',
+        ));
+        foreach ($prefixes as $prefix) {
+            foreach ((array)glob(self::dir() . '/' . $prefix . '*.json') as $file) {
+                @unlink($file);
+            }
         }
     }
 
@@ -175,8 +180,29 @@ final class ResultCache
 
     private static function hash(string $session, string $key): string
     {
-        $prefix = substr(sha1('session:' . $session), 0, 16);
-        return $prefix . '-' . substr(hash('sha256', self::VERSION . '|' . $session . '|' . $key), 0, 32);
+        $scope = self::sessionScope($session);
+        $prefix = substr(sha1($scope), 0, 16);
+        return $prefix . '-' . substr(hash('sha256', self::VERSION . '|' . $scope . '|' . $key), 0, 32);
+    }
+
+    private static function sessionScope(string $session): string
+    {
+        try {
+            $dbPath = Config::dbPath();
+            if (is_file($dbPath)) {
+                $pdo = new \PDO('sqlite:' . $dbPath);
+                $pdo->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
+                $st = $pdo->prepare('SELECT id FROM mikhmon_sessions WHERE name = ? LIMIT 1');
+                $st->execute(array($session));
+                $id = $st->fetchColumn();
+                if ($id !== false && (int)$id > 0) {
+                    return 'sid:' . (int)$id;
+                }
+            }
+        } catch (\Throwable $e) {
+            // Fall back to session name when DB is missing or pre-v6.
+        }
+        return 'session:' . $session;
     }
 
     /**

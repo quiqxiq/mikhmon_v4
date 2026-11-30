@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Mikhmon\Sync;
 
 use Mikhmon\Storage\Database;
+use Mikhmon\Storage\SessionResolver;
 use Mikhmon\Storage\SyncRunRepository;
 
 /**
@@ -36,28 +37,49 @@ final class Reconciler
         $run = $this->runs->lastCompleteScan($session);
         $complete = $run !== null && (int)$run['complete'] === 1;
 
+        list($rPlainWhere, $rParams, $sid) = SessionResolver::where($this->db, $session);
+        list($rWhere, $rAliasParams) = SessionResolver::where($this->db, $session, 'r');
+        list($dWhere, $dAliasParams) = SessionResolver::where($this->db, $session, 'd');
+        $joinCond = $sid > 0
+            ? 'd.session_id = r.session_id AND d.name = r.name'
+            : 'd.session_id = 0 AND d.session = r.session AND d.name = r.name';
+        $revJoinCond = $sid > 0
+            ? 'r.session_id = d.session_id AND r.name = d.name'
+            : 'r.session_id = 0 AND r.session = d.session AND r.name = d.name';
+
+        $params = array_merge(
+            $rParams,
+            $rParams,
+            $rAliasParams,
+            $rAliasParams,
+            $dAliasParams,
+            $rParams,
+            $rParams,
+            $rParams,
+            $rParams
+        );
         $row = $this->db->fetchOne(
             'SELECT
-                (SELECT COUNT(*) FROM sales_router_records WHERE session = ?) AS router_records,
-                (SELECT COUNT(*) FROM sales_records WHERE session = ?) AS db_records,
+                (SELECT COUNT(*) FROM sales_router_records WHERE ' . $rPlainWhere . ') AS router_records,
+                (SELECT COUNT(*) FROM sales_records WHERE ' . $rPlainWhere . ') AS db_records,
                 (SELECT COUNT(*)
                    FROM sales_router_records r
-                   JOIN sales_records d ON d.session = r.session AND d.name = r.name
-                  WHERE r.session = ?) AS matched,
+                   JOIN sales_records d ON ' . $joinCond . '
+                  WHERE ' . $rWhere . ') AS matched,
                 (SELECT COUNT(*)
                    FROM sales_router_records r
-                  WHERE r.session = ?
-                    AND NOT EXISTS (SELECT 1 FROM sales_records d WHERE d.session = r.session AND d.name = r.name)) AS missing,
+                  WHERE ' . $rWhere . '
+                    AND NOT EXISTS (SELECT 1 FROM sales_records d WHERE ' . $joinCond . ')) AS missing,
                 (SELECT COUNT(*)
                    FROM sales_records d
-                  WHERE d.session = ?
-                    AND NOT EXISTS (SELECT 1 FROM sales_router_records r WHERE r.session = d.session AND r.name = d.name)) AS extra,
+                  WHERE ' . $dWhere . '
+                    AND NOT EXISTS (SELECT 1 FROM sales_router_records r WHERE ' . $revJoinCond . ')) AS extra,
                 (SELECT COALESCE(SUM(CASE WHEN dup_count > 1 THEN dup_count - 1 ELSE 0 END),0)
-                   FROM sales_router_records WHERE session = ?) AS duplicates,
-                (SELECT COUNT(*) FROM sales_router_records WHERE session = ? AND state = \'invalid\') AS invalid,
-                (SELECT COUNT(*) FROM sales_router_records WHERE session = ? AND state = \'pending\') AS pending,
-                (SELECT COUNT(*) FROM sales_router_records WHERE session = ? AND state = \'imported\') AS imported',
-            array($session, $session, $session, $session, $session, $session, $session, $session, $session)
+                   FROM sales_router_records WHERE ' . $rPlainWhere . ') AS duplicates,
+                (SELECT COUNT(*) FROM sales_router_records WHERE ' . $rPlainWhere . ' AND state = \'invalid\') AS invalid,
+                (SELECT COUNT(*) FROM sales_router_records WHERE ' . $rPlainWhere . ' AND state = \'pending\') AS pending,
+                (SELECT COUNT(*) FROM sales_router_records WHERE ' . $rPlainWhere . ' AND state = \'imported\') AS imported',
+            $params
         );
         if (!is_array($row)) {
             $row = array();
@@ -107,8 +129,8 @@ final class Reconciler
                 'missing' => $this->sample('sales_router_records', $session, true),
                 'extra' => $extra !== null ? $this->sample('sales_records', $session, false) : array(),
                 'invalid' => $this->db->fetchAll(
-                    'SELECT name FROM sales_router_records WHERE session = ? AND state = \'invalid\' ORDER BY name LIMIT 10',
-                    array($session)
+                    'SELECT name FROM sales_router_records WHERE ' . $rPlainWhere . ' AND state = \'invalid\' ORDER BY name LIMIT 10',
+                    $rParams
                 ),
             ),
         );
@@ -124,10 +146,11 @@ final class Reconciler
     {
         $run = $this->runs->lastCompleteScan($session);
         $complete = $run !== null && (int)$run['complete'] === 1;
-        $snapshot = (int)$this->db->value('SELECT COUNT(*) FROM sales_router_records WHERE session = ?', array($session));
-        $dbCount = (int)$this->db->value('SELECT COUNT(*) FROM sales_records WHERE session = ?', array($session));
-        $pending = (int)$this->db->value('SELECT COUNT(*) FROM sales_router_records WHERE session = ? AND state = \'pending\'', array($session));
-        $invalid = (int)$this->db->value('SELECT COUNT(*) FROM sales_router_records WHERE session = ? AND state = \'invalid\'', array($session));
+        list($sWhere, $sParams) = SessionResolver::where($this->db, $session);
+        $snapshot = (int)$this->db->value('SELECT COUNT(*) FROM sales_router_records WHERE ' . $sWhere, $sParams);
+        $dbCount = (int)$this->db->value('SELECT COUNT(*) FROM sales_records WHERE ' . $sWhere, $sParams);
+        $pending = (int)$this->db->value('SELECT COUNT(*) FROM sales_router_records WHERE ' . $sWhere . ' AND state = \'pending\'', $sParams);
+        $invalid = (int)$this->db->value('SELECT COUNT(*) FROM sales_router_records WHERE ' . $sWhere . ' AND state = \'invalid\'', $sParams);
         $missing = $pending;
         $matched = max(0, $snapshot - $pending - $invalid);
         $coverage = $snapshot > 0 ? round($matched / $snapshot * 100, 1) : null;
@@ -184,20 +207,28 @@ final class Reconciler
     private function sample(string $table, string $session, bool $routerSide): array
     {
         if ($routerSide) {
+            list($rWhere, $rParams, $sid) = SessionResolver::where($this->db, $session, 'r');
+            $joinCond = $sid > 0
+                ? 'd.session_id = r.session_id AND d.name = r.name'
+                : 'd.session_id = 0 AND d.session = r.session AND d.name = r.name';
             $rows = $this->db->fetchAll(
                 'SELECT name FROM sales_router_records r
-                 WHERE r.session = ?
-                   AND NOT EXISTS (SELECT 1 FROM sales_records d WHERE d.session = r.session AND d.name = r.name)
+                 WHERE ' . $rWhere . '
+                   AND NOT EXISTS (SELECT 1 FROM sales_records d WHERE ' . $joinCond . ')
                  ORDER BY r.name LIMIT 10',
-                array($session)
+                $rParams
             );
         } else {
+            list($dWhere, $dParams, $sid) = SessionResolver::where($this->db, $session, 'd');
+            $joinCond = $sid > 0
+                ? 'r.session_id = d.session_id AND r.name = d.name'
+                : 'r.session_id = 0 AND r.session = d.session AND r.name = d.name';
             $rows = $this->db->fetchAll(
                 'SELECT name FROM sales_records d
-                 WHERE d.session = ?
-                   AND NOT EXISTS (SELECT 1 FROM sales_router_records r WHERE r.session = d.session AND r.name = d.name)
+                 WHERE ' . $dWhere . '
+                   AND NOT EXISTS (SELECT 1 FROM sales_router_records r WHERE ' . $joinCond . ')
                  ORDER BY d.name LIMIT 10',
-                array($session)
+                $dParams
             );
         }
         $out = array();

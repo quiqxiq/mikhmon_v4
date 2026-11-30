@@ -35,6 +35,14 @@ if (!function_exists('mikhmon_webhook_url')) {
         if ($base === '') {
             return '';
         }
+        if (!function_exists('mikhmon_session_get')) {
+            require_once __DIR__ . '/mikhmon_db.php';
+            require_once __DIR__ . '/sessions_store.php';
+        }
+        $row = function_exists('mikhmon_session_get') ? mikhmon_session_get($session) : null;
+        if (is_array($row) && isset($row['id']) && (int)$row['id'] > 0) {
+            return $base . '/process/sales_webhook.php?sid=' . (int)$row['id'];
+        }
         return $base . '/process/sales_webhook.php?session=' . rawurlencode($session);
     }
 }
