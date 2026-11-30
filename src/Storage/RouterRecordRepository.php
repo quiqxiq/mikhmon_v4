@@ -33,32 +33,33 @@ final class RouterRecordRepository
             $now = date('Y-m-d H:i:s');
         }
         $pdo = $this->db->pdo();
-        $sql = <<<'SQL'
-INSERT INTO sales_router_records
-    (session, name, ros_script_id, script_comment, server_name, state, run_id,
-     first_seen_at, last_seen_at, imported_at, dup_count, error)
-VALUES (?,?,?,?,?,?,?,?,?,'',1,?)
-ON CONFLICT(session, name) DO UPDATE SET
-    ros_script_id = CASE WHEN excluded.ros_script_id != '' THEN excluded.ros_script_id ELSE sales_router_records.ros_script_id END,
-    script_comment = excluded.script_comment,
-    server_name = excluded.server_name,
-    last_seen_at = excluded.last_seen_at,
-    run_id = excluded.run_id,
-    dup_count = CASE WHEN sales_router_records.run_id = excluded.run_id
-                     THEN sales_router_records.dup_count + 1 ELSE 1 END,
-    state = CASE
-        WHEN sales_router_records.state = 'imported' THEN 'imported'
-        WHEN excluded.state = 'invalid' THEN 'invalid'
-        ELSE 'pending'
-    END,
-    error = CASE WHEN excluded.state = 'invalid' THEN excluded.error ELSE sales_router_records.error END
-SQL;
-        $st = $pdo->prepare($sql);
+        $stWithId = null;
+        $stOrphan = null;
+        $resolvedCache = array();
         $count = 0;
-        $this->db->transaction(function () use ($st, $rows, $runId, $now, &$count) {
+        $this->db->transaction(function () use ($pdo, &$stWithId, &$stOrphan, &$resolvedCache, $rows, $runId, $now, &$count) {
             foreach ($rows as $row) {
+                $sessName = (string)$row[0];
+                if (!isset($resolvedCache[$sessName])) {
+                    $resolvedCache[$sessName] = SessionResolver::resolve($this->db, $sessName);
+                }
+                $resolved = $resolvedCache[$sessName];
+                $sid = $resolved['id'];
+                $sname = $resolved['name'] !== '' ? $resolved['name'] : $sessName;
+                if ($sid > 0) {
+                    if ($stWithId === null) {
+                        $stWithId = $pdo->prepare($this->upsertSql(true));
+                    }
+                    $st = $stWithId;
+                } else {
+                    if ($stOrphan === null) {
+                        $stOrphan = $pdo->prepare($this->upsertSql(false));
+                    }
+                    $st = $stOrphan;
+                }
                 $st->execute(array(
-                    $row[0],
+                    $sid,
+                    $sname,
                     $row[1],
                     $row[2],
                     $row[3],
@@ -75,28 +76,54 @@ SQL;
         return $count;
     }
 
+    private function upsertSql(bool $hasId): string
+    {
+        $target = $hasId ? '(session_id, name) WHERE session_id > 0' : '(session, name) WHERE session_id = 0';
+        return "INSERT INTO sales_router_records
+    (session_id, session, name, ros_script_id, script_comment, server_name, state, run_id,
+     first_seen_at, last_seen_at, imported_at, dup_count, error)
+VALUES (?,?,?,?,?,?,?,?,?,?,'',1,?)
+ON CONFLICT" . $target . " DO UPDATE SET
+    session = excluded.session,
+    ros_script_id = CASE WHEN excluded.ros_script_id != '' THEN excluded.ros_script_id ELSE sales_router_records.ros_script_id END,
+    script_comment = excluded.script_comment,
+    server_name = excluded.server_name,
+    last_seen_at = excluded.last_seen_at,
+    run_id = excluded.run_id,
+    dup_count = CASE WHEN sales_router_records.run_id = excluded.run_id
+                     THEN sales_router_records.dup_count + 1 ELSE 1 END,
+    state = CASE
+        WHEN sales_router_records.state = 'imported' THEN 'imported'
+        WHEN excluded.state = 'invalid' THEN 'invalid'
+        ELSE 'pending'
+    END,
+    error = CASE WHEN excluded.state = 'invalid' THEN excluded.error ELSE sales_router_records.error END";
+    }
+
     /**
      * @return array<int,array<string,mixed>>
      */
     public function pendingBatch(string $session, int $limit): array
     {
         $limit = max(1, min(5000, $limit));
+        list($sWhere, $sParams) = SessionResolver::where($this->db, $session);
         return $this->db->fetchAll(
-            "SELECT * FROM sales_router_records WHERE session = ? AND state = 'pending' LIMIT " . $limit,
-            array($session)
+            "SELECT * FROM sales_router_records WHERE " . $sWhere . " AND state = 'pending' LIMIT " . $limit,
+            $sParams
         );
     }
 
     public function markImported(string $session, string $name, string $rosScriptId = ''): void
     {
+        list($sWhere, $sParams) = SessionResolver::where($this->db, $session);
         $this->db->execute(
             "UPDATE sales_router_records
              SET state = 'imported',
                  imported_at = ?,
                  error = '',
                  ros_script_id = CASE WHEN ? != '' THEN ? ELSE ros_script_id END
-             WHERE session = ? AND name = ?",
-            array(date('Y-m-d H:i:s'), $rosScriptId, $rosScriptId, $session, $name)
+             WHERE " . $sWhere . " AND name = ?",
+            array_merge(array(date('Y-m-d H:i:s'), $rosScriptId, $rosScriptId), $sParams, array($name))
         );
     }
 
@@ -110,13 +137,14 @@ SQL;
         if (empty($names)) {
             return;
         }
+        list($sWhere, $sParams) = SessionResolver::where($this->db, $session);
         $names = array_values(array_unique($names));
         foreach (array_chunk($names, 500) as $chunk) {
             $placeholders = implode(',', array_fill(0, count($chunk), '?'));
-            $params = array_merge(array(date('Y-m-d H:i:s'), $session), $chunk);
+            $params = array_merge(array(date('Y-m-d H:i:s')), $sParams, $chunk);
             $this->db->execute(
                 "UPDATE sales_router_records SET state = 'imported', imported_at = ?, error = ''
-                 WHERE session = ? AND name IN (" . $placeholders . ")",
+                 WHERE " . $sWhere . " AND name IN (" . $placeholders . ")",
                 $params
             );
         }
@@ -130,13 +158,14 @@ SQL;
         if (empty($names)) {
             return;
         }
+        list($sWhere, $sParams) = SessionResolver::where($this->db, $session);
         $names = array_values(array_unique($names));
         foreach (array_chunk($names, 500) as $chunk) {
             $placeholders = implode(',', array_fill(0, count($chunk), '?'));
-            $params = array_merge(array($error, $session), $chunk);
+            $params = array_merge(array($error), $sParams, $chunk);
             $this->db->execute(
                 "UPDATE sales_router_records SET state = 'invalid', error = ?
-                 WHERE session = ? AND name IN (" . $placeholders . ")",
+                 WHERE " . $sWhere . " AND name IN (" . $placeholders . ")",
                 $params
             );
         }
@@ -144,41 +173,46 @@ SQL;
 
     public function markInvalid(string $session, string $name, string $error): void
     {
+        list($sWhere, $sParams) = SessionResolver::where($this->db, $session);
         $this->db->execute(
-            "UPDATE sales_router_records SET state = 'invalid', error = ? WHERE session = ? AND name = ?",
-            array($error, $session, $name)
+            "UPDATE sales_router_records SET state = 'invalid', error = ? WHERE " . $sWhere . " AND name = ?",
+            array_merge(array($error), $sParams, array($name))
         );
     }
 
     public function markDeleted(string $session, string $name): void
     {
+        list($sWhere, $sParams) = SessionResolver::where($this->db, $session);
         $this->db->execute(
-            "UPDATE sales_router_records SET state = 'deleted' WHERE session = ? AND name = ?",
-            array($session, $name)
+            "UPDATE sales_router_records SET state = 'deleted' WHERE " . $sWhere . " AND name = ?",
+            array_merge($sParams, array($name))
         );
     }
 
     public function deleteNotSeen(string $session, int $runId): int
     {
+        list($sWhere, $sParams) = SessionResolver::where($this->db, $session);
         return $this->db->execute(
-            'DELETE FROM sales_router_records WHERE session = ? AND run_id < ?',
-            array($session, $runId)
+            'DELETE FROM sales_router_records WHERE ' . $sWhere . ' AND run_id < ?',
+            array_merge($sParams, array($runId))
         );
     }
 
     public function count(string $session): int
     {
+        list($sWhere, $sParams) = SessionResolver::where($this->db, $session);
         return (int)$this->db->value(
-            'SELECT COUNT(*) FROM sales_router_records WHERE session = ?',
-            array($session)
+            'SELECT COUNT(*) FROM sales_router_records WHERE ' . $sWhere,
+            $sParams
         );
     }
 
     public function countState(string $session, string $state): int
     {
+        list($sWhere, $sParams) = SessionResolver::where($this->db, $session);
         return (int)$this->db->value(
-            'SELECT COUNT(*) FROM sales_router_records WHERE session = ? AND state = ?',
-            array($session, $state)
+            'SELECT COUNT(*) FROM sales_router_records WHERE ' . $sWhere . ' AND state = ?',
+            array_merge($sParams, array($state))
         );
     }
 
@@ -193,11 +227,12 @@ SQL;
     public function importedBatch(string $session, int $limit): array
     {
         $limit = max(1, min(5000, $limit));
+        list($sWhere, $sParams) = SessionResolver::where($this->db, $session);
         return $this->db->fetchAll(
             "SELECT * FROM sales_router_records
-             WHERE session = ? AND state = 'imported'
+             WHERE " . $sWhere . " AND state = 'imported'
              LIMIT " . $limit,
-            array($session)
+            $sParams
         );
     }
 
@@ -207,9 +242,10 @@ SQL;
     public function sampleNames(string $session, string $state, int $limit = 10): array
     {
         $limit = max(1, min(100, $limit));
+        list($sWhere, $sParams) = SessionResolver::where($this->db, $session);
         $rows = $this->db->fetchAll(
-            'SELECT name FROM sales_router_records WHERE session = ? AND state = ? ORDER BY name LIMIT ' . $limit,
-            array($session, $state)
+            'SELECT name FROM sales_router_records WHERE ' . $sWhere . ' AND state = ? ORDER BY name LIMIT ' . $limit,
+            array_merge($sParams, array($state))
         );
         $out = array();
         foreach ($rows as $row) {
@@ -220,9 +256,10 @@ SQL;
 
     public function find(string $session, string $name): ?array
     {
+        list($sWhere, $sParams) = SessionResolver::where($this->db, $session);
         return $this->db->fetchOne(
-            'SELECT * FROM sales_router_records WHERE session = ? AND name = ?',
-            array($session, $name)
+            'SELECT * FROM sales_router_records WHERE ' . $sWhere . ' AND name = ?',
+            array_merge($sParams, array($name))
         );
     }
 
@@ -235,26 +272,29 @@ SQL;
     public function importedWithIds(string $session, int $limit = 500): array
     {
         $limit = max(1, min(2000, $limit));
+        list($sWhere, $sParams) = SessionResolver::where($this->db, $session);
         return $this->db->fetchAll(
             "SELECT name, ros_script_id, script_comment, state
                FROM sales_router_records
-              WHERE session = ? AND state = 'imported'
+              WHERE " . $sWhere . " AND state = 'imported'
               ORDER BY name LIMIT " . $limit,
-            array($session)
+            $sParams
         );
     }
 
     public function deleteOne(string $session, string $name): void
     {
+        list($sWhere, $sParams) = SessionResolver::where($this->db, $session);
         $this->db->execute(
-            'DELETE FROM sales_router_records WHERE session = ? AND name = ?',
-            array($session, $name)
+            'DELETE FROM sales_router_records WHERE ' . $sWhere . ' AND name = ?',
+            array_merge($sParams, array($name))
         );
     }
 
     public function deleteBySession(string $session): int
     {
-        return $this->db->execute('DELETE FROM sales_router_records WHERE session = ?', array($session));
+        list($sWhere, $sParams) = SessionResolver::where($this->db, $session);
+        return $this->db->execute('DELETE FROM sales_router_records WHERE ' . $sWhere, $sParams);
     }
 
     /**
@@ -263,17 +303,33 @@ SQL;
      */
     public function requeueMissingInSales(string $session): int
     {
+        list($sWhere, $sParams, $sid) = SessionResolver::where($this->db, $session);
+        if ($sid > 0) {
+            return $this->db->execute(
+                "UPDATE sales_router_records
+                 SET state = 'pending'
+                 WHERE " . $sWhere . "
+                   AND state = 'imported'
+                   AND NOT EXISTS (
+                     SELECT 1 FROM sales_records d
+                     WHERE d.session_id = sales_router_records.session_id
+                       AND d.name = sales_router_records.name
+                   )",
+                $sParams
+            );
+        }
         return $this->db->execute(
             "UPDATE sales_router_records
              SET state = 'pending'
-             WHERE session = ?
+             WHERE " . $sWhere . "
                AND state = 'imported'
                AND NOT EXISTS (
                  SELECT 1 FROM sales_records d
-                 WHERE d.session = sales_router_records.session
+                 WHERE d.session_id = 0
+                   AND d.session = sales_router_records.session
                    AND d.name = sales_router_records.name
                )",
-            array($session)
+            $sParams
         );
     }
 }

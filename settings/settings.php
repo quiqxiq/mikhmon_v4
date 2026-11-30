@@ -94,17 +94,18 @@ if (!isset($_SESSION["mikhmon"])) {
     //$sinfolp = ($_POST['infolp']);
     $sidleto = ($_POST['idleto']);
 
-    $sesname = (preg_replace('/\s+/', '-', $_POST['sessname']));
+    $sesname = preg_replace('/\s+/', '-', trim((string)$_POST['sessname']));
     $slivereport = ($_POST['livereport']);
-    
-    // Mikhmon v3.21+: write the session to SQLite (Phase 4 of the
-    // storage migration); include/config.php is only a legacy fallback.
+
+    // Update existing session in place by permanent numeric id (preserving
+    // session id, webhook_token, and linked sales/sync history on rename).
     $row = mikhmon_session_get((string)$session);
-    if ($row && $sesname !== $session) {
-      // Rename: remove the old session name.
-      mikhmon_session_delete((string)$session);
+    $conflict = ($sesname !== '' && $sesname !== $session) ? mikhmon_session_get((string)$sesname) : null;
+    if (is_array($conflict) && (!is_array($row) || (int)($conflict['id'] ?? 0) !== (int)($row['id'] ?? -1))) {
+      echo "<script>alert('Session name sudah dipakai oleh router lain.');window.location='./admin.php?id=settings&session=" . rawurlencode((string)$session) . "'</script>";
+      exit;
     }
-    mikhmon_session_upsert(array(
+    $payload = array(
       'name' => (string)$sesname,
       'ip_host' => $siphost,
       'port_host' => $sport_host,
@@ -118,7 +119,14 @@ if (!isset($_SESSION["mikhmon"])) {
       'infolp' => $sinfolp,
       'idleto' => $sidleto,
       'live_report' => $slivereport,
-    ));
+    );
+    if (is_array($row) && isset($row['id']) && (int)$row['id'] > 0) {
+      $payload['id'] = (int)$row['id'];
+    } elseif ($row && $sesname !== $session) {
+      // Pre-v6 fallback when mikhmon_sessions has no id column yet.
+      mikhmon_session_delete((string)$session);
+    }
+    mikhmon_session_upsert($payload);
     $_SESSION["connect"] = "";
     if (!empty($_POST['connect_after_save'])) {
       echo "<script>window.location='./admin.php?id=connect&session=" . $sesname . "&c=settings'</script>";

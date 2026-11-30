@@ -88,12 +88,30 @@ function mikhmon_session_get($name)
     }
 }
 
+function mikhmon_session_get_by_id($id)
+{
+    $db = mikhmon_db();
+    $id = (int)$id;
+    if ($db === false || $id <= 0) {
+        return null;
+    }
+    try {
+        $st = $db->prepare('SELECT * FROM mikhmon_sessions WHERE id = ?');
+        $st->execute(array($id));
+        $r = $st->fetch(PDO::FETCH_ASSOC);
+        return $r === false ? null : $r;
+    } catch (PDOException $e) {
+        return null;
+    }
+}
+
 function mikhmon_session_upsert($fields)
 {
     $db = mikhmon_db();
     if ($db === false) {
         return false;
     }
+    $targetId = isset($fields['id']) ? (int)$fields['id'] : 0;
     $allowed = array('name', 'ip_host', 'port_host', 'user_host', 'pass_host', 'hotspot_name',
         'dns_name', 'currency', 'areload', 'iface', 'infolp', 'idleto',
         'live_report', 'raw', 'webhook_url', 'webhook_token');
@@ -102,13 +120,34 @@ function mikhmon_session_upsert($fields)
         return false;
     }
     try {
-        $row = mikhmon_session_get($fields['name']);
+        $row = $targetId > 0 ? mikhmon_session_get_by_id($targetId) : null;
+        if ($row === null) {
+            $row = mikhmon_session_get($fields['name']);
+        }
+        if ($row !== null) {
+            $full = array();
+            foreach ($allowed as $k) {
+                $full[$k] = array_key_exists($k, $fields) ? $fields[$k] : (isset($row[$k]) ? $row[$k] : '');
+            }
+            $sets = array();
+            $vals = array();
+            foreach ($allowed as $k) {
+                $sets[] = '"' . $k . '" = ?';
+                $vals[] = $full[$k];
+            }
+            if (isset($row['id']) && (int)$row['id'] > 0) {
+                $vals[] = (int)$row['id'];
+                $db->prepare('UPDATE mikhmon_sessions SET ' . implode(', ', $sets) . ' WHERE id = ?')->execute($vals);
+            } else {
+                $vals[] = (string)$row['name'];
+                $db->prepare('UPDATE mikhmon_sessions SET ' . implode(', ', $sets) . ' WHERE name = ?')->execute($vals);
+            }
+            return true;
+        }
+
         $full = array('name' => $fields['name']);
         foreach ($allowed as $k) {
-            $full[$k] = isset($row[$k]) ? $row[$k] : '';
-        }
-        foreach ($fields as $k => $v) {
-            $full[$k] = $v;
+            $full[$k] = isset($fields[$k]) ? $fields[$k] : '';
         }
         $cols = array();
         $vals = array();
@@ -116,7 +155,7 @@ function mikhmon_session_upsert($fields)
             $cols[] = '"' . $k . '"';
             $vals[] = $full[$k];
         }
-        $db->prepare('INSERT OR REPLACE INTO mikhmon_sessions (' . implode(',', $cols)
+        $db->prepare('INSERT INTO mikhmon_sessions (' . implode(',', $cols)
             . ') VALUES (' . implode(',', array_fill(0, count($cols), '?')) . ')')->execute($vals);
         return true;
     } catch (PDOException $e) {

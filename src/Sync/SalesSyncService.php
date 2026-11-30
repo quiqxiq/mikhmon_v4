@@ -9,6 +9,7 @@ use Mikhmon\Router\RouterException;
 use Mikhmon\Storage\Database;
 use Mikhmon\Storage\RouterRecordRepository;
 use Mikhmon\Storage\SalesRepository;
+use Mikhmon\Storage\SessionResolver;
 use Mikhmon\Storage\SyncRunRepository;
 use Mikhmon\Support\Config;
 use Mikhmon\Support\Log;
@@ -137,7 +138,14 @@ final class SalesSyncService
         if ($run === null) {
             throw new RouterException('sync run not found');
         }
+        $runSid = isset($run['session_id']) ? (int)$run['session_id'] : 0;
         $session = (string)$run['session'];
+        if ($runSid > 0) {
+            $resolved = SessionResolver::resolve($this->db, $runSid);
+            if ($resolved['name'] !== '') {
+                $session = $resolved['name'];
+            }
+        }
         if (!$this->acquireLock($session)) {
             throw new RouterException('another sync is already running for this session');
         }
@@ -348,7 +356,7 @@ final class SalesSyncService
     public function scanMonth(string $session, int $runId, string $monthKey): array
     {
         $run = $this->runs->find($runId);
-        if ($run === null || (string)$run['session'] !== $session) {
+        if (!$this->runMatchesSession($run, $session)) {
             throw new RouterException('sync run not found');
         }
         $client = $this->factory->forSession($session);
@@ -380,7 +388,7 @@ final class SalesSyncService
     public function scanFullWeb(string $session, int $runId): array
     {
         $run = $this->runs->find($runId);
-        if ($run === null || (string)$run['session'] !== $session) {
+        if (!$this->runMatchesSession($run, $session)) {
             throw new RouterException('sync run not found');
         }
         $maxFull = max(1000, Config::int('MIKHMON_SYNC_WEB_FULL_MAX', 15000));
@@ -702,7 +710,7 @@ final class SalesSyncService
      */
     private function syncCompareCache(string $session, array $recon): void
     {
-        $file = Config::baseDir() . '/data/cache/live-compare-' . hash('sha256', $session) . '.json';
+        $file = $this->compareCacheFile($session);
         if (empty($recon['complete'])) {
             if (is_file($file)) {
                 @unlink($file);
@@ -737,10 +745,20 @@ final class SalesSyncService
 
     private function clearCompareCache(string $session): void
     {
-        $file = Config::baseDir() . '/data/cache/live-compare-' . hash('sha256', $session) . '.json';
+        $file = $this->compareCacheFile($session);
         if (is_file($file)) {
             @unlink($file);
         }
+        $legacy = Config::baseDir() . '/data/cache/live-compare-' . hash('sha256', $session) . '.json';
+        if ($legacy !== $file && is_file($legacy)) {
+            @unlink($legacy);
+        }
+    }
+
+    private function compareCacheFile(string $session): string
+    {
+        $scope = SessionResolver::cacheScope($this->db, $session);
+        return Config::baseDir() . '/data/cache/live-compare-' . hash('sha256', $scope) . '.json';
     }
 
     /**
@@ -749,7 +767,8 @@ final class SalesSyncService
     public function monthsToScan(string $session): array
     {
         $lookback = max(1, Config::int('MIKHMON_SYNC_LOOKBACK_MONTHS', 36));
-        $min = $this->db->value('SELECT MIN(month_key) FROM sales_records WHERE session = ?', array($session));
+        list($sWhere, $sParams) = SessionResolver::where($this->db, $session);
+        $min = $this->db->value('SELECT MIN(month_key) FROM sales_records WHERE ' . $sWhere, $sParams);
         $start = new \DateTimeImmutable(date('Y-m-01'));
         if (is_string($min) && preg_match('/^\d{4}-\d{2}$/', $min) === 1) {
             $dbStart = new \DateTimeImmutable($min . '-01');
@@ -773,10 +792,26 @@ final class SalesSyncService
 
     private function assertSession(string $session): void
     {
-        $row = $this->db->fetchOne('SELECT name FROM mikhmon_sessions WHERE name = ?', array($session));
+        $row = $this->db->fetchOne('SELECT id, name FROM mikhmon_sessions WHERE name = ?', array($session));
         if ($row === null) {
             throw new RouterException('router session not found');
         }
+    }
+
+    /**
+     * @param array<string,mixed>|null $run
+     */
+    private function runMatchesSession(?array $run, string $session): bool
+    {
+        if ($run === null) {
+            return false;
+        }
+        $sid = SessionResolver::resolveId($this->db, $session);
+        $runSid = isset($run['session_id']) ? (int)$run['session_id'] : 0;
+        if ($sid > 0 && $runSid > 0) {
+            return $sid === $runSid;
+        }
+        return (string)($run['session'] ?? '') === $session;
     }
 
     private function chooseWorker(): string
@@ -822,12 +857,13 @@ final class SalesSyncService
 
     private function acquireLock(string $session): bool
     {
-        $safe = preg_replace('/[^A-Za-z0-9_-]/', '_', $session);
+        $sid = SessionResolver::resolveId($this->db, $session);
+        $lockKey = $sid > 0 ? ('id-' . $sid) : preg_replace('/[^A-Za-z0-9_-]/', '_', $session);
         $dir = Config::baseDir() . '/data/locks';
         if (!is_dir($dir)) {
             @mkdir($dir, 0775, true);
         }
-        $handle = @fopen($dir . '/sync-' . $safe . '.lock', 'c');
+        $handle = @fopen($dir . '/sync-' . $lockKey . '.lock', 'c');
         if ($handle === false) {
             return false;
         }

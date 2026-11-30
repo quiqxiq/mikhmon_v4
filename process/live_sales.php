@@ -54,27 +54,31 @@ $db = null;
 $dbAvailable = false;
 $dbError = '';
 
+$salesWhereSql = '';
+$salesWhereParams = array();
+
 try {
     mikhmon_require_schema();
     $db = mikhmon_database();
     $dbAvailable = true;
+    list($salesWhereSql, $salesWhereParams) = \Mikhmon\Storage\SessionResolver::where($db, $session);
     if ($compareMode) {
-        $dbTotal = (int)$db->value('SELECT COUNT(*) FROM sales_records WHERE session = ?', array($session));
+        $dbTotal = (int)$db->value('SELECT COUNT(*) FROM sales_records WHERE ' . $salesWhereSql, $salesWhereParams);
     }
 } catch (Throwable $e) {
     $dbAvailable = false;
     $dbError = $e->getMessage();
 }
 
-$flushCompareBuffer = static function () use (&$compareBuffer, &$compareMatched, $dbAvailable, $db, $session) {
-    if (!$dbAvailable || $db === null || empty($compareBuffer)) {
+$flushCompareBuffer = static function () use (&$compareBuffer, &$compareMatched, $dbAvailable, $db, $salesWhereSql, $salesWhereParams) {
+    if (!$dbAvailable || $db === null || empty($compareBuffer) || $salesWhereSql === '') {
         $compareBuffer = array();
         return;
     }
     $placeholders = implode(',', array_fill(0, count($compareBuffer), '?'));
-    $params = array_merge(array($session), $compareBuffer);
+    $params = array_merge($salesWhereParams, $compareBuffer);
     $rows = $db->fetchAll(
-        'SELECT name FROM sales_records WHERE session = ? AND name IN (' . $placeholders . ')',
+        'SELECT name FROM sales_records WHERE ' . $salesWhereSql . ' AND name IN (' . $placeholders . ')',
         $params
     );
     $compareMatched += count($rows);
@@ -122,7 +126,8 @@ $emitRow = static function (array $parsed, string $name) use ($filter, $summaryM
 };
 
 try {
-    $cached = !$fresh ? mikhmon_live_cache_read('live-sales', $session, 15) : null;
+    $liveCacheKey = mikhmon_session_cache_scope($session);
+    $cached = !$fresh ? mikhmon_live_cache_read('live-sales', $liveCacheKey, 15) : null;
     if (is_array($cached) && isset($cached['rows']) && is_array($cached['rows'])) {
         $compareInvalid = isset($cached['invalid']) ? (int)$cached['invalid'] : 0;
         if (!$summaryMode) {
@@ -168,7 +173,7 @@ try {
         $resultError = (string)$result->error;
         $sourceLabel = 'router';
         if ($resultOk) {
-            mikhmon_live_cache_write('live-sales', $session, array(
+            mikhmon_live_cache_write('live-sales', $liveCacheKey, array(
                 'rows' => $cachedRows,
                 'invalid' => $compareInvalid,
                 'cached_at' => time(),

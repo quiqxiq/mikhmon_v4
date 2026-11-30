@@ -50,9 +50,10 @@ final class DbClearSalesCommand extends Command
             $snapshot = $db->execute('DELETE FROM sales_router_records');
             $runs = $db->execute('DELETE FROM sales_sync_runs');
         } else {
-            $sales = $db->execute('DELETE FROM sales_records WHERE session = ?', array($session));
-            $snapshot = $db->execute('DELETE FROM sales_router_records WHERE session = ?', array($session));
-            $runs = $db->execute('DELETE FROM sales_sync_runs WHERE session = ?', array($session));
+            list($sWhere, $sParams) = \Mikhmon\Storage\SessionResolver::where($db, $session);
+            $sales = $db->execute('DELETE FROM sales_records WHERE ' . $sWhere, $sParams);
+            $snapshot = $db->execute('DELETE FROM sales_router_records WHERE ' . $sWhere, $sParams);
+            $runs = $db->execute('DELETE FROM sales_sync_runs WHERE ' . $sWhere, $sParams);
         }
 
         $io->success(sprintf('Cleared local DB: sales=%d snapshot=%d runs=%d. Router scripts were not touched.', $sales, $snapshot, $runs));

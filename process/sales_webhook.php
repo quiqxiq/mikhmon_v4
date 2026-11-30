@@ -24,20 +24,28 @@ try {
     exit;
 }
 
+$sid = isset($_GET['sid']) ? (int)$_GET['sid'] : (isset($_GET['session_id']) ? (int)$_GET['session_id'] : 0);
 $session = isset($_GET['session']) ? (string)$_GET['session'] : '';
 $token = isset($_SERVER['HTTP_X_MIKHMON_TOKEN']) ? (string)$_SERVER['HTTP_X_MIKHMON_TOKEN'] : '';
-if ($session === '' || preg_match('/^[A-Za-z0-9_.-]+$/', $session) !== 1) {
-    http_response_code(400);
-    echo json_encode(array('ok' => false, 'error' => 'session tidak valid'));
-    exit;
+
+if ($sid > 0) {
+    $row = function_exists('mikhmon_session_get_by_id') ? mikhmon_session_get_by_id($sid) : null;
+} else {
+    if ($session === '' || preg_match('/^[A-Za-z0-9_.-]+$/', $session) !== 1) {
+        http_response_code(400);
+        echo json_encode(array('ok' => false, 'error' => 'session tidak valid'));
+        exit;
+    }
+    $row = mikhmon_session_get($session);
 }
 
-$row = mikhmon_session_get($session);
 if (!is_array($row)) {
     http_response_code(404);
     echo json_encode(array('ok' => false, 'error' => 'session tidak ditemukan'));
     exit;
 }
+$resolvedName = isset($row['name']) && $row['name'] !== '' ? (string)$row['name'] : $session;
+$resolvedId = isset($row['id']) ? (int)$row['id'] : 0;
 $expected = isset($row['webhook_token']) ? (string)$row['webhook_token'] : '';
 if ($expected === '' || $token === '' || !hash_equals($expected, $token)) {
     http_response_code(403);
@@ -65,8 +73,8 @@ if ($parsed === null) {
 try {
     $db = mikhmon_database();
     $sales = new \Mikhmon\Storage\SalesRepository($db);
-    $inserted = $sales->insertParsed($session, $record, $parsed, 'webhook', 'mikhmon');
-    echo json_encode(array('ok' => true, 'inserted' => (bool)$inserted, 'session' => $session));
+    $inserted = $sales->insertParsed($resolvedName, $record, $parsed, 'webhook', 'mikhmon', $resolvedId);
+    echo json_encode(array('ok' => true, 'inserted' => (bool)$inserted, 'session' => $resolvedName, 'session_id' => $resolvedId));
 } catch (Throwable $e) {
     http_response_code(500);
     echo json_encode(array('ok' => false, 'error' => $e->getMessage()));
