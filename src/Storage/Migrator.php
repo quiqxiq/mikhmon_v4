@@ -14,7 +14,7 @@ use Mikhmon\Router\RouterTarget;
  */
 final class Migrator
 {
-    public const VERSION = 5;
+    public const VERSION = 6;
 
     /** @var Database */
     private $db;
@@ -151,9 +151,176 @@ final class Migrator
             $notes[] = 'normalised session host/port';
         }
 
+        // 7. Assign permanent numeric IDs to mikhmon_sessions and link sales tables via session_id.
+        if ($version < 6) {
+            foreach ($this->migrateV6() as $note) {
+                $notes[] = $note;
+            }
+        }
+
         $pdo->prepare('INSERT OR REPLACE INTO schema_migrations (version, applied_at) VALUES (?, ?)')
             ->execute(array(self::VERSION, date('Y-m-d H:i:s')));
         $pdo->exec('PRAGMA user_version=' . self::VERSION);
+
+        return $notes;
+    }
+
+    /**
+     * Upgrade mikhmon_sessions to an integer primary key and backfill session_id
+     * on sales_records, sales_router_records, and sales_sync_runs inside one transaction.
+     *
+     * @return array<int,string>
+     */
+    private function migrateV6(): array
+    {
+        $pdo = $this->db->pdo();
+        $notes = array();
+
+        // Ensure prerequisite columns exist even when upgrading from partial schemas.
+        if ($this->tableExists('mikhmon_sessions')) {
+            foreach (array(
+                'webhook_url' => "TEXT NOT NULL DEFAULT ''",
+                'webhook_token' => "TEXT NOT NULL DEFAULT ''",
+            ) as $column => $definition) {
+                if (!$this->columnExists('mikhmon_sessions', $column)) {
+                    $pdo->exec('ALTER TABLE mikhmon_sessions ADD COLUMN "' . $column . '" ' . $definition);
+                }
+            }
+        }
+        if ($this->tableExists('sales_records') && !$this->columnExists('sales_records', 'server_name')) {
+            $pdo->exec("ALTER TABLE sales_records ADD COLUMN server_name TEXT NOT NULL DEFAULT ''");
+        }
+        if ($this->tableExists('sales_router_records') && !$this->columnExists('sales_router_records', 'server_name')) {
+            $pdo->exec("ALTER TABLE sales_router_records ADD COLUMN server_name TEXT NOT NULL DEFAULT ''");
+        }
+
+        $this->db->transaction(function () use ($pdo, &$notes) {
+            if ($this->tableExists('mikhmon_sessions') && !$this->columnExists('mikhmon_sessions', 'id')) {
+                $pdo->exec(<<<'SQL'
+CREATE TABLE mikhmon_sessions_v6 (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL UNIQUE,
+  ip_host TEXT NOT NULL DEFAULT '',
+  port_host INTEGER NOT NULL DEFAULT 8728,
+  user_host TEXT NOT NULL DEFAULT '',
+  pass_host TEXT NOT NULL DEFAULT '',
+  hotspot_name TEXT NOT NULL DEFAULT '',
+  dns_name TEXT NOT NULL DEFAULT '',
+  currency TEXT NOT NULL DEFAULT '',
+  areload TEXT NOT NULL DEFAULT '',
+  iface TEXT NOT NULL DEFAULT '',
+  infolp TEXT NOT NULL DEFAULT '',
+  idleto TEXT NOT NULL DEFAULT '',
+  live_report TEXT NOT NULL DEFAULT '',
+  raw TEXT,
+  webhook_url TEXT NOT NULL DEFAULT '',
+  webhook_token TEXT NOT NULL DEFAULT ''
+)
+SQL);
+                $pdo->exec(<<<'SQL'
+INSERT INTO mikhmon_sessions_v6 (
+  name, ip_host, port_host, user_host, pass_host, hotspot_name, dns_name,
+  currency, areload, iface, infolp, idleto, live_report, raw, webhook_url, webhook_token
+)
+SELECT
+  name, ip_host, port_host, user_host, pass_host, hotspot_name, dns_name,
+  currency, areload, iface, infolp, idleto, live_report, raw, webhook_url, webhook_token
+FROM mikhmon_sessions
+ORDER BY rowid
+SQL);
+                $pdo->exec('DROP TABLE mikhmon_sessions');
+                $pdo->exec('ALTER TABLE mikhmon_sessions_v6 RENAME TO mikhmon_sessions');
+                $notes[] = 'rebuilt mikhmon_sessions with id PK';
+            }
+
+            if ($this->tableExists('sales_records') && !$this->columnExists('sales_records', 'session_id')) {
+                $pdo->exec(<<<'SQL'
+CREATE TABLE sales_records_v6 (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  session_id INTEGER NOT NULL DEFAULT 0,
+  session TEXT NOT NULL,
+  name TEXT NOT NULL,
+  ros_script_id TEXT NOT NULL DEFAULT '',
+  server_name TEXT NOT NULL DEFAULT '',
+  source_date TEXT NOT NULL DEFAULT '',
+  date_key TEXT NOT NULL,
+  month_key TEXT NOT NULL,
+  time_key TEXT NOT NULL DEFAULT '',
+  username TEXT NOT NULL DEFAULT '',
+  profile TEXT NOT NULL DEFAULT '',
+  sale_comment TEXT NOT NULL DEFAULT '',
+  address TEXT NOT NULL DEFAULT '',
+  mac TEXT NOT NULL DEFAULT '',
+  validity TEXT NOT NULL DEFAULT '',
+  price REAL NOT NULL DEFAULT 0,
+  price_raw TEXT NOT NULL DEFAULT '',
+  script_comment TEXT NOT NULL DEFAULT '',
+  imported_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S','now'))
+)
+SQL);
+                $pdo->exec(<<<'SQL'
+INSERT INTO sales_records_v6 (
+  id, session_id, session, name, ros_script_id, server_name, source_date, date_key, month_key, time_key,
+  username, profile, sale_comment, address, mac, validity, price, price_raw, script_comment, imported_at
+)
+SELECT
+  r.id,
+  COALESCE(s.id, 0),
+  r.session, r.name, r.ros_script_id, r.server_name, r.source_date, r.date_key, r.month_key, r.time_key,
+  r.username, r.profile, r.sale_comment, r.address, r.mac, r.validity, r.price, r.price_raw, r.script_comment, r.imported_at
+FROM sales_records r
+LEFT JOIN mikhmon_sessions s ON s.name = r.session
+SQL);
+                $pdo->exec('DROP TABLE sales_records');
+                $pdo->exec('ALTER TABLE sales_records_v6 RENAME TO sales_records');
+                $notes[] = 'rebuilt sales_records with session_id';
+            }
+
+            if ($this->tableExists('sales_router_records') && !$this->columnExists('sales_router_records', 'session_id')) {
+                $pdo->exec(<<<'SQL'
+CREATE TABLE sales_router_records_v6 (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  session_id INTEGER NOT NULL DEFAULT 0,
+  session TEXT NOT NULL,
+  name TEXT NOT NULL,
+  ros_script_id TEXT NOT NULL DEFAULT '',
+  server_name TEXT NOT NULL DEFAULT '',
+  script_comment TEXT NOT NULL DEFAULT '',
+  state TEXT NOT NULL DEFAULT 'pending',
+  run_id INTEGER NOT NULL DEFAULT 0,
+  first_seen_at TEXT NOT NULL DEFAULT '',
+  last_seen_at TEXT NOT NULL DEFAULT '',
+  imported_at TEXT NOT NULL DEFAULT '',
+  dup_count INTEGER NOT NULL DEFAULT 1,
+  error TEXT NOT NULL DEFAULT ''
+)
+SQL);
+                $pdo->exec(<<<'SQL'
+INSERT INTO sales_router_records_v6 (
+  session_id, session, name, ros_script_id, server_name, script_comment,
+  state, run_id, first_seen_at, last_seen_at, imported_at, dup_count, error
+)
+SELECT
+  COALESCE(s.id, 0),
+  r.session, r.name, r.ros_script_id, r.server_name, r.script_comment,
+  r.state, r.run_id, r.first_seen_at, r.last_seen_at, r.imported_at, r.dup_count, r.error
+FROM sales_router_records r
+LEFT JOIN mikhmon_sessions s ON s.name = r.session
+SQL);
+                $pdo->exec('DROP TABLE sales_router_records');
+                $pdo->exec('ALTER TABLE sales_router_records_v6 RENAME TO sales_router_records');
+                $notes[] = 'rebuilt sales_router_records with session_id';
+            }
+
+            if ($this->tableExists('sales_sync_runs') && !$this->columnExists('sales_sync_runs', 'session_id')) {
+                $pdo->exec('ALTER TABLE sales_sync_runs ADD COLUMN session_id INTEGER NOT NULL DEFAULT 0');
+                $pdo->exec('UPDATE sales_sync_runs SET session_id = COALESCE((SELECT id FROM mikhmon_sessions WHERE mikhmon_sessions.name = sales_sync_runs.session), 0)');
+                $notes[] = 'added sales_sync_runs.session_id';
+            }
+
+            $pdo->exec($this->readSql('006_session_id.sql'));
+            $notes[] = 'applied 006_session_id.sql';
+        });
 
         return $notes;
     }

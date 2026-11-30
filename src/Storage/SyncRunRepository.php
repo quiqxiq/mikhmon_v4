@@ -29,11 +29,22 @@ final class SyncRunRepository
     public function create(string $session, string $mode, string $worker, int $expected = -1): int
     {
         $now = date('Y-m-d H:i:s');
+        $resolved = SessionResolver::resolve($this->db, $session);
         $this->db->execute(
             'INSERT INTO sales_sync_runs
-                (session, mode, status, phase, worker, expected_scripts, started_at, heartbeat_at)
-             VALUES (?,?,?,?,?,?,?,?)',
-            array($session, $mode, 'queued', 'queued', $worker, $expected, $now, $now)
+                (session_id, session, mode, status, phase, worker, expected_scripts, started_at, heartbeat_at)
+             VALUES (?,?,?,?,?,?,?,?,?)',
+            array(
+                $resolved['id'],
+                $resolved['name'] !== '' ? $resolved['name'] : $session,
+                $mode,
+                'queued',
+                'queued',
+                $worker,
+                $expected,
+                $now,
+                $now,
+            )
         );
         return (int)$this->db->pdo()->lastInsertId();
     }
@@ -71,39 +82,43 @@ final class SyncRunRepository
 
     public function latest(string $session): ?array
     {
+        list($sWhere, $sParams) = SessionResolver::where($this->db, $session);
         return $this->db->fetchOne(
-            'SELECT * FROM sales_sync_runs WHERE session = ? ORDER BY id DESC LIMIT 1',
-            array($session)
+            'SELECT * FROM sales_sync_runs WHERE ' . $sWhere . ' ORDER BY id DESC LIMIT 1',
+            $sParams
         );
     }
 
     public function active(string $session): ?array
     {
+        list($sWhere, $sParams) = SessionResolver::where($this->db, $session);
         return $this->db->fetchOne(
             "SELECT * FROM sales_sync_runs
-             WHERE session = ? AND status IN ('queued','scanning','importing','verifying')
+             WHERE " . $sWhere . " AND status IN ('queued','scanning','importing','verifying')
              ORDER BY id DESC LIMIT 1",
-            array($session)
+            $sParams
         );
     }
 
     public function lastCompleted(string $session): ?array
     {
+        list($sWhere, $sParams) = SessionResolver::where($this->db, $session);
         return $this->db->fetchOne(
             "SELECT * FROM sales_sync_runs
-             WHERE session = ? AND status = 'done' AND complete = 1
+             WHERE " . $sWhere . " AND status = 'done' AND complete = 1
              ORDER BY id DESC LIMIT 1",
-            array($session)
+            $sParams
         );
     }
 
     public function lastCompleteScan(string $session): ?array
     {
+        list($sWhere, $sParams) = SessionResolver::where($this->db, $session);
         return $this->db->fetchOne(
             'SELECT * FROM sales_sync_runs
-             WHERE session = ? AND complete = 1
+             WHERE ' . $sWhere . ' AND complete = 1
              ORDER BY id DESC LIMIT 1',
-            array($session)
+            $sParams
         );
     }
 
@@ -129,10 +144,11 @@ final class SyncRunRepository
 
     public function markOrphaned(string $session): void
     {
+        list($sWhere, $sParams) = SessionResolver::where($this->db, $session);
         $this->db->execute(
             "UPDATE sales_sync_runs SET status = 'failed', error = 'interrupted before start', finished_at = ?
-             WHERE session = ? AND status = 'queued' AND started_at < ?",
-            array(date('Y-m-d H:i:s'), $session, date('Y-m-d H:i:s', time() - 120))
+             WHERE " . $sWhere . " AND status = 'queued' AND started_at < ?",
+            array_merge(array(date('Y-m-d H:i:s')), $sParams, array(date('Y-m-d H:i:s', time() - 120)))
         );
     }
 
@@ -145,17 +161,18 @@ final class SyncRunRepository
         $now = date('Y-m-d H:i:s');
         $queuedCutoff = date('Y-m-d H:i:s', time() - max(5, $queuedTimeoutSec));
         $hbCutoff = date('Y-m-d H:i:s', time() - max(15, $heartbeatTimeoutSec));
+        list($sWhere, $sParams) = SessionResolver::where($this->db, $session);
 
         $recovered = $this->db->execute(
             "UPDATE sales_sync_runs
              SET status = 'failed',
                  error = 'worker gagal memulai (timeout)',
                  finished_at = ?
-             WHERE session = ?
+             WHERE " . $sWhere . "
                AND status = 'queued'
                AND started_at < ?
                AND (heartbeat_at = '' OR heartbeat_at < ?)",
-            array($now, $session, $queuedCutoff, $queuedCutoff)
+            array_merge(array($now), $sParams, array($queuedCutoff, $queuedCutoff))
         );
 
         $recovered += $this->db->execute(
@@ -163,12 +180,12 @@ final class SyncRunRepository
              SET status = 'stalled',
                  error = 'worker heartbeat timeout',
                  finished_at = ?
-             WHERE session = ?
+             WHERE " . $sWhere . "
                AND status IN ('scanning','importing','verifying')
                AND worker = 'cli'
                AND heartbeat_at != ''
                AND heartbeat_at < ?",
-            array($now, $session, $hbCutoff)
+            array_merge(array($now), $sParams, array($hbCutoff))
         );
 
         return $recovered;

@@ -59,4 +59,45 @@ final class WebhookConfigTest extends TestCase
             $db->execute("DELETE FROM mikhmon_sessions WHERE name = 'wh-test'");
         }
     }
+
+    public function testRegisteredSessionWebhookUsesStableIdAcrossRename(): void
+    {
+        $db = \mikhmon_database();
+        (new \Mikhmon\Storage\Migrator($db))->migrateIfNeeded();
+        \mikhmon_session_upsert(array(
+            'name' => 'wh-id-orig',
+            'ip_host' => '127.0.0.1',
+            'port_host' => 8728,
+            'user_host' => 'admin',
+            'pass_host' => '',
+            'webhook_token' => 'tok-stable',
+        ));
+        try {
+            $row = \mikhmon_session_get('wh-id-orig');
+            $this->assertIsArray($row);
+            $sid = (int)($row['id'] ?? 0);
+            $this->assertGreaterThan(0, $sid);
+
+            putenv('MIKHMON_PUBLIC_URL=https://mikhmon.example.com');
+            $urlBefore = \mikhmon_webhook_url('wh-id-orig');
+            $this->assertSame('https://mikhmon.example.com/process/sales_webhook.php?sid=' . $sid, $urlBefore);
+
+            // Rename via mikhmon_session_upsert with explicit id keeps id and webhook_token intact.
+            \mikhmon_session_upsert(array(
+                'id' => $sid,
+                'name' => 'wh-id-renamed',
+                'ip_host' => '127.0.0.1',
+                'port_host' => 8728,
+                'user_host' => 'admin',
+                'pass_host' => '',
+            ));
+            $renamed = \mikhmon_session_get_by_id($sid);
+            $this->assertIsArray($renamed);
+            $this->assertSame('wh-id-renamed', $renamed['name']);
+            $this->assertSame('tok-stable', $renamed['webhook_token']);
+            $this->assertSame($urlBefore, \mikhmon_webhook_url('wh-id-renamed'));
+        } finally {
+            $db->execute("DELETE FROM mikhmon_sessions WHERE name IN ('wh-id-orig', 'wh-id-renamed')");
+        }
+    }
 }

@@ -52,7 +52,8 @@ CREATE TABLE IF NOT EXISTS mikhmon_config (
   admin_pass TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS mikhmon_sessions (
-  name TEXT PRIMARY KEY,
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL UNIQUE,
   ip_host TEXT NOT NULL DEFAULT '',
   port_host INTEGER NOT NULL DEFAULT 8728,
   user_host TEXT NOT NULL DEFAULT '',
@@ -65,7 +66,9 @@ CREATE TABLE IF NOT EXISTS mikhmon_sessions (
   infolp TEXT NOT NULL DEFAULT '',
   idleto TEXT NOT NULL DEFAULT '',
   live_report TEXT NOT NULL DEFAULT '',
-  raw TEXT
+  raw TEXT,
+  webhook_url TEXT NOT NULL DEFAULT '',
+  webhook_token TEXT NOT NULL DEFAULT ''
 );
 SQL);
         return true;

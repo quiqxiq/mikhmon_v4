@@ -85,6 +85,27 @@ if (!function_exists('mikhmon_safe_router_client')) {
     }
 }
 
+if (!function_exists('mikhmon_session_cache_scope')) {
+    function mikhmon_session_cache_scope(string $session): string
+    {
+        try {
+            if (function_exists('mikhmon_database')) {
+                return \Mikhmon\Storage\SessionResolver::cacheScope(mikhmon_database(), $session);
+            }
+        } catch (Throwable $e) {
+            // Fall back to session name string.
+        }
+        return $session;
+    }
+}
+
+if (!function_exists('mikhmon_live_compare_cache_file')) {
+    function mikhmon_live_compare_cache_file(string $session): string
+    {
+        return dirname(__DIR__) . '/data/cache/live-compare-' . hash('sha256', mikhmon_session_cache_scope($session)) . '.json';
+    }
+}
+
 if (!function_exists('mikhmon_write_live_compare_cache')) {
     /**
      * @param array<string,mixed> $compare
@@ -96,7 +117,7 @@ if (!function_exists('mikhmon_write_live_compare_cache')) {
             @mkdir($cacheDir, 0775, true);
         }
         @file_put_contents(
-            $cacheDir . '/live-compare-' . hash('sha256', $session) . '.json',
+            mikhmon_live_compare_cache_file($session),
             json_encode($compare, JSON_UNESCAPED_SLASHES)
         );
     }
@@ -105,9 +126,13 @@ if (!function_exists('mikhmon_write_live_compare_cache')) {
 if (!function_exists('mikhmon_clear_live_compare_cache')) {
     function mikhmon_clear_live_compare_cache(string $session): void
     {
-        $file = dirname(__DIR__) . '/data/cache/live-compare-' . hash('sha256', $session) . '.json';
+        $file = mikhmon_live_compare_cache_file($session);
         if (is_file($file)) {
             @unlink($file);
+        }
+        $legacy = dirname(__DIR__) . '/data/cache/live-compare-' . hash('sha256', $session) . '.json';
+        if ($legacy !== $file && is_file($legacy)) {
+            @unlink($legacy);
         }
     }
 }

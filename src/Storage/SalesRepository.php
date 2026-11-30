@@ -30,14 +30,23 @@ final class SalesRepository
     /**
      * @param array<string,mixed> $parsed
      */
-    public function insertParsed(string $session, string $name, array $parsed, string $rosScriptId = '', string $scriptComment = ''): bool
+    public function insertParsed(string $session, string $name, array $parsed, string $rosScriptId = '', string $scriptComment = '', ?int $sessionId = null): bool
     {
+        if ($sessionId === null) {
+            $resolved = SessionResolver::resolve($this->db, $session);
+            $sid = $resolved['id'];
+            $sname = $resolved['name'] !== '' ? $resolved['name'] : $session;
+        } else {
+            $sid = max(0, $sessionId);
+            $sname = $session;
+        }
         $sql = 'INSERT OR IGNORE INTO sales_records
-            (session, name, ros_script_id, server_name, source_date, date_key, month_key, time_key,
+            (session_id, session, name, ros_script_id, server_name, source_date, date_key, month_key, time_key,
              username, profile, sale_comment, address, mac, validity, price, price_raw, script_comment)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)';
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)';
         $params = array(
-            $session,
+            $sid,
+            $sname,
             $name,
             $rosScriptId,
             isset($parsed['server_name']) ? (string)$parsed['server_name'] : '',
@@ -60,9 +69,10 @@ final class SalesRepository
 
     public function exists(string $session, string $name): bool
     {
+        list($sWhere, $sParams) = SessionResolver::where($this->db, $session);
         return (bool)$this->db->value(
-            'SELECT 1 FROM sales_records WHERE session = ? AND name = ? LIMIT 1',
-            array($session, $name)
+            'SELECT 1 FROM sales_records WHERE ' . $sWhere . ' AND name = ? LIMIT 1',
+            array_merge($sParams, array($name))
         );
     }
 
@@ -71,15 +81,17 @@ final class SalesRepository
         if ($rosScriptId === '') {
             return;
         }
+        list($sWhere, $sParams) = SessionResolver::where($this->db, $session);
         $this->db->execute(
-            'UPDATE sales_records SET ros_script_id = ? WHERE session = ? AND name = ? AND ros_script_id = ""',
-            array($rosScriptId, $session, $name)
+            'UPDATE sales_records SET ros_script_id = ? WHERE ' . $sWhere . ' AND name = ? AND ros_script_id = ""',
+            array_merge(array($rosScriptId), $sParams, array($name))
         );
     }
 
     public function count(string $session): int
     {
-        return (int)$this->db->value('SELECT COUNT(*) FROM sales_records WHERE session = ?', array($session));
+        list($sWhere, $sParams) = SessionResolver::where($this->db, $session);
+        return (int)$this->db->value('SELECT COUNT(*) FROM sales_records WHERE ' . $sWhere, $sParams);
     }
 
     /**
@@ -138,8 +150,7 @@ final class SalesRepository
      */
     private function buildWhere(string $session, array $filter): array
     {
-        $where = 'session = ?';
-        $params = array($session);
+        list($where, $params) = SessionResolver::where($this->db, $session);
         if (!empty($filter['server'])) {
             if ($filter['server'] === '__none__') {
                 $where .= " AND server_name = ''";
@@ -277,8 +288,9 @@ final class SalesRepository
         $thisMonth = date('Y-m');
         $prevMonth = date('Y-m', strtotime(date('Y-m-01') . ' -1 month'));
         $today = date('Y-m-d');
+        list($sWhere, $sParams) = SessionResolver::where($this->db, $session);
         $serverWhere = '';
-        $params = array($thisMonth, $thisMonth, $prevMonth, $today, $today, $session);
+        $params = array_merge(array($thisMonth, $thisMonth, $prevMonth, $today, $today), $sParams);
         if ($server !== null && $server !== '') {
             if ($server === '__none__') {
                 $serverWhere = " AND server_name = ''";
@@ -295,7 +307,7 @@ final class SalesRepository
                     COALESCE(SUM(CASE WHEN month_key = ? THEN price ELSE 0 END),0) AS prev_sum,
                     COALESCE(SUM(CASE WHEN date_key = ? THEN 1 ELSE 0 END),0) AS today_count,
                     COALESCE(SUM(CASE WHEN date_key = ? THEN price ELSE 0 END),0) AS today_sum
-             FROM sales_records WHERE session = ?' . $serverWhere,
+             FROM sales_records WHERE ' . $sWhere . $serverWhere,
             $params
         );
         if (!is_array($row)) {
@@ -322,8 +334,9 @@ final class SalesRepository
         if (preg_match('/^\d{4}-\d{2}$/', $monthKey) !== 1) {
             return array();
         }
+        list($sWhere, $sParams) = SessionResolver::where($this->db, $session);
         $serverWhere = '';
-        $params = array($session, $monthKey);
+        $params = array_merge($sParams, array($monthKey));
         if ($server !== null && $server !== '') {
             if ($server === '__none__') {
                 $serverWhere = " AND server_name = ''";
@@ -334,7 +347,7 @@ final class SalesRepository
         }
         $rows = $this->db->fetchAll(
             'SELECT date_key, COUNT(*) AS c, COALESCE(SUM(price),0) AS s
-             FROM sales_records WHERE session = ? AND month_key = ?' . $serverWhere . ' GROUP BY date_key ORDER BY date_key',
+             FROM sales_records WHERE ' . $sWhere . ' AND month_key = ?' . $serverWhere . ' GROUP BY date_key ORDER BY date_key',
             $params
         );
         $out = array();
@@ -353,9 +366,10 @@ final class SalesRepository
      */
     public function monthKeys(string $session): array
     {
+        list($sWhere, $sParams) = SessionResolver::where($this->db, $session);
         $rows = $this->db->fetchAll(
-            'SELECT DISTINCT month_key FROM sales_records WHERE session = ? AND month_key != "" ORDER BY month_key DESC',
-            array($session)
+            'SELECT DISTINCT month_key FROM sales_records WHERE ' . $sWhere . ' AND month_key != "" ORDER BY month_key DESC',
+            $sParams
         );
         $out = array();
         foreach ($rows as $row) {
@@ -369,9 +383,10 @@ final class SalesRepository
      */
     public function serverNames(string $session): array
     {
+        list($sWhere, $sParams) = SessionResolver::where($this->db, $session);
         $rows = $this->db->fetchAll(
-            'SELECT DISTINCT server_name FROM sales_records WHERE session = ? ORDER BY server_name',
-            array($session)
+            'SELECT DISTINCT server_name FROM sales_records WHERE ' . $sWhere . ' ORDER BY server_name',
+            $sParams
         );
         $out = array();
         foreach ($rows as $row) {
@@ -389,6 +404,7 @@ final class SalesRepository
     {
         $today = date('Y-m-d');
         $month = date('Y-m');
+        list($sWhere, $sParams) = SessionResolver::where($this->db, $session);
         $rows = $this->db->fetchAll(
             "SELECT CASE WHEN server_name = '' THEN '__none__' ELSE server_name END AS server_name,
                     COUNT(*) AS total_count,
@@ -396,9 +412,9 @@ final class SalesRepository
                     COALESCE(SUM(CASE WHEN date_key = ? THEN price ELSE 0 END),0) AS today_sum,
                     COALESCE(SUM(CASE WHEN month_key = ? THEN 1 ELSE 0 END),0) AS month_count,
                     COALESCE(SUM(CASE WHEN month_key = ? THEN price ELSE 0 END),0) AS month_sum
-             FROM sales_records WHERE session = ?
+             FROM sales_records WHERE " . $sWhere . "
              GROUP BY server_name ORDER BY server_name",
-            array($today, $today, $month, $month, $session)
+            array_merge(array($today, $today, $month, $month), $sParams)
         );
         $out = array();
         foreach ($rows as $row) {
@@ -419,9 +435,10 @@ final class SalesRepository
      */
     public function yearKeys(string $session): array
     {
+        list($sWhere, $sParams) = SessionResolver::where($this->db, $session);
         $rows = $this->db->fetchAll(
-            'SELECT DISTINCT substr(date_key, 1, 4) AS y FROM sales_records WHERE session = ? ORDER BY y DESC',
-            array($session)
+            'SELECT DISTINCT substr(date_key, 1, 4) AS y FROM sales_records WHERE ' . $sWhere . ' ORDER BY y DESC',
+            $sParams
         );
         $out = array();
         foreach ($rows as $row) {
@@ -435,7 +452,8 @@ final class SalesRepository
 
     public function deleteAll(string $session): int
     {
-        return $this->db->execute('DELETE FROM sales_records WHERE session = ?', array($session));
+        list($sWhere, $sParams) = SessionResolver::where($this->db, $session);
+        return $this->db->execute('DELETE FROM sales_records WHERE ' . $sWhere, $sParams);
     }
 
     /**
@@ -450,14 +468,26 @@ final class SalesRepository
 
     public function pruneNotInSnapshot(string $session): int
     {
+        list($sWhere, $sParams, $sid) = SessionResolver::where($this->db, $session);
+        if ($sid > 0) {
+            return $this->db->execute(
+                'DELETE FROM sales_records
+                 WHERE ' . $sWhere . '
+                   AND NOT EXISTS (
+                     SELECT 1 FROM sales_router_records r
+                     WHERE r.session_id = sales_records.session_id AND r.name = sales_records.name
+                   )',
+                $sParams
+            );
+        }
         return $this->db->execute(
             'DELETE FROM sales_records
-             WHERE session = ?
+             WHERE ' . $sWhere . '
                AND NOT EXISTS (
                  SELECT 1 FROM sales_router_records r
-                 WHERE r.session = sales_records.session AND r.name = sales_records.name
+                 WHERE r.session_id = 0 AND r.session = sales_records.session AND r.name = sales_records.name
                )',
-            array($session)
+            $sParams
         );
     }
 }
