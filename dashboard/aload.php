@@ -301,13 +301,12 @@ include('../lang/'.$langid.'.php');
     };
     \Mikhmon\Http\View::render('components/server-cards', array(
       'rows' => $serverRows,
-      'archiveStats' => isset($dashSalesStats['__none__']) ? $dashSalesStats['__none__'] : null,
       'formatMoney' => $dash_spr_fmt,
       'session' => $session,
       'cachedAt' => max((int)$hotspotRead['created_at'], (int)$activeRead['created_at'], (int)$usersRead['created_at']),
     ));
   } catch (\Throwable $e) {
-    echo '<div id="mmServerCards" class="card" style="margin-top:10px;"><div class="card-header"><h3><i class="fa fa-server"></i> Per Server</h3></div><div class="card-body"><span class="text-red">Data server gagal dimuat: ' . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8') . '. <a href="?session=' . urlencode((string)$session) . '&refresh=1">Coba lagi</a></span></div></div>';
+    echo '<div id="mmServerCards" class="card" style="margin-top:10px;"><div class="card-header"><h3><i class="fa fa-server"></i> Penjualan Voucher Per-Server</h3></div><div class="card-body"><span class="text-red">Data server gagal dimuat: ' . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8') . '. <a href="?session=' . urlencode((string)$session) . '&refresh=1">Coba lagi</a></span></div></div>';
   }
 } else if ($load == "ppp") {
   $API->connect($iphost, $userhost, decrypt($passwdhost));
