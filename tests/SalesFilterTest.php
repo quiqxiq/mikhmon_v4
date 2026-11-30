@@ -20,6 +20,10 @@ final class SalesFilterTest extends TestCase
         $this->assertSame('11', $meta['month_name']);
         $this->assertStringContainsString('01 Nov 2026', SalesFilter::label($meta));
         $this->assertStringContainsString('November 2026', SalesFilter::label($meta));
+        $this->assertStringContainsString('Server: hotspot1', SalesFilter::label($meta));
+
+        $noneMeta = SalesFilter::fromQuery(array('server' => '__none__'));
+        $this->assertSame('Server: Tanpa server', SalesFilter::label($noneMeta));
     }
 
     public function testSwapsReversedDatesAndRejectsInvalidValues(): void

@@ -244,7 +244,8 @@ if ($livereport == "enable" || $livereport == "") {
   echo ' 
   function cancelPage(){
     window.stop();
-    clearInterval(dashboard);';
+    clearInterval(dashboard);
+    if (window.mmServerCardsTimer) { clearInterval(window.mmServerCardsTimer); }';
     if ($livereport == "enable" || $livereport == "") {
     echo '
     clearInterval(livereport);';

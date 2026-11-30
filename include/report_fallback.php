@@ -163,3 +163,117 @@ if (!function_exists('mikhmon_live_cache_write')) {
         }
     }
 }
+
+if (!function_exists('mikhmon_live_row_matches')) {
+    /**
+     * Match a parsed live sales row against SalesFilter criteria.
+     *
+     * @param array<string,mixed> $parsed
+     * @param array<string,mixed> $filter
+     */
+    function mikhmon_live_row_matches(array $parsed, array $filter): bool
+    {
+        $date = (string)($parsed['date_key'] ?? '');
+        if (!empty($filter['date_from']) && $date < $filter['date_from']) {
+            return false;
+        }
+        if (!empty($filter['date_to']) && $date > $filter['date_to']) {
+            return false;
+        }
+        if (!empty($filter['month_key']) && (string)($parsed['month_key'] ?? substr($date, 0, 7)) !== $filter['month_key']) {
+            return false;
+        }
+        if (!empty($filter['month_name']) && substr($date, 5, 2) !== $filter['month_name']) {
+            return false;
+        }
+        if (!empty($filter['year']) && substr($date, 0, 4) !== $filter['year']) {
+            return false;
+        }
+        if (!empty($filter['server'])) {
+            $server = (string)($parsed['server_name'] ?? '');
+            if ($filter['server'] === '__none__') {
+                if ($server !== '') {
+                    return false;
+                }
+            } elseif ($server !== $filter['server']) {
+                return false;
+            }
+        }
+        if (!empty($filter['q'])) {
+            $q = strtolower((string)$filter['q']);
+            $hay = strtolower(
+                (string)($parsed['username'] ?? '') . ' '
+                . (string)($parsed['sale_comment'] ?? '') . ' '
+                . (string)($parsed['profile'] ?? '')
+            );
+            if (strpos($hay, $q) === false) {
+                return false;
+            }
+        }
+        return true;
+    }
+}
+
+if (!function_exists('mikhmon_live_sales_rows')) {
+    /**
+     * Load live sales rows (from cache or router stream) and filter them for
+     * CSV/print/resume fallback when SQLite sales_records is empty.
+     *
+     * @param array<string,mixed> $filter
+     * @return array<int,array<string,mixed>>
+     */
+    function mikhmon_live_sales_rows(string $session, array $filter = array(), int $cacheTtl = 120): array
+    {
+        $all = array();
+        $cached = mikhmon_live_cache_read('live-sales', $session, $cacheTtl);
+        if (is_array($cached) && isset($cached['rows']) && is_array($cached['rows'])) {
+            $all = $cached['rows'];
+        } else {
+            $client = mikhmon_safe_router_client($session, false);
+            $client->connect();
+            try {
+                $invalid = 0;
+                $res = $client->stream('/system/script/print', array('.proplist' => '.id,name,comment'), function (array $row) use (&$all, &$invalid) {
+                    $name = isset($row['name']) ? (string)$row['name'] : '';
+                    $comment = isset($row['comment']) ? (string)$row['comment'] : '';
+                    if ($name === '' || !\Mikhmon\Support\RecordParser::isSalesRecord($name, $comment)) {
+                        return true;
+                    }
+                    $parsed = \Mikhmon\Support\RecordParser::parse($name);
+                    if ($parsed === null) {
+                        $invalid++;
+                        return true;
+                    }
+                    $parsed['name'] = $name;
+                    $all[] = $parsed;
+                    return true;
+                }, 120.0);
+                if ($res->ok) {
+                    mikhmon_live_cache_write('live-sales', $session, array(
+                        'rows' => $all,
+                        'invalid' => $invalid,
+                        'cached_at' => time(),
+                    ));
+                }
+            } finally {
+                $client->close();
+            }
+        }
+
+        $out = array();
+        foreach ($all as $entry) {
+            if (!is_array($entry) || !mikhmon_live_row_matches($entry, $filter)) {
+                continue;
+            }
+            $out[] = $entry;
+        }
+        usort($out, static function (array $a, array $b): int {
+            $cmp = strcmp((string)($b['date_key'] ?? ''), (string)($a['date_key'] ?? ''));
+            if ($cmp !== 0) {
+                return $cmp;
+            }
+            return strcmp((string)($b['time_key'] ?? ''), (string)($a['time_key'] ?? ''));
+        });
+        return $out;
+    }
+}

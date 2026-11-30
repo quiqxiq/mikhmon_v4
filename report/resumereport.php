@@ -30,14 +30,17 @@ $session = isset($_GET['session']) ? $_GET['session'] : '';
   require_once(__DIR__ . '/../include/config.php');
   require_once(__DIR__ . '/../include/readcfg.php');
   require_once(__DIR__ . '/../include/bootstrap.php');
+  require_once(__DIR__ . '/../include/report_fallback.php');
 
-$idbl = isset($_GET['idbl']) ? $_GET['idbl'] : '';
-$thisM = substr($idbl,0,3);
-$thisY = substr($idbl,-4);
+$idbl = isset($_GET['idbl']) ? (string)$_GET['idbl'] : '';
+$serverFilter = isset($_GET['server']) ? trim((string)$_GET['server']) : '';
 $monthKey = \Mikhmon\Support\RecordParser::monthKeyFromBucket($idbl);
 if ($monthKey === null) {
   $monthKey = date('Y-m');
+  $idbl = (string)\Mikhmon\Support\RecordParser::bucketFromMonthKey($monthKey);
 }
+$thisM = substr($idbl, 0, 3);
+$thisY = substr($idbl, -4);
 
 $resume_daily_map = array();
 $resume_total_count = 0;
@@ -46,7 +49,21 @@ $resume_db_error = '';
 try {
   mikhmon_require_schema();
   $resume_sales = new \Mikhmon\Storage\SalesRepository(mikhmon_database());
-  $daily_rows = $resume_sales->daily($session, $monthKey);
+  if ($resume_sales->count($session) > 0) {
+    $daily_rows = $resume_sales->daily($session, $monthKey, $serverFilter !== '' ? $serverFilter : null);
+  } else {
+    $liveRows = mikhmon_live_sales_rows($session, array('month_key' => $monthKey, 'server' => $serverFilter), 120);
+    $grouped = array();
+    foreach ($liveRows as $lr) {
+      $dk = (string)($lr['date_key'] ?? '');
+      if ($dk === '') { continue; }
+      if (!isset($grouped[$dk])) { $grouped[$dk] = array('date_key' => $dk, 'count' => 0, 'sum' => 0.0); }
+      $grouped[$dk]['count']++;
+      $grouped[$dk]['sum'] += (float)($lr['price'] ?? 0);
+    }
+    ksort($grouped);
+    $daily_rows = array_values($grouped);
+  }
   foreach ($daily_rows as $daily_row) {
     $date_key = (string)$daily_row['date_key'];
     $value = $daily_row['count'] . '/' . $daily_row['sum'];

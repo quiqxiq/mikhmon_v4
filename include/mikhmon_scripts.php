@@ -194,9 +194,13 @@ if (!function_exists('mikhmon_v3_compact_onlogin')) {
         $recordAndHook = '';
         if ($shouldRecord) {
             $recordAndHook = ':local sv "$server"; '
-                . ':if ([:len $sv] = 0) do={:local h [/ip hotspot find where interface=$interface]; :if ([:len $h] > 0) do={:set sv [/ip hotspot get $h name]}}; '
+                . ':if ($sv = "all") do={:set sv ""}; '
+                . ':if ([:len $sv] = 0) do={:foreach a in=[/ip hotspot active find where user="$user"] do={:set sv [/ip hotspot active get $a server]}}; '
+                . ':if ([:len $sv] = 0 || $sv = "all") do={:foreach h in=[/ip hotspot find where interface=$interface] do={:set sv [/ip hotspot get $h name]}}; '
+                . ':if ($sv = "all") do={:set sv ""}; '
+                . ':local mc $"mac-address"; '
                 . ':local tm [/system clock get time]; '
-                . ':local sname "$dt-|-$tm-|-$user-|-' . $price . '-|-$address-|-$mac-|-' . $validity . '-|-' . $profile . '-|-$comment|#MMSRV1#|$sv"; '
+                . ':local sname "$dt-|-$tm-|-$user-|-' . $price . '-|-$address-|-$mc-|-' . $validity . '-|-' . $profile . '-|-$c|#MMSRV1#|$sv"; '
                 . '/system script add name=$sname source="compact" comment=mikhmon; '
                 . $webhookPart;
         }

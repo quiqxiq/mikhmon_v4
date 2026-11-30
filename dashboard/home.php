@@ -95,7 +95,7 @@ if (!isset($_SESSION["mikhmon"])) {
     $_SESSION[$session.'dincome'] = number_format($stats_home['today_sum'], $price_decimals, ',', '.');
     $_SESSION[$session.'totalBl'] = $stats_home['month_count'];
     $_SESSION[$session.'mincome'] = number_format($stats_home['month_sum'], $price_decimals, ',', '.');
-    $_SESSION[$session.'idhr'] = isset($clock['date']) ? $clock['date'] : date('M/d/Y');
+    $_SESSION[$session.'idhr'] = date('Y-m-d');
   }
 /*
 // get selling report
@@ -146,7 +146,8 @@ if (!isset($_SESSION["mikhmon"])) {
                     <?php 
                     echo ucfirst($clock['date']) . " " . $clock['time'] . "<br>
                     ".$_uptime." : " . formatDTM($resource['uptime']);
-                    $_SESSION[$session.'sdate'] = $clock['date'];
+                    $sdateNorm = isset($clock['date']) ? \Mikhmon\Support\RecordParser::dateKey((string)$clock['date']) : null;
+                    $_SESSION[$session.'sdate'] = $sdateNorm !== null ? $sdateNorm : date('Y-m-d');
                     ?>
                 </span>
               </div>
@@ -459,16 +460,32 @@ if (!isset($_SESSION["mikhmon"])) {
 
 <script>
 (function () {
-  var el = document.getElementById('mmServerCards');
-  if (!el) { return; }
   var mmSession = <?= json_encode((string)$session, JSON_UNESCAPED_SLASHES); ?>;
-  var qs = '?load=servers&session=' + encodeURIComponent(mmSession);
-  <?php if (isset($_GET['refresh']) && (string)$_GET['refresh'] === '1'): ?>qs += '&refresh=1';<?php endif; ?>
-  fetch('./dashboard/aload.php' + qs, {credentials: 'same-origin'})
-    .then(function (r) { if (!r.ok) { throw new Error('HTTP ' + r.status); } return r.text(); })
-    .then(function (html) { el.outerHTML = html; })
-    .catch(function (err) {
-      el.innerHTML = '<div class="card-header"><h3><i class="fa fa-server"></i> Per Server</h3></div><div class="card-body"><span class="text-red">Data server gagal dimuat. <a href="?session=' + encodeURIComponent(mmSession) + '&refresh=1">Coba lagi</a></span></div>';
-    });
+  var initialRefresh = <?= (isset($_GET['refresh']) && (string)$_GET['refresh'] === '1') ? 'true' : 'false'; ?>;
+  var inFlight = false;
+  function loadServerCards(withRefresh) {
+    var el = document.getElementById('mmServerCards');
+    if (!el || inFlight) { return; }
+    inFlight = true;
+    var qs = '?load=servers&session=' + encodeURIComponent(mmSession) + (withRefresh ? '&refresh=1' : '');
+    fetch('./dashboard/aload.php' + qs, {credentials: 'same-origin'})
+      .then(function (r) { if (!r.ok) { throw new Error('HTTP ' + r.status); } return r.text(); })
+      .then(function (html) {
+        var cur = document.getElementById('mmServerCards');
+        if (cur) { cur.outerHTML = html; }
+      })
+      .catch(function () {
+        var cur = document.getElementById('mmServerCards');
+        if (cur) {
+          cur.innerHTML = '<div class="card-header"><h3><i class="fa fa-server"></i> Per Server</h3></div><div class="card-body"><span class="text-red">Data server gagal dimuat. <a href="?session=' + encodeURIComponent(mmSession) + '&refresh=1">Coba lagi</a></span></div>';
+        }
+      })
+      .finally(function () { inFlight = false; });
+  }
+  window.mmServerCardsTimer = window.setInterval(function () {
+    if (document.hidden) { return; }
+    loadServerCards(false);
+  }, <?= max(15000, (int)$mmAutoReloadMs * 2); ?>);
+  loadServerCards(initialRefresh);
 })();
 </script>

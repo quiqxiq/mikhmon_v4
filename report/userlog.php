@@ -44,6 +44,8 @@ $perPage = \Mikhmon\Support\Pagination::perPage(isset($_GET['per_page']) ? $_GET
 $filter = array('date_from' => $dateKey, 'date_to' => $dateKey, 'month_key' => $monthKey, 'q' => $q, 'server' => $serverFilter);
 $sales = new \Mikhmon\Storage\SalesRepository($db);
 $serverNames = $sales->serverNames($session);
+$cachedHotspot = \Mikhmon\Router\HotspotServerResolver::fromCache($session, true);
+$serverOptions = \Mikhmon\Router\HotspotServerResolver::filterOptions($cachedHotspot['names'], $serverNames, $serverFilter);
 $data = $sales->paginate($session, $filter, $page, $perPage, 'date', 'desc');
 
 $baseQuery = array('report' => 'userlog', 'session' => $session);
@@ -88,15 +90,47 @@ $csvUrl = './process/export_sales.php?' . http_build_query(array_merge($baseQuer
           <label for="ul-server">Server</label>
           <select class="mm-select" id="ul-server" name="server">
             <option value="">Semua server</option>
-            <?php foreach ($serverNames as $srv): ?>
-              <?php $srvValue = $srv === '' ? '__none__' : $srv; ?>
-              <option value="<?= mikhmon_e($srvValue); ?>" <?= $serverFilter === $srvValue ? 'selected' : ''; ?>><?= $srv === '' ? 'Tanpa server (data lama)' : mikhmon_e($srv); ?></option>
+            <?php foreach ($serverOptions as $opt): ?>
+              <option value="<?= mikhmon_e($opt['value']); ?>" <?= $serverFilter === $opt['value'] ? 'selected' : ''; ?>><?= mikhmon_e($opt['label']); ?></option>
             <?php endforeach; ?>
           </select>
         </div>
         <button class="btn bg-primary" type="submit"><i class="fa fa-search"></i> Filter</button>
         <a class="btn bg-secondary" href="./?report=userlog&session=<?= mikhmon_e($session); ?>"><i class="fa fa-eraser"></i> Reset</a>
       </form>
+      <?php if (empty($cachedHotspot['fresh'])): ?>
+      <script>
+      (function () {
+        var sel = document.getElementById('ul-server');
+        if (!sel) { return; }
+        fetch('./process/hotspot_servers.php?session=' + encodeURIComponent(<?= json_encode((string)$session); ?>), {credentials: 'same-origin'})
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            if (!d || !d.ok || !Array.isArray(d.options)) { return; }
+            var current = sel.value;
+            while (sel.options.length > 1) { sel.remove(1); }
+            var seen = {};
+            d.options.forEach(function (opt) {
+              if (!opt || !opt.value || seen[opt.value]) { return; }
+              seen[opt.value] = true;
+              var o = document.createElement('option');
+              o.value = opt.value;
+              o.textContent = opt.label || opt.value;
+              if (current === opt.value) { o.selected = true; }
+              sel.appendChild(o);
+            });
+            if (current && !seen[current]) {
+              var extra = document.createElement('option');
+              extra.value = current;
+              extra.textContent = current === '__none__' ? 'Tanpa server (data lama)' : current;
+              extra.selected = true;
+              sel.appendChild(extra);
+            }
+          })
+          .catch(function () {});
+      })();
+      </script>
+      <?php endif; ?>
 
       <?php if ($data['total'] === 0): ?>
         <?= mikhmon_empty_state('Belum ada data', 'Belum ada record penjualan yang tersimpan untuk filter ini. Jalankan sinkronisasi dari halaman Laporan Penjualan.'); ?>
