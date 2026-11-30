@@ -317,15 +317,25 @@ final class SalesRepository
     /**
      * @return array<int,array{date_key:string,count:int,sum:float}>
      */
-    public function daily(string $session, string $monthKey): array
+    public function daily(string $session, string $monthKey, ?string $server = null): array
     {
         if (preg_match('/^\d{4}-\d{2}$/', $monthKey) !== 1) {
             return array();
         }
+        $serverWhere = '';
+        $params = array($session, $monthKey);
+        if ($server !== null && $server !== '') {
+            if ($server === '__none__') {
+                $serverWhere = " AND server_name = ''";
+            } else {
+                $serverWhere = ' AND server_name = ?';
+                $params[] = $server;
+            }
+        }
         $rows = $this->db->fetchAll(
             'SELECT date_key, COUNT(*) AS c, COALESCE(SUM(price),0) AS s
-             FROM sales_records WHERE session = ? AND month_key = ? GROUP BY date_key ORDER BY date_key',
-            array($session, $monthKey)
+             FROM sales_records WHERE session = ? AND month_key = ?' . $serverWhere . ' GROUP BY date_key ORDER BY date_key',
+            $params
         );
         $out = array();
         foreach ($rows as $row) {

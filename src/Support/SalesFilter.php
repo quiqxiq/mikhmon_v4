@@ -124,6 +124,10 @@ final class SalesFilter
         if (!empty($meta['month_key'])) {
             $parts[] = date('F Y', strtotime($meta['month_key'] . '-01'));
         }
+        if (!empty($meta['server'])) {
+            $srv = (string)$meta['server'];
+            $parts[] = 'Server: ' . ($srv === '__none__' ? 'Tanpa server' : $srv);
+        }
         return $parts ? implode(' · ', $parts) : 'Semua data';
     }
 

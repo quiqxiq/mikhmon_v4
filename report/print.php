@@ -12,6 +12,7 @@ if (!isset($_SESSION['mikhmon'])) {
 
 require_once __DIR__ . '/../include/bootstrap.php';
 require_once __DIR__ . '/../include/ui.php';
+require_once __DIR__ . '/../include/report_fallback.php';
 mikhmon_require_schema();
 
 $db = mikhmon_database();
@@ -36,10 +37,22 @@ $monthKey = $filterMeta['month_key'];
 $q = $filterMeta['q'];
 $serverFilter = $filterMeta['server'];
 $sales = new \Mikhmon\Storage\SalesRepository($db);
-$total = $sales->countFiltered($session, $filter);
-$sum = $sales->sumFiltered($session, $filter);
 $cap = 20000;
-$st = $sales->exportStatement($session, $filter);
+$useLiveFallback = ($sales->count($session) === 0);
+if ($useLiveFallback) {
+    $liveRows = mikhmon_live_sales_rows($session, $filter, 300);
+    $total = count($liveRows);
+    $sum = 0.0;
+    foreach ($liveRows as $lr) {
+        $sum += (float)($lr['price'] ?? 0);
+    }
+    $st = null;
+} else {
+    $total = $sales->countFiltered($session, $filter);
+    $sum = $sales->sumFiltered($session, $filter);
+    $st = $sales->exportStatement($session, $filter);
+    $liveRows = array();
+}
 $csvUrl = './process/export_sales.php?' . http_build_query(array_merge(\Mikhmon\Support\SalesFilter::query($filterMeta, $session), array('token' => \Mikhmon\Http\Csrf::token())));
 $backUrl = './?' . http_build_query(\Mikhmon\Support\SalesFilter::query($filterMeta, $session));
 ?>
@@ -101,21 +114,41 @@ $backUrl = './?' . http_build_query(\Mikhmon\Support\SalesFilter::query($filterM
   <tbody>
     <?php
     $n = 0;
-    while (($data = $st->fetch(PDO::FETCH_ASSOC)) !== false) {
-        $n++;
-        if ($n > $cap) {
-            break;
+    $rowIter = $useLiveFallback ? $liveRows : null;
+    if ($useLiveFallback) {
+        foreach ($rowIter as $data) {
+            $n++;
+            if ($n > $cap) {
+                break;
+            }
+            echo '<tr>';
+            echo '<td>' . $n . '</td>';
+            echo '<td>' . mikhmon_e($data['date_key'] ?? '') . '</td>';
+            echo '<td>' . mikhmon_e($data['time_key'] ?? '') . '</td>';
+            echo '<td>' . mikhmon_e($data['server_name'] ?? '') . '</td>';
+            echo '<td>' . mikhmon_e($data['username'] ?? '') . '</td>';
+            echo '<td>' . mikhmon_e($data['profile'] ?? '') . '</td>';
+            echo '<td>' . mikhmon_e($data['sale_comment'] ?? '') . '</td>';
+            echo '<td class="num">' . mikhmon_e($fmt($data['price'] ?? 0)) . '</td>';
+            echo '</tr>';
         }
-        echo '<tr>';
-        echo '<td>' . $n . '</td>';
-        echo '<td>' . mikhmon_e($data['date_key']) . '</td>';
-        echo '<td>' . mikhmon_e($data['time_key']) . '</td>';
-        echo '<td>' . mikhmon_e($data['server_name']) . '</td>';
-        echo '<td>' . mikhmon_e($data['username']) . '</td>';
-        echo '<td>' . mikhmon_e($data['profile']) . '</td>';
-        echo '<td>' . mikhmon_e($data['sale_comment']) . '</td>';
-        echo '<td class="num">' . mikhmon_e($fmt($data['price'])) . '</td>';
-        echo '</tr>';
+    } else {
+        while (($data = $st->fetch(PDO::FETCH_ASSOC)) !== false) {
+            $n++;
+            if ($n > $cap) {
+                break;
+            }
+            echo '<tr>';
+            echo '<td>' . $n . '</td>';
+            echo '<td>' . mikhmon_e($data['date_key']) . '</td>';
+            echo '<td>' . mikhmon_e($data['time_key']) . '</td>';
+            echo '<td>' . mikhmon_e($data['server_name']) . '</td>';
+            echo '<td>' . mikhmon_e($data['username']) . '</td>';
+            echo '<td>' . mikhmon_e($data['profile']) . '</td>';
+            echo '<td>' . mikhmon_e($data['sale_comment']) . '</td>';
+            echo '<td class="num">' . mikhmon_e($fmt($data['price'])) . '</td>';
+            echo '</tr>';
+        }
     }
     if ($n === 0) {
         echo '<tr><td colspan="8" style="text-align:center;">Tidak ada data.</td></tr>';

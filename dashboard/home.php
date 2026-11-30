@@ -103,7 +103,7 @@ if (!isset($_SESSION["mikhmon"])) {
     $_SESSION[$session.'dincome'] = number_format($stats_home['today_sum'], $price_decimals, ',', '.');
     $_SESSION[$session.'totalBl'] = $stats_home['month_count'];
     $_SESSION[$session.'mincome'] = number_format($stats_home['month_sum'], $price_decimals, ',', '.');
-    $_SESSION[$session.'idhr'] = isset($clock['date']) ? $clock['date'] : date('M/d/Y');
+    $_SESSION[$session.'idhr'] = date('Y-m-d');
   }
 /*
 // get selling report
@@ -154,7 +154,8 @@ if (!isset($_SESSION["mikhmon"])) {
                     <?php 
                     echo ucfirst($clock['date']) . " " . $clock['time'] . "<br>
                     ".$_uptime." : " . formatDTM($resource['uptime']);
-                    $_SESSION[$session.'sdate'] = $clock['date'];
+                    $sdateNorm = isset($clock['date']) ? \Mikhmon\Support\RecordParser::dateKey((string)$clock['date']) : null;
+                    $_SESSION[$session.'sdate'] = $sdateNorm !== null ? $sdateNorm : date('Y-m-d');
                     ?>
                 </span>
               </div>
