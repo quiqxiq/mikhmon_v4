@@ -31,6 +31,7 @@ if (!isset($_SESSION["mikhmon"])) {
 } else {
 	// Save current profile to session for redirect purposes
 	$_SESSION['ppp_profile'] = $prof;
+	$_SESSION['ppp_return'] = '';
 
 	// Check if offline filter is requested
 	$filter = isset($_GET['filter']) ? $_GET['filter'] : '';

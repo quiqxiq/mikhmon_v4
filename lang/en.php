@@ -77,6 +77,7 @@ $_package = "Package";
 $_password = "Password";
 $_please_login = "Please Login";
 $_ppp_active = "PPP Active";
+$_ppp_nonactive = "PPP Non-Active";
 $_ppp_profiles = "PPP Profiles";
 $_ppp_secrets = "PPP Secrets";
 $_prefix = "Prefix";

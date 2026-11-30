@@ -19,17 +19,22 @@ session_start();
 // hide all error
 error_reporting(0);
 
+$pppRedirect = static function () use ($session) {
+    if (isset($_SESSION['ppp_return']) && $_SESSION['ppp_return'] === 'nonactive') {
+        return './?ppp=nonactive&session=' . urlencode((string)$session);
+    }
+    if (isset($_SESSION['ppp_profile']) && $_SESSION['ppp_profile'] !== '') {
+        return './?ppp=secrets&profile=' . urlencode((string)$_SESSION['ppp_profile']) . '&session=' . urlencode((string)$session);
+    }
+    return './?ppp=secrets&profile=all&session=' . urlencode((string)$session);
+};
+
 // Handle remove PPP secret
 if ($removesecr != "") {
     $API->comm("/ppp/secret/remove", array(
         ".id" => "$removesecr",
     ));
-    // Redirect back to the same profile view
-    if (isset($_SESSION['ppp_profile']) && $_SESSION['ppp_profile'] != "") {
-        echo "<script>window.location='./?ppp=secrets&profile=" . $_SESSION['ppp_profile'] . "&session=" . $session . "'</script>";
-    } else {
-        echo "<script>window.location='./?ppp=secrets&profile=all&session=" . $session . "'</script>";
-    }
+    echo "<script>window.location=" . json_encode($pppRedirect()) . "</script>";
 }
 
 // Handle enable PPP secret
@@ -38,12 +43,7 @@ elseif ($enablesecr != "") {
         ".id" => "$enablesecr",
         "disabled" => "no",
     ));
-    // Redirect back to the same profile view
-    if (isset($_SESSION['ppp_profile']) && $_SESSION['ppp_profile'] != "") {
-        echo "<script>window.location='./?ppp=secrets&profile=" . $_SESSION['ppp_profile'] . "&session=" . $session . "'</script>";
-    } else {
-        echo "<script>window.location='./?ppp=secrets&profile=all&session=" . $session . "'</script>";
-    }
+    echo "<script>window.location=" . json_encode($pppRedirect()) . "</script>";
 }
 
 // Handle disable PPP secret
@@ -52,12 +52,7 @@ elseif ($disablesecr != "") {
         ".id" => "$disablesecr",
         "disabled" => "yes",
     ));
-    // Redirect back to the same profile view
-    if (isset($_SESSION['ppp_profile']) && $_SESSION['ppp_profile'] != "") {
-        echo "<script>window.location='./?ppp=secrets&profile=" . $_SESSION['ppp_profile'] . "&session=" . $session . "'</script>";
-    } else {
-        echo "<script>window.location='./?ppp=secrets&profile=all&session=" . $session . "'</script>";
-    }
+    echo "<script>window.location=" . json_encode($pppRedirect()) . "</script>";
 }
 
 ?>
