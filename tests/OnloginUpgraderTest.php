@@ -13,8 +13,15 @@ final class OnloginUpgraderTest extends TestCase
         $new = OnloginUpgrader::upgradeScript($old);
         $this->assertNotNull($new);
         $this->assertStringContainsString('|#MMSRV1#|$mmsrv', $new);
-        $this->assertStringContainsString('/ip/hotspot/active/find where user="$user"', $new);
+        $this->assertStringContainsString('/ip hotspot user find where name="$user"', $new);
+        $this->assertStringContainsString('/ip hotspot active find where user="$user"', $new);
+        $this->assertStringContainsString('where interface="$mmif"', $new);
+        $this->assertStringNotContainsString('where interface=$interface', $new);
         $this->assertStringContainsString('$mmus != "all"', $new);
+        $this->assertLessThan(
+            strpos($new, '/ip hotspot active find'),
+            strpos($new, '/ip hotspot user find')
+        );
         $this->assertStringContainsString('/system script add name="$date-|-$time-', $new);
     }
 

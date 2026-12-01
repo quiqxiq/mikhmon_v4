@@ -24,9 +24,10 @@ final class OnloginUpgrader
     public static function serverLookupSnippet(): string
     {
         return ':local mmsrv ""; '
-            . ':foreach mma in=[/ip/hotspot/active/find where user="$user"] do={ :set mmsrv [ /ip/hotspot/active/get $mma server ] }; '
-            . ':if ($mmsrv = "" || $mmsrv = "all") do={ :foreach mmh in=[/ip/hotspot/find where interface=$interface] do={ :set mmsrv [/ip/hotspot/get $mmh name] } }; '
-            . ':if ($mmsrv = "" || $mmsrv = "all") do={ :local mmu [/ip/hotspot/user/find where name="$user"]; :if ([:len $mmu] > 0) do={ :local mmus [/ip/hotspot/user/get $mmu server]; :if ($mmus != "" && $mmus != "all") do={ :set mmsrv $mmus } } }; '
+            . ':foreach mmu in=[/ip hotspot user find where name="$user"] do={ :local mmus ([/ip hotspot user get $mmu server] . ""); :if ($mmus != "" && $mmus != "all") do={ :set mmsrv $mmus } }; '
+            . ':if ($mmsrv = "" || $mmsrv = "all") do={ :foreach mma in=[/ip hotspot active find where user="$user"] do={ :local mmas ([/ip hotspot active get $mma server] . ""); :if ($mmas != "" && $mmas != "all") do={ :set mmsrv $mmas } } }; '
+            . ':local mmif ($interface . ""); '
+            . ':if (($mmsrv = "" || $mmsrv = "all") && $mmif != "") do={ :foreach mmh in=[/ip hotspot find where interface="$mmif"] do={ :set mmsrv ([/ip hotspot get $mmh name] . "") } }; '
             . ':if ($mmsrv = "all") do={ :set mmsrv "" }; ';
     }
 

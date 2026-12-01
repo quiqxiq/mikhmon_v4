@@ -21,8 +21,14 @@ final class OnloginCompactTest extends TestCase
         $this->assertStringContainsString('#MMSRV1#', $onlogin);
         $this->assertStringContainsString('mmwhurl', $onlogin);
         $this->assertStringContainsString('/system script add', $onlogin);
+        $this->assertStringContainsString('/ip hotspot user find where name="$user"', $onlogin);
         $this->assertStringContainsString('/ip hotspot active find where user="$user"', $onlogin);
-        $this->assertStringContainsString('/ip hotspot find where interface=$interface', $onlogin);
+        $this->assertStringContainsString('where interface="$si"', $onlogin);
+        $this->assertStringNotContainsString('where interface=$interface', $onlogin);
+        $this->assertLessThan(
+            strpos($onlogin, '/ip hotspot active find'),
+            strpos($onlogin, '/ip hotspot user find')
+        );
         $this->assertStringContainsString(':local mc $"mac-address"', $onlogin);
         $this->assertStringContainsString('-|-$mc-|-', $onlogin);
         $this->assertStringContainsString('-|-$c|#MMSRV1#|$sv', $onlogin);

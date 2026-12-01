@@ -193,10 +193,10 @@ if (!function_exists('mikhmon_v3_compact_onlogin')) {
         $shouldRecord = ($expmode === 'remc' || $expmode === 'ntfc');
         $recordAndHook = '';
         if ($shouldRecord) {
-            $recordAndHook = ':local sv "$server"; '
-                . ':if ($sv = "all") do={:set sv ""}; '
-                . ':if ([:len $sv] = 0) do={:foreach a in=[/ip hotspot active find where user="$user"] do={:set sv [/ip hotspot active get $a server]}}; '
-                . ':if ([:len $sv] = 0 || $sv = "all") do={:foreach h in=[/ip hotspot find where interface=$interface] do={:set sv [/ip hotspot get $h name]}}; '
+            $recordAndHook = ':local sv ""; '
+                . ':foreach u in=[/ip hotspot user find where name="$user"] do={:local us ([/ip hotspot user get $u server] . ""); :if ($us != "" && $us != "all") do={:set sv $us}}; '
+                . ':if ([:len $sv] = 0 || $sv = "all") do={:foreach a in=[/ip hotspot active find where user="$user"] do={:local as ([/ip hotspot active get $a server] . ""); :if ($as != "" && $as != "all") do={:set sv $as}}}; '
+                . ':local si ($interface . ""); :if (( [:len $sv] = 0 || $sv = "all" ) && [:len $si] > 0) do={:foreach h in=[/ip hotspot find where interface="$si"] do={:set sv ([/ip hotspot get $h name] . "")}}; '
                 . ':if ($sv = "all") do={:set sv ""}; '
                 . ':local mc $"mac-address"; '
                 . ':local tm [/system clock get time]; '
