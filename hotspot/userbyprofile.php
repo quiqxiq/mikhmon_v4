@@ -21,6 +21,9 @@ error_reporting(0);
 if (!isset($_SESSION["mikhmon"])) {
   header("Location:../admin.php?id=login");
 } else {
+if (session_status() === PHP_SESSION_ACTIVE) {
+  session_write_close();
+}
 // array color
   $color = array('1' => 'bg-blue', 'bg-indigo', 'bg-purple', 'bg-pink', 'bg-red', 'bg-yellow', 'bg-green', 'bg-teal', 'bg-cyan', 'bg-grey', 'bg-light-blue');
 
@@ -77,7 +80,13 @@ try {
         </div>
 <?php
 // get user profile
-$getprofile = $API->comm("/ip/hotspot/user/profile/print");
+$getprofile = array();
+try {
+  $profileRead = mikhmon_router_cached($API, $session, '/ip/hotspot/user/profile/print', array('.proplist' => 'name'), 60);
+  $getprofile = (array)$profileRead['data'];
+} catch (Throwable $profileListError) {
+  $getprofile = array();
+}
 $TotalReg = count($getprofile);
 for ($i = 0; $i < $TotalReg; $i++) {
   $profiledetalis = $getprofile[$i];

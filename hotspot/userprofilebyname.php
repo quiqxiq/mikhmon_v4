@@ -21,30 +21,46 @@ error_reporting(0);
 if (!isset($_SESSION["mikhmon"])) {
   header("Location:../admin.php?id=login");
 } else {
+if (session_status() === PHP_SESSION_ACTIVE) {
+  session_write_close();
+}
 
+  $profileEditError = '';
+  $getpool = array();
+  $getallqueue = array();
+  $getprofile = array();
+  $getmonexpired = array();
 
-  if (substr($userprofile, 0, 1) == "*") {
-    $userprofile = $userprofile;
-  } elseif (substr($userprofile, 0, 1) != "") {
-    $getprofile = $API->comm("/ip/hotspot/user/profile/print", array(
-      "?name" => "$userprofile",
-    ));
-    $userprofile = $getprofile[0]['.id'];
-    if ($userprofile == "") {
-      echo "<b>User Profile not found</b>";
+  try {
+    if (substr($userprofile, 0, 1) == "*") {
+      $userprofile = $userprofile;
+    } elseif (substr($userprofile, 0, 1) != "") {
+      $lookupRead = mikhmon_router_cached($API, $session, '/ip/hotspot/user/profile/print', array(
+        '?name' => "$userprofile",
+        '.proplist' => '.id',
+      ), 60);
+      $getprofile = (array)$lookupRead['data'];
+      $userprofile = isset($getprofile[0]['.id']) ? $getprofile[0]['.id'] : '';
+      if ($userprofile == "") {
+        echo "<b>User Profile not found</b>";
+      }
     }
+
+    $poolRead = mikhmon_router_cached($API, $session, '/ip/pool/print', array('.proplist' => 'name'), 60);
+    $getpool = (array)$poolRead['data'];
+
+    $profileRead = mikhmon_router_cached($API, $session, '/ip/hotspot/user/profile/print', array(
+      '?.id' => "$userprofile",
+    ), 60);
+    $getprofile = (array)$profileRead['data'];
+  } catch (Throwable $e) {
+    $profileEditError = $e->getMessage();
   }
-
-  $getpool = $API->comm("/ip/pool/print");
-
-  $getprofile = $API->comm("/ip/hotspot/user/profile/print", array(
-    "?.id" => "$userprofile"
-  ));
-  $profiledetalis = $getprofile[0];
-  $pid = $profiledetalis['.id'];
-  $pname = $profiledetalis['name'];
-  $psharedu = $profiledetalis['shared-users'];
-  $pratelimit = $profiledetalis['rate-limit'];
+  $profiledetalis = isset($getprofile[0]) && is_array($getprofile[0]) ? $getprofile[0] : array();
+  $pid = isset($profiledetalis['.id']) ? $profiledetalis['.id'] : '';
+  $pname = isset($profiledetalis['name']) ? $profiledetalis['name'] : '';
+  $psharedu = isset($profiledetalis['shared-users']) ? $profiledetalis['shared-users'] : '';
+  $pratelimit = isset($profiledetalis['rate-limit']) ? $profiledetalis['rate-limit'] : '';
   $ponlogin = isset($profiledetalis['on-login']) ? $profiledetalis['on-login'] : '';
   $ppool = isset($profiledetalis['address-pool']) ? $profiledetalis['address-pool'] : '';
   $sparent = isset($profiledetalis['parent-queue']) ? $profiledetalis['parent-queue'] : '';
@@ -87,17 +103,25 @@ if (!isset($_SESSION["mikhmon"])) {
     $getlocku = "Disable";
   }
 
-  $getallqueue = $API->comm("/queue/simple/print", array(
-    "?dynamic" => "false",
-  ));
+  try {
+    $queueRead = mikhmon_router_cached($API, $session, '/queue/simple/print', array(
+      '?dynamic' => 'false',
+      '.proplist' => 'name',
+    ), 60);
+    $getallqueue = (array)$queueRead['data'];
 
-  $getmonexpired = $API->comm("/system/scheduler/print", array(
-    "?name" => "$pname",
-  ));
-  $monexpired = $getmonexpired[0];
-  $monid = $monexpired['.id'];
-	$pmon = $monexpired['name'];
-	$chkpmon = $monexpired['disabled'];
+    $schedRead = mikhmon_router_cached($API, $session, '/system/scheduler/print', array(
+      '?name' => "$pname",
+      '.proplist' => '.id,name,disabled',
+    ), 60);
+    $getmonexpired = (array)$schedRead['data'];
+  } catch (Throwable $e) {
+    if ($profileEditError === '') { $profileEditError = $e->getMessage(); }
+  }
+  $monexpired = isset($getmonexpired[0]) && is_array($getmonexpired[0]) ? $getmonexpired[0] : array();
+  $monid = isset($monexpired['.id']) ? $monexpired['.id'] : '';
+	$pmon = isset($monexpired['name']) ? $monexpired['name'] : '';
+	$chkpmon = isset($monexpired['disabled']) ? $monexpired['disabled'] : '';
 	if(empty($pmon) || $chkpmon == "true"){$moncolor = "text-orange";}else{$moncolor = "text-green";}
 
   if (isset($_POST['name'])) {
@@ -197,6 +221,9 @@ if (!isset($_SESSION["mikhmon"])) {
         ".id" => "$monid"));
     }
 
+    if (function_exists('mikhmon_cache_flush_session')) {
+      mikhmon_cache_flush_session($session);
+    }
     echo "<script>window.location='./?user-profile=" . $pid . "&session=" . $session . "'</script>";
   }
 }
@@ -208,6 +235,11 @@ if (!isset($_SESSION["mikhmon"])) {
     <h3><i class="fa fa-edit"></i> <?= $_edit." ".$_user_profile ?> </h3>
 </div>
 <div class="card-body">
+<?php if (!empty($profileEditError)): ?>
+<div class="alert bg-danger text-white" style="margin-bottom:10px;">
+  <b><i class="fa fa-exclamation-triangle"></i> Gagal memuat detail profile:</b> <?= mikhmon_e($profileEditError); ?>
+</div>
+<?php endif; ?>
 <form autocomplete="off" method="post" action="">
   <div>
     <a class="btn bg-warning" href="./?hotspot=user-profiles&session=<?= $session; ?>"> <i class="fa fa-close"></i> <?= $_close?></a>

@@ -29,11 +29,19 @@ if (!isset($_SESSION["mikhmon"])) {
 </html>
 ';
 } else {
-
+if (session_status() === PHP_SESSION_ACTIVE) {
+	session_write_close();
+}
 
 // get user profile
-	$profileRead = mikhmon_router_cached($API, $session, '/ip/hotspot/user/profile/print', array(), 60);
-	$getprofile = (array)$profileRead['data'];
+	$profileError = '';
+	$getprofile = array();
+	try {
+		$profileRead = mikhmon_router_cached($API, $session, '/ip/hotspot/user/profile/print', array(), 60);
+		$getprofile = (array)$profileRead['data'];
+	} catch (Throwable $e) {
+		$profileError = $e->getMessage();
+	}
 	$TotalReg = count($getprofile);
 	$countprofile = $TotalReg;
 
@@ -58,6 +66,11 @@ if (!isset($_SESSION["mikhmon"])) {
 </div>
 <!-- /.card-header -->
 <div class="card-body">
+<?php if (!empty($profileError)): ?>
+<div class="alert bg-danger text-white" style="margin-bottom:10px;">
+  <b><i class="fa fa-exclamation-triangle"></i> Gagal memuat User Profile:</b> <?= mikhmon_e($profileError); ?>
+</div>
+<?php endif; ?>
 <div class="overflow box-bordered" style="max-height: 75vh"> 			   
 <table id="tFilter" class="table table-bordered table-hover text-nowrap">
   <thead>
@@ -97,7 +110,7 @@ for ($i = 0; $i < $TotalReg; $i++) {
 	?>
   <td style='text-align:center;'><i class='fa fa-minus-square text-danger pointer' onclick="if(confirm('Are you sure to delete profile (<?= $pname; ?>)?')){loadpage('./?remove-user-profile=<?= $pid; ?>&pname=<?= $pname ?>&session=<?= $session; ?>')}else{}" title='Remove <?= $pname; ?>'></i>&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp
   <?php
-	echo "<a title='Open User by profile " . $pname . "'  href='./?hotspot=users&profile=" . $pname . "&session=" . $session . "'><i class='fa fa-users'></i></a></td>";
+	echo "<a title='Open User by profile " . mikhmon_e($pname) . "'  href='./?hotspot=users&profile=" . rawurlencode((string)$pname) . "&session=" . rawurlencode((string)$session) . "'><i class='fa fa-users'></i></a></td>";
 	echo "<td><a title='Open User Profile " . $pname . "' href='./?user-profile=" . $pid . "&session=" . $session . "'><i class='fa fa-edit'></i> <i class='fa fa-ci fa-circle ".$moncolor."' data-sched-profile='".$pname."'></i> $pname</a></td>";
 //$profiledetalis = $ARRAY[$i];echo "<td>" . $profiledetalis['name'];echo "</td>";
 	echo "<td>" . $psharedu;

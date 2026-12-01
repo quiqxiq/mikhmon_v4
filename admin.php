@@ -72,11 +72,20 @@ include_once('./lib/formatbytesbites.php');
 <?php
 require __DIR__ . '/src/Http/routes/admin.routes.php';
 
+$is_login_screen = ($id === 'login' || substr((string)$url, -1) === 'p');
+$has_auth_session = !empty($_SESSION['mikhmon']);
+if (!$is_login_screen) {
+  if ($has_auth_session) {
 ?>
-<script src="js/mikhmon-ui.<?= $theme; ?>.min.js"></script>
+<script src="js/mikhmon-ui.<?= $theme; ?>.min.js?t=<?= file_exists("js/mikhmon-ui." . $theme . ".min.js") ? filemtime("js/mikhmon-ui." . $theme . ".min.js") : "1"; ?>"></script>
 <script src="js/app.js?t=<?= file_exists("js/app.js") ? filemtime("js/app.js") : "1"; ?>"></script>
 <script src="js/mikhmon.js?t=<?= file_exists("js/mikhmon.js") ? filemtime("js/mikhmon.js") : "1"; ?>"></script>
 <?php if (file_exists('./include/info.php')) { include('./include/info.php'); } ?>
+<?php
+  }
+?>
 </body>
 </html>
+<?php
+}
 
