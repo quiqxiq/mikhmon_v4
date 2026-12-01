@@ -38,4 +38,13 @@ final class ResultCacheTest extends TestCase
         ResultCache::flushSession($this->session);
         $this->assertNull(ResultCache::get($this->session, 'x'));
     }
+
+    public function testFlushSessionRemovesLiveUsersCache(): void
+    {
+        require_once __DIR__ . '/../include/report_fallback.php';
+        mikhmon_live_cache_write('live-users', $this->session, array('rows' => array(array('name' => 'u1'))));
+        $this->assertNotNull(mikhmon_live_cache_read('live-users', $this->session, 60));
+        ResultCache::flushSession($this->session);
+        $this->assertNull(mikhmon_live_cache_read('live-users', $this->session, 60));
+    }
 }

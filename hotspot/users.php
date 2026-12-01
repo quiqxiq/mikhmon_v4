@@ -23,6 +23,9 @@ ini_set('max_execution_time', 300);
 if (!isset($_SESSION["mikhmon"])) {
   header("Location:../admin.php?id=login");
 } else {
+  if (session_status() === PHP_SESSION_ACTIVE) {
+    session_write_close();
+  }
 
   // Decide progressive mode before touching the router. The default "all
   // users" view must send its shell immediately; profile names/counts arrive
@@ -31,14 +34,20 @@ if (!isset($_SESSION["mikhmon"])) {
   $comm = isset($comm) ? (string)$comm : '';
   $exp = isset($_GET['exp']) ? (string)$_GET['exp'] : '';
   $progressiveUsers = ($prof === 'all' && $comm === '' && $exp === '' && !isset($_GET['page']) && !isset($_GET['per_page']));
+  $usersError = '';
 
   if ($progressiveUsers) {
     $getprofile = array();
     $TotalReg2 = 0;
   } else {
     // Read profiles before the (possibly very large) user list.
-    $profileRead = mikhmon_router_cached($API, $session, '/ip/hotspot/user/profile/print', array(), 60);
-    $getprofile = (array)$profileRead['data'];
+    $getprofile = array();
+    try {
+      $profileRead = mikhmon_router_cached($API, $session, '/ip/hotspot/user/profile/print', array(), 60);
+      $getprofile = (array)$profileRead['data'];
+    } catch (Throwable $e) {
+      $usersError = $e->getMessage();
+    }
     $TotalReg2 = count($getprofile);
   }
 
@@ -48,39 +57,38 @@ if (!isset($_SESSION["mikhmon"])) {
   $usersCached = false;
   $usersCacheTime = 0;
   if (!$progressiveUsers) {
-  $userFields = '.id,server,name,password,profile,mac-address,uptime,bytes-in,bytes-out,comment,disabled,limit-uptime,limit-bytes-total';
-  $userParams = array('.proplist' => $userFields);
-  if ($prof !== '' && $prof !== 'all') { $userParams['?profile'] = $prof; }
-  if ($comm !== '') { $userParams['?comment'] = $comm; }
-  if ($exp !== '') { $userParams['?limit-uptime'] = '1s'; }
-  $usersRead = mikhmon_router_cached($API, $session, '/ip/hotspot/user/print', $userParams, 15);
-  $allusersRaw = (array)$usersRead['data'];
-  $usersCached = !empty($usersRead['cached']);
-  $usersCacheTime = !empty($usersRead['created_at']) ? (int)$usersRead['created_at'] : 0;
-  $getuser = $allusersRaw;
-  if ($prof !== '' && $prof !== 'all') {
-    $getuser = array_values(array_filter($getuser, function ($userRow) use ($prof) {
-      return isset($userRow['profile']) && (string)$userRow['profile'] === $prof;
-    }));
-  }
-  if ($comm !== '') {
-    $getuser = array_values(array_filter($getuser, function ($userRow) use ($comm) {
-      return isset($userRow['comment']) && (string)$userRow['comment'] === $comm;
-    }));
-  }
-  if ($exp !== '') {
-    $getuser = array_values(array_filter($getuser, function ($userRow) {
-      return isset($userRow['limit-uptime']) && (string)$userRow['limit-uptime'] === '1s';
-    }));
-  }
-  $TotalReg = count($getuser);
-  $counttuser = $TotalReg;
-
-  $profileCountSource = $allusersRaw;
-  if ($prof !== '' || $comm !== '' || $exp !== '') {
-    $profileCountRead = mikhmon_router_cached($API, $session, '/ip/hotspot/user/print', array('.proplist' => 'profile'), 60);
-    $profileCountSource = (array)$profileCountRead['data'];
-  }
+    $userFields = '.id,server,name,password,profile,mac-address,uptime,bytes-in,bytes-out,comment,disabled,limit-uptime,limit-bytes-total';
+    $userParams = array('.proplist' => $userFields);
+    if ($prof !== '' && $prof !== 'all') { $userParams['?profile'] = $prof; }
+    if ($comm !== '') { $userParams['?comment'] = $comm; }
+    if ($exp !== '') { $userParams['?limit-uptime'] = '1s'; }
+    $allusersRaw = array();
+    try {
+      $usersRead = mikhmon_router_cached($API, $session, '/ip/hotspot/user/print', $userParams, 30);
+      $allusersRaw = (array)$usersRead['data'];
+      $usersCached = !empty($usersRead['cached']);
+      $usersCacheTime = !empty($usersRead['created_at']) ? (int)$usersRead['created_at'] : 0;
+    } catch (Throwable $e) {
+      if ($usersError === '') { $usersError = $e->getMessage(); }
+    }
+    $getuser = $allusersRaw;
+    if ($prof !== '' && $prof !== 'all') {
+      $getuser = array_values(array_filter($getuser, function ($userRow) use ($prof) {
+        return isset($userRow['profile']) && (string)$userRow['profile'] === $prof;
+      }));
+    }
+    if ($comm !== '') {
+      $getuser = array_values(array_filter($getuser, function ($userRow) use ($comm) {
+        return isset($userRow['comment']) && (string)$userRow['comment'] === $comm;
+      }));
+    }
+    if ($exp !== '') {
+      $getuser = array_values(array_filter($getuser, function ($userRow) {
+        return isset($userRow['limit-uptime']) && (string)$userRow['limit-uptime'] === '1s';
+      }));
+    }
+    $TotalReg = count($getuser);
+    $counttuser = $TotalReg;
   } else {
     $allusersRaw = array();
     $getuser = array();
@@ -96,15 +104,32 @@ if (!isset($_SESSION["mikhmon"])) {
     if ($pn !== '') { $profileCounts[$pn] = 0; }
   }
   if (!$progressiveUsers) {
-    $profileCountSource = $allusersRaw;
-    if ($prof !== '' || $comm !== '' || $exp !== '') {
-      $profileCountRead = mikhmon_router_cached($API, $session, '/ip/hotspot/user/print', array('.proplist' => 'profile'), 60);
-      $profileCountSource = (array)$profileCountRead['data'];
-    }
-    $totalAllUsers = count($profileCountSource);
-    foreach ($profileCountSource as $userRow) {
-      $pn = isset($userRow['profile']) ? (string)$userRow['profile'] : '';
-      if ($pn !== '') { $profileCounts[$pn] = isset($profileCounts[$pn]) ? $profileCounts[$pn] + 1 : 1; }
+    $liveUsersCached = function_exists('mikhmon_live_cache_read') ? mikhmon_live_cache_read('live-users', (string)$session, 60) : null;
+    if (($prof !== '' || $comm !== '' || $exp !== '') && is_array($liveUsersCached) && isset($liveUsersCached['profiles']) && is_array($liveUsersCached['profiles'])) {
+      $totalAllUsers = 0;
+      foreach ($liveUsersCached['profiles'] as $pn => $cnt) {
+        $pn = (string)$pn;
+        $cnt = (int)$cnt;
+        if ($pn !== '') {
+          $profileCounts[$pn] = $cnt;
+          $totalAllUsers += $cnt;
+        }
+      }
+    } else {
+      $profileCountSource = $allusersRaw;
+      if ($prof !== '' || $comm !== '' || $exp !== '') {
+        try {
+          $profileCountRead = mikhmon_router_cached($API, $session, '/ip/hotspot/user/print', array('.proplist' => 'profile'), 60);
+          $profileCountSource = (array)$profileCountRead['data'];
+        } catch (Throwable $e) {
+          $profileCountSource = $allusersRaw;
+        }
+      }
+      $totalAllUsers = count($profileCountSource);
+      foreach ($profileCountSource as $userRow) {
+        $pn = isset($userRow['profile']) ? (string)$userRow['profile'] : '';
+        if ($pn !== '') { $profileCounts[$pn] = isset($profileCounts[$pn]) ? $profileCounts[$pn] + 1 : 1; }
+      }
     }
   } else {
     $totalAllUsers = 0;
@@ -128,10 +153,6 @@ if (!isset($_SESSION["mikhmon"])) {
 <div class="card-header">
     <h3><i class="fa fa-users"></i> <?= $_users ?>
       <span style="font-size: 14px">
-        <?php
-        if ($counttuser == 0 && empty($progressiveUsers)) {
-          echo "<script>window.location='./?hotspot=users&profile=all&session=" . $session . "</script>";
-        } ?>
          &nbsp; | &nbsp; <a href="./?hotspot-user=add&session=<?= $session; ?>" title="Add User"><i class="fa fa-user-plus"></i> <?= $_add ?></a>
         &nbsp; | &nbsp; <a href="./?hotspot-user=generate&session=<?= $session; ?>" title="Generate User"><i class="fa fa-users"></i> <?= $_generate ?></a>
          &nbsp; | &nbsp; <a href="<?= str_replace("=users", "=export-users", $url); ?>&export=script" title="Download User List as Mikrotik Script"><i class="fa fa-download"></i> Script</a>&nbsp; | &nbsp; <a href="<?= str_replace("=users", "=export-users", $url); ?>&export=csv" title="Download User List as CSV"><i class="fa fa-download"></i> CSV</a>
@@ -141,6 +162,11 @@ if (!isset($_SESSION["mikhmon"])) {
     
 </div>
 <div class="card-body">
+<?php if (!empty($usersError)): ?>
+  <div class="alert bg-danger text-white" style="margin-bottom:10px;">
+    <b><i class="fa fa-exclamation-triangle"></i> Gagal memuat daftar pengguna:</b> <?= mikhmon_e($usersError); ?>
+  </div>
+<?php endif; ?>
   <div class="row">
    <div class="col-6 pd-t-5 pd-b-5">
   <div class="input-group">
@@ -303,12 +329,14 @@ for ($i = 0; $i < $TotalReg; $i++) {
   }else{
     echo $ucomment.' ';
   }
-  echo  "</td>";
+  echo  "</td></tr>";
 
 
 }
+if ($TotalReg === 0 && empty($progressiveUsers)) {
+  echo '<tr><td colspan="10" class="mm-muted">' . (!empty($usersError) ? 'Gagal memuat data pengguna dari MikroTik.' : 'Tidak ada user.') . '</td></tr>';
+}
 ?>
-  </tr>
   </tbody>
 </table>
 </div>
@@ -459,7 +487,7 @@ for ($i = 0; $i < $TotalReg; $i++) {
     var isAll = (!params.get('profile') || params.get('profile') === 'all') && !params.get('comment') && !params.get('exp');
     fetch('./process/live_users.php?' + location.search.replace(/^\?/, ''), {credentials: 'same-origin', signal: activeFetchController.signal, headers: {'Accept': 'application/x-ndjson'}})
       .then(function (res) { if (!res.ok || !res.body) { throw new Error('HTTP ' + res.status); } var reader = res.body.getReader(), decoder = new TextDecoder(), buf = '';
-        function pump() { return reader.read().then(function (part) { if (part.done) { return; } buf += decoder.decode(part.value, {stream: true}); var lines = buf.split('\n'); buf = lines.pop(); lines.forEach(function (line) { if (!line.trim()) { return; } var e; try { e = JSON.parse(line); } catch (x) { return; } if (e.type === 'row') { nextRows.push(e.data); var c = String(e.data.comment || ''); if (c.indexOf('vc-') === 0 || c.indexOf('up-') === 0) { var ck = c + '\u0000' + String(e.data.profile || ''); nextComments[ck] = (nextComments[ck] || 0) + 1; } if (!hadCached) { rows.push(e.data); comments = nextComments; schedule(); } } if (e.type === 'profiles') { nextProfiles = e.data || {}; updateProfileSelect(nextProfiles); } if (e.type === 'done') { rows = nextRows; comments = nextComments; hadCached = true; if (isAll) { writeUsersCache(nextRows, nextProfiles); } if (loader) { loader.style.display = 'none'; } if (e.rows === 0) { body.innerHTML = '<tr><td colspan="10" class="mm-muted">Tidak ada user.</td></tr>'; } updateCommentSelect(nextComments); renderPage(); } if (e.type === 'error' && !hadCached) { body.innerHTML = '<tr><td colspan="10" class="text-red">Gagal memuat user: ' + String(e.error) + '</td></tr>'; } }); return pump(); }); } return pump(); })
+        function pump() { return reader.read().then(function (part) { if (part.done) { return; } buf += decoder.decode(part.value, {stream: true}); var lines = buf.split('\n'); buf = lines.pop(); lines.forEach(function (line) { if (!line.trim()) { return; } var e; try { e = JSON.parse(line); } catch (x) { return; } if (e.type === 'row') { nextRows.push(e.data); var c = String(e.data.comment || ''); if (c.indexOf('vc-') === 0 || c.indexOf('up-') === 0) { var ck = c + '\u0000' + String(e.data.profile || ''); nextComments[ck] = (nextComments[ck] || 0) + 1; } if (!hadCached) { rows.push(e.data); comments = nextComments; schedule(); } } if (e.type === 'profiles') { nextProfiles = e.data || {}; updateProfileSelect(nextProfiles); } if (e.type === 'done') { rows = nextRows; comments = nextComments; hadCached = true; if (isAll) { writeUsersCache(nextRows, nextProfiles); } if (loader) { loader.style.display = 'none'; } if (e.rows === 0) { body.innerHTML = '<tr><td colspan="10" class="mm-muted">Tidak ada user.</td></tr>'; } updateCommentSelect(nextComments); renderPage(); } if (e.type === 'error') { if (String(e.error || '') === 'unauthorized') { window.location.href = './admin.php?id=login'; return; } if (!hadCached) { body.innerHTML = '<tr><td colspan="10" class="text-red">Gagal memuat user: ' + String(e.error) + '</td></tr>'; } } }); return pump(); }); } return pump(); })
       .catch(function (err) { if (err && err.name === 'AbortError') { return; } if (!hadCached) { body.innerHTML = '<tr><td colspan="10" class="text-red">Gagal memuat user: ' + String(err.message) + '</td></tr>'; } });
   }
   function navigateUsers(nextUrl) {

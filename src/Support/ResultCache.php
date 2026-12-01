@@ -155,6 +155,10 @@ final class ResultCache
                 @unlink($file);
             }
         }
+        $liveUsersFile = self::dir() . '/live-users-' . hash('sha256', $session) . '.json';
+        if (is_file($liveUsersFile)) {
+            @unlink($liveUsersFile);
+        }
     }
 
     public static function flushAll(): void

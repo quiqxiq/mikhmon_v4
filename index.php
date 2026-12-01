@@ -77,11 +77,20 @@ if (!isset($_SESSION["mikhmon"])) {
   $request_hotspot = isset($_GET['hotspot']) ? (string)$_GET['hotspot'] : '';
   $request_report = isset($_GET['report']) ? (string)$_GET['report'] : '';
   $request_id = isset($_GET['id']) ? (string)$_GET['id'] : '';
+  $request_userprofile = isset($_GET['user-profile']) ? (string)$_GET['user-profile'] : '';
 
   // Pages that only read SQLite/API-free data must not wait for the router.
   $no_router_pages = in_array($request_report, array('selling', 'userlog', 'resume-report', 'export'), true)
     || in_array($request_id, array('sessions', 'settings'), true)
     || in_array($request_hotspot, array('about', 'uplogo', 'template-editor'), true);
+
+  // Release the PHP session lock before slow RouterOS I/O on read-heavy routes
+  // that never write to $_SESSION afterwards (prevents cross-tab stalls).
+  if ($request_hotspot === 'user-profiles' || $request_userprofile !== '') {
+    if (session_status() === PHP_SESSION_ACTIVE) {
+      session_write_close();
+    }
+  }
 
   $router_offline = false;
   $identity = '';
@@ -103,8 +112,13 @@ if (!isset($_SESSION["mikhmon"])) {
   }
 
   if (!$router_offline && $API->connected) {
-    $getidentity = $API->comm("/system/identity/print");
-    $identity = isset($getidentity[0]['name']) ? (string)$getidentity[0]['name'] : '';
+    try {
+      $identityRead = mikhmon_router_cached($API, $session, '/system/identity/print', array('.proplist' => 'name'), 120);
+      $getidentity = (array)$identityRead['data'];
+      $identity = isset($getidentity[0]['name']) ? (string)$getidentity[0]['name'] : '';
+    } catch (Throwable $e) {
+      $identity = '';
+    }
   }
   if ($identity === '') {
     $identity = isset($hotspotname) && $hotspotname !== '' ? $hotspotname : (string)$session;
@@ -194,7 +208,7 @@ if (!isset($_SESSION["mikhmon"])) {
 <script src="./js/highcharts/highcharts.js"></script>
 <script src="./js/highcharts/themes/hc.<?= $theme; ?>.js"></script>
 <?php endif; ?>
-<script src="./js/mikhmon-ui.<?= $theme; ?>.min.js"></script>
+<script src="./js/mikhmon-ui.<?= $theme; ?>.min.js?t=<?= file_exists("./js/mikhmon-ui." . $theme . ".min.js") ? filemtime("./js/mikhmon-ui." . $theme . ".min.js") : "1"; ?>"></script>
 <script src="./js/app.js?t=<?= file_exists("./js/app.js") ? filemtime("./js/app.js") : "1"; ?>"></script>
 <script src="./js/mikhmon.js?t=<?= file_exists("./js/mikhmon.js") ? filemtime("./js/mikhmon.js") : "1"; ?>"></script>
 

@@ -28,18 +28,26 @@ try {
         throw new RuntimeException('router connection failed');
     }
     $profilesRead = mikhmon_router_cached($API, $session, '/ip/hotspot/user/profile/print', array('.proplist' => 'name'), 60);
+    $schedsRead = mikhmon_router_cached($API, $session, '/system/scheduler/print', array('.proplist' => '.id,name,disabled'), 60);
+    $schedByName = array();
+    foreach ((array)$schedsRead['data'] as $schedRow) {
+        if (!is_array($schedRow)) { continue; }
+        $sname = isset($schedRow['name']) ? (string)$schedRow['name'] : '';
+        if ($sname !== '' && !isset($schedByName[$sname])) {
+            $schedByName[$sname] = $schedRow;
+        }
+    }
     $result = array();
     foreach ((array)$profilesRead['data'] as $profileRow) {
         $pname = isset($profileRow['name']) ? (string)$profileRow['name'] : '';
         if ($pname === '') { continue; }
-        $schedRead = mikhmon_router_cached($API, $session, '/system/scheduler/print', array('?name' => $pname, '.proplist' => '.id,name,disabled'), 60);
-        $sched = isset($schedRead['data'][0]) && is_array($schedRead['data'][0]) ? $schedRead['data'][0] : array();
+        $sched = isset($schedByName[$pname]) ? $schedByName[$pname] : array();
         $result[$pname] = array(
             'name' => isset($sched['name']) ? (string)$sched['name'] : '',
             'disabled' => isset($sched['disabled']) ? (string)$sched['disabled'] : '',
         );
     }
-    echo json_encode(array('ok' => true, 'data' => $result, 'cached' => !empty($profilesRead['cached'])));
+    echo json_encode(array('ok' => true, 'data' => $result, 'cached' => !empty($profilesRead['cached']) && !empty($schedsRead['cached'])));
 } catch (Throwable $e) {
     http_response_code(502);
     echo json_encode(array('ok' => false, 'error' => $e->getMessage()));
