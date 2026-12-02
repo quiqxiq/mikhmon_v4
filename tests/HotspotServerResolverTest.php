@@ -92,4 +92,57 @@ final class HotspotServerResolverTest extends TestCase
             @unlink($dbPath . '-shm');
         }
     }
+
+    public function testServerCardsComponentRendersOnlyTodayAndMonthFromDb(): void
+    {
+        ob_start();
+        \Mikhmon\Http\View::render('components/server-cards', array(
+            'rows' => array(
+                array(
+                    'name' => 'camPor',
+                    'today_count' => 2,
+                    'today_sum' => 8000.0,
+                    'month_count' => 10,
+                    'month_sum' => 45000.0,
+                ),
+            ),
+            'formatMoney' => static function ($v): string {
+                return 'Rp ' . number_format((float)$v, 0, ',', '.');
+            },
+            'session' => 'parto',
+        ));
+        $html = (string)ob_get_clean();
+
+        $this->assertStringContainsString('Penjualan Voucher Per-Server', $html);
+        $this->assertStringContainsString('camPor', $html);
+        $this->assertStringContainsString('Today:', $html);
+        $this->assertStringContainsString('Rp 8.000', $html);
+        $this->assertStringContainsString('Month:', $html);
+        $this->assertStringContainsString('Rp 45.000', $html);
+        $this->assertStringNotContainsString('active', $html);
+        $this->assertStringNotContainsString(' user', $html);
+    }
+
+    public function testDashboardUsesDbOnlySalesWithoutLiveFallback(): void
+    {
+        $root = dirname(__DIR__);
+        $home = (string)file_get_contents($root . '/dashboard/home.php');
+        $livereport = (string)file_get_contents($root . '/report/livereport.php');
+        $aload = (string)file_get_contents($root . '/dashboard/aload.php');
+
+        $this->assertStringNotContainsString('live-income.js', $home);
+        $this->assertStringNotContainsString('live-income.js', $livereport);
+        $this->assertStringContainsString('Database kosong', $home);
+        $this->assertStringContainsString('Database kosong', $livereport);
+
+        $srvPos = strpos($aload, '} else if ($load == "servers") {');
+        $logPos = strpos($aload, '} else if ($load == "logs") {');
+        $this->assertNotFalse($srvPos);
+        $this->assertNotFalse($logPos);
+        $serversSection = substr($aload, $srvPos, $logPos - $srvPos);
+        $this->assertStringContainsString('HotspotServerResolver::fetchAndCache', $serversSection);
+        $this->assertStringNotContainsString('/ip/hotspot/user/print', $serversSection);
+        $this->assertStringNotContainsString('/ip/hotspot/active/print', $serversSection);
+        $this->assertStringNotContainsString('live-sales', $serversSection);
+    }
 }

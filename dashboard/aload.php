@@ -55,22 +55,38 @@ include('../lang/'.$langid.'.php');
 
   if ($load == "sysresource") {
 
-    $API->connect($iphost, $userhost, decrypt($passwdhost));
-
-// get MikroTik system clock
     include_once('../include/timezone.php');
-    $getclock = $API->comm("/system/clock/print");
-    $clock = isset($getclock[0]) ? $getclock[0] : array();
+    $clock = array();
+    $resource = array();
+    $routerboard = array();
+    $API = mikhmon_router_connect($session, array(
+      'attempts' => 1,
+      'delay' => 0,
+      'timeout' => 2,
+      'read_timeout' => 10,
+    ));
+    if ($API instanceof RouterosAPI) {
+      try {
+        $getclock = $API->comm("/system/clock/print", array(
+          ".proplist" => "date,time,time-zone-name,gmt-offset",
+        ));
+        $clock = isset($getclock[0]) && is_array($getclock[0]) ? $getclock[0] : array();
+
+        $getresource = $API->comm("/system/resource/print", array(
+          ".proplist" => "uptime,board-name,version,cpu-load,free-memory,free-hdd-space",
+        ));
+        $resource = isset($getresource[0]) && is_array($getresource[0]) ? $getresource[0] : array();
+
+        $rbRead = mikhmon_router_cached($API, $session, '/system/routerboard/print', array('.proplist' => 'model'), 300);
+        $getrouterboard = (array)$rbRead['data'];
+        $routerboard = isset($getrouterboard[0]) && is_array($getrouterboard[0]) ? $getrouterboard[0] : array();
+      } catch (\Throwable $e) {
+      } finally {
+        $API->disconnect();
+      }
+    }
     $timezone = mikhmon_timezone_from_clock($clock);
     date_default_timezone_set($timezone);
-
-// get system resource MikroTik
-    $getresource = $API->comm("/system/resource/print");
-    $resource = isset($getresource[0]) ? $getresource[0] : array();
-
-// get routeboard info (with fallback for CHR)
-    $getrouterboard = $API->comm("/system/routerboard/print");
-    $routerboard = isset($getrouterboard[0]) ? $getrouterboard[0] : array();
     $board_model = isset($routerboard['model']) ? $routerboard['model'] : '';
     if ($board_model === '' && isset($resource['board-name'])) {
       $board_model = $resource['board-name'];
@@ -130,22 +146,27 @@ include('../lang/'.$langid.'.php');
 <?php 
 } else if ($load == "hotspot") {
 
-  $API->connect($iphost, $userhost, decrypt($passwdhost));
-// get & counting hotspot users
-  $countallusers = $API->comm("/ip/hotspot/user/print", array("count-only" => ""));
-  if ($countallusers < 2) {
-    $uunit = "item";
-  } elseif ($countallusers > 1) {
-    $uunit = "items";
+  $countallusers = 0;
+  $counthotspotactive = 0;
+  $API = mikhmon_router_connect($session, array(
+    'attempts' => 1,
+    'delay' => 0,
+    'timeout' => 2,
+    'read_timeout' => 10,
+  ));
+  if ($API instanceof RouterosAPI) {
+    try {
+      $usersCountRead = mikhmon_router_cached($API, $session, '/ip/hotspot/user/print', array('count-only' => ''), 15);
+      $countallusers = (int)$usersCountRead['data'];
+      $activeCountRead = mikhmon_router_cached($API, $session, '/ip/hotspot/active/print', array('count-only' => ''), 15);
+      $counthotspotactive = (int)$activeCountRead['data'];
+    } catch (\Throwable $e) {
+    } finally {
+      $API->disconnect();
+    }
   }
-
-// get & counting hotspot active
-  $counthotspotactive = $API->comm("/ip/hotspot/active/print", array("count-only" => ""));
-  if ($counthotspotactive < 2) {
-    $hunit = "item";
-  } elseif ($counthotspotactive > 1) {
-    $hunit = "items";
-  }
+  $uunit = ($countallusers > 1) ? "items" : "item";
+  $hunit = ($counthotspotactive > 1) ? "items" : "item";
 
   ?>
     
@@ -213,81 +234,24 @@ include('../lang/'.$langid.'.php');
 <?php
 } else if ($load == "servers") {
   try {
-    $API->connect($iphost, $userhost, decrypt($passwdhost));
-    $hotspotRead = mikhmon_router_cached(
-      $API,
-      $session,
-      \Mikhmon\Router\HotspotServerResolver::CACHE_COMMAND,
-      \Mikhmon\Router\HotspotServerResolver::cacheParams(),
-      \Mikhmon\Router\HotspotServerResolver::DEFAULT_TTL
-    );
-    $activeRead = mikhmon_router_cached($API, $session, '/ip/hotspot/active/print', array('.proplist' => 'server'), 15);
-    $usersRead = mikhmon_router_cached($API, $session, '/ip/hotspot/user/print', array('.proplist' => 'server'), 15);
+    $serverLookup = \Mikhmon\Router\HotspotServerResolver::fetchAndCache((string)$session, 300);
+    if (empty($serverLookup['names']) && !empty($serverLookup['error'])) {
+      throw new \RuntimeException((string)$serverLookup['error']);
+    }
 
     $dashSalesStats = array();
     $salesRepo = new \Mikhmon\Storage\SalesRepository(mikhmon_database());
-    if ($salesRepo->count($session) > 0) {
-      foreach ($salesRepo->serverStats($session) as $row) {
-        $dashSalesStats[(string)$row['server_name']] = $row;
-      }
-    } else {
-      $liveCached = mikhmon_live_cache_read('live-sales', $session, 120);
-      if (is_array($liveCached) && !empty($liveCached['rows']) && is_array($liveCached['rows'])) {
-        $todayKey = date('Y-m-d');
-        $monthKey = date('Y-m');
-        foreach ($liveCached['rows'] as $liveRow) {
-          if (!is_array($liveRow)) { continue; }
-          $srvKey = trim((string)(isset($liveRow['server_name']) ? $liveRow['server_name'] : ''));
-          if ($srvKey === '') { $srvKey = '__none__'; }
-          if (!isset($dashSalesStats[$srvKey])) {
-            $dashSalesStats[$srvKey] = array(
-              'server_name' => $srvKey,
-              'total_count' => 0,
-              'today_count' => 0,
-              'today_sum' => 0.0,
-              'month_count' => 0,
-              'month_sum' => 0.0,
-            );
-          }
-          $price = (float)(isset($liveRow['price']) ? $liveRow['price'] : 0);
-          $dKey = (string)(isset($liveRow['date_key']) ? $liveRow['date_key'] : '');
-          $mKey = (string)(isset($liveRow['month_key']) ? $liveRow['month_key'] : substr($dKey, 0, 7));
-          $dashSalesStats[$srvKey]['total_count']++;
-          if ($dKey === $todayKey) {
-            $dashSalesStats[$srvKey]['today_count']++;
-            $dashSalesStats[$srvKey]['today_sum'] += $price;
-          }
-          if ($mKey === $monthKey) {
-            $dashSalesStats[$srvKey]['month_count']++;
-            $dashSalesStats[$srvKey]['month_sum'] += $price;
-          }
-        }
-      }
+    foreach ($salesRepo->serverStats((string)$session) as $row) {
+      $dashSalesStats[(string)$row['server_name']] = $row;
     }
 
-    // Strictly build KPI cards from cached /ip/hotspot/print (never include "all" or "__none__").
-    $serverMap = array();
-    foreach (\Mikhmon\Router\HotspotServerResolver::extractNames($hotspotRead['data']) as $name) {
-      $serverMap[$name] = array('name' => $name, 'active' => 0, 'users' => 0);
-    }
-    foreach ((array)$activeRead['data'] as $act) {
-      $name = isset($act['server']) ? trim((string)$act['server']) : '';
-      if ($name === '' || !isset($serverMap[$name])) { continue; }
-      $serverMap[$name]['active']++;
-    }
-    foreach ((array)$usersRead['data'] as $usr) {
-      $name = isset($usr['server']) ? trim((string)$usr['server']) : '';
-      if ($name === '' || strtolower($name) === 'all' || !isset($serverMap[$name])) { continue; }
-      $serverMap[$name]['users']++;
-    }
-
+    // Strictly build KPI cards from cached /ip/hotspot/print (never include "all" or "__none__")
+    // with Today/Month sales sourced strictly from SQLite (no live fallback).
     $serverRows = array();
-    foreach ($serverMap as $name => $base) {
+    foreach ((array)$serverLookup['names'] as $name) {
       $stats = isset($dashSalesStats[$name]) ? $dashSalesStats[$name] : null;
       $serverRows[] = array(
         'name' => $name,
-        'active' => (int)$base['active'],
-        'users' => (int)$base['users'],
         'today_count' => $stats ? (int)$stats['today_count'] : 0,
         'today_sum' => $stats ? (float)$stats['today_sum'] : 0.0,
         'month_count' => $stats ? (int)$stats['month_count'] : 0,
@@ -303,31 +267,45 @@ include('../lang/'.$langid.'.php');
       'rows' => $serverRows,
       'formatMoney' => $dash_spr_fmt,
       'session' => $session,
-      'cachedAt' => max((int)$hotspotRead['created_at'], (int)$activeRead['created_at'], (int)$usersRead['created_at']),
+      'cachedAt' => (int)$serverLookup['created_at'],
     ));
   } catch (\Throwable $e) {
     echo '<div id="mmServerCards" class="card" style="margin-top:10px;"><div class="card-header"><h3><i class="fa fa-server"></i> Penjualan Voucher Per-Server</h3></div><div class="card-body"><span class="text-red">Data server gagal dimuat: ' . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8') . '. <a href="?session=' . urlencode((string)$session) . '&refresh=1">Coba lagi</a></span></div></div>';
   }
 } else if ($load == "logs") {
 
-  $API->connect($iphost, $userhost, decrypt($passwdhost));
+  $log = array();
+  $API = mikhmon_router_connect($session, array(
+    'attempts' => 1,
+    'delay' => 0,
+    'timeout' => 2,
+    'read_timeout' => 10,
+  ));
+  if ($API instanceof RouterosAPI) {
+    try {
+      // check/move hotspot log to disk once per session instead of every 10s
+      if ($need_logging_setup) {
+        $getlogging = $API->comm("/system/logging/print", array("?prefix" => "->", ".proplist" => ".id,prefix"));
+        if (!(isset($getlogging[0]['prefix']) && $getlogging[0]['prefix'] == "->")) {
+          $API->comm("/system/logging/add", array("action" => "disk", "prefix" => "->", "topics" => "hotspot,info,debug"));
+        }
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+          @session_start();
+        }
+        $_SESSION[$session.'logging_disk'] = true;
+        session_write_close();
+      }
 
-  // check/move hotspot log to disk once per session instead of every 10s
-  if ($need_logging_setup) {
-    $getlogging = $API->comm("/system/logging/print", array("?prefix" => "->", ".proplist" => ".id,prefix"));
-    if (!(isset($getlogging[0]['prefix']) && $getlogging[0]['prefix'] == "->")) {
-      $API->comm("/system/logging/add", array("action" => "disk", "prefix" => "->", "topics" => "hotspot,info,debug"));
+      // get hotspot log with light proplist + short cache to protect router API
+      $logRead = mikhmon_router_cached($API, $session, '/log/print', array('?topics' => 'hotspot,info,debug', '.proplist' => 'time,message'), 15);
+      $getlog = (array)$logRead['data'];
+      $log = is_array($getlog) ? array_reverse($getlog) : array();
+    } catch (\Throwable $e) {
+      $log = array();
+    } finally {
+      $API->disconnect();
     }
-    if (session_status() !== PHP_SESSION_ACTIVE) {
-      @session_start();
-    }
-    $_SESSION[$session.'logging_disk'] = true;
-    session_write_close();
   }
-
-  // get hotspot log with light proplist to save WAN bandwidth
-  $getlog = $API->comm("/log/print", array("?topics" => "hotspot,info,debug", ".proplist" => "time,message"));
-  $log = is_array($getlog) ? array_reverse($getlog) : array();
   //$THotspotLog = count($getlog);
 
   if ($livereport == "disable") {
