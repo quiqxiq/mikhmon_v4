@@ -24,54 +24,59 @@ if (!isset($_SESSION["mikhmon"])) {
   $mmAutoReloadMs = isset($areload) && (int)$areload > 0 ? (int)$areload * 1000 : 10000;
 
 
-// get MikroTik system clock
+// get MikroTik system clock, resource, routerboard, and counts (fail-safe with .proplist)
   include_once('./include/timezone.php');
-  $getclock = $API->comm("/system/clock/print");
-  $clock = isset($getclock[0]) ? $getclock[0] : array();
+  $clock = array();
+  $resource = array();
+  $routerboard = array();
+  $countallusers = 0;
+  $counthotspotactive = 0;
+
+  if ($API instanceof RouterosAPI && $API->connected) {
+    $getclock = $API->comm("/system/clock/print", array(
+      ".proplist" => "date,time,time-zone-name,gmt-offset",
+    ));
+    $clock = isset($getclock[0]) && is_array($getclock[0]) ? $getclock[0] : array();
+
+    $getresource = $API->comm("/system/resource/print", array(
+      ".proplist" => "uptime,board-name,version,cpu-load,free-memory,free-hdd-space",
+    ));
+    $resource = isset($getresource[0]) && is_array($getresource[0]) ? $getresource[0] : array();
+
+    try {
+      $rbRead = mikhmon_router_cached($API, $session, '/system/routerboard/print', array('.proplist' => 'model'), 300);
+      $getrouterboard = (array)$rbRead['data'];
+      $routerboard = isset($getrouterboard[0]) && is_array($getrouterboard[0]) ? $getrouterboard[0] : array();
+    } catch (\Throwable $e) {
+      $routerboard = array();
+    }
+
+    try {
+      $usersCountRead = mikhmon_router_cached($API, $session, '/ip/hotspot/user/print', array('count-only' => ''), 15);
+      $countallusers = (int)$usersCountRead['data'];
+    } catch (\Throwable $e) {
+      $countallusers = 0;
+    }
+
+    try {
+      $activeCountRead = mikhmon_router_cached($API, $session, '/ip/hotspot/active/print', array('count-only' => ''), 15);
+      $counthotspotactive = (int)$activeCountRead['data'];
+    } catch (\Throwable $e) {
+      $counthotspotactive = 0;
+    }
+  }
+
   $timezone = mikhmon_timezone_from_clock($clock);
   $_SESSION['timezone'] = $timezone;
   date_default_timezone_set($timezone);
 
-// get system resource MikroTik
-  $getresource = $API->comm("/system/resource/print");
-  $resource = isset($getresource[0]) ? $getresource[0] : array();
-
-// get routeboard info (with fallback for CHR)
-  $getrouterboard = $API->comm("/system/routerboard/print");
-  $routerboard = isset($getrouterboard[0]) ? $getrouterboard[0] : array();
   $board_model = isset($routerboard['model']) ? $routerboard['model'] : '';
   if ($board_model === '' && isset($resource['board-name'])) {
     $board_model = $resource['board-name'];
   }
-/*
-// move hotspot log to disk *
-  $getlogging = $API->comm("/system/logging/print", array("?prefix" => "->", ));
-  $logging = $getlogging[0];
-  if ($logging['prefix'] == "->") {
-  } else {
-    $API->comm("/system/logging/add", array("action" => "disk", "prefix" => "->", "topics" => "hotspot,info,debug", ));
-  }
 
-// get hotspot log
-  $getlog = $API->comm("/log/print", array("?topics" => "hotspot,info,debug", ));
-  $log = array_reverse($getlog);
-  $THotspotLog = count($getlog);
-*/
-// get & counting hotspot users
-  $countallusers = $API->comm("/ip/hotspot/user/print", array("count-only" => ""));
-  if ($countallusers < 2) {
-    $uunit = "item";
-  } elseif ($countallusers > 1) {
-    $uunit = "items";
-  }
-
-// get & counting hotspot active
-  $counthotspotactive = $API->comm("/ip/hotspot/active/print", array("count-only" => ""));
-  if ($counthotspotactive < 2) {
-    $hunit = "item";
-  } elseif ($counthotspotactive > 1) {
-    $hunit = "items";
-  }
+  $uunit = ($countallusers > 1) ? "items" : "item";
+  $hunit = ($counthotspotactive > 1) ? "items" : "item";
 
   // Per-server overview: DB sales + live hotspot active/user counts.
   require_once(__DIR__ . '/../include/bootstrap.php');
@@ -260,13 +265,19 @@ if (!isset($_SESSION["mikhmon"])) {
 
               <div class="card-body">
   
-                  <?php $getinterface = $API->comm("/interface/print");
+                  <?php
+                  $getinterface = array();
+                  if ($API instanceof RouterosAPI && $API->connected) {
+                    try {
+                      $ifaceRead = mikhmon_router_cached($API, $session, '/interface/print', array('.proplist' => 'name'), 120);
+                      $getinterface = (array)$ifaceRead['data'];
+                    } catch (\Throwable $e) {
+                      $getinterface = array();
+                    }
+                    $API->disconnect();
+                  }
                   $iface_idx = (is_numeric($iface) && (int)$iface > 0) ? ((int)$iface - 1) : 0;
-                  $interface = isset($getinterface[$iface_idx]['name']) ? $getinterface[$iface_idx]['name'] : (isset($getinterface[0]['name']) ? $getinterface[0]['name'] : ''); 
-                  /*$TotalReg = count($getinterface);
-                  for ($i = 0; $i < $TotalReg; $i++) {
-                    echo $getinterface[$i]['name'].'<br>';
-                  }*/
+                  $interface = isset($getinterface[$iface_idx]['name']) ? $getinterface[$iface_idx]['name'] : (isset($getinterface[0]['name']) ? $getinterface[0]['name'] : '');
                   ?>
                   
                   <script type="text/javascript"> 
@@ -274,24 +285,30 @@ if (!isset($_SESSION["mikhmon"])) {
                     var sessiondata = "<?= $session ?>";
                     var interface = "<?= $interface ?>";
                     var n = 3000;
+                    var mmTrafficInFlight = false;
                     function requestDatta(session,iface) {
+                      if (mmTrafficInFlight || document.hidden || !iface) { return; }
+                      mmTrafficInFlight = true;
                       $.ajax({
-                        url: './traffic/traffic.php?session='+session+'&iface='+iface,
-                        datatype: "json",
+                        url: './traffic/traffic.php?session=' + encodeURIComponent(session) + '&iface=' + encodeURIComponent(iface),
+                        dataType: "json",
                         success: function(data) {
-                          var midata = JSON.parse(data);
-                          if( midata.length > 0 ) {
-                            var TX=parseInt(midata[0].data);
-                            var RX=parseInt(midata[1].data);
-                            var x = (new Date()).getTime(); 
-                            shift=chart.series[0].data.length > 19;
+                          var midata = (typeof data === 'string') ? JSON.parse(data) : data;
+                          if (Array.isArray(midata) && midata.length > 1 && midata[0].data && midata[1].data) {
+                            var TX = parseInt(midata[0].data, 10) || 0;
+                            var RX = parseInt(midata[1].data, 10) || 0;
+                            var x = (new Date()).getTime();
+                            var shift = chart.series[0].data.length > 19;
                             chart.series[0].addPoint([x, TX], true, shift);
                             chart.series[1].addPoint([x, RX], true, shift);
                           }
                         },
-                        error: function(XMLHttpRequest, textStatus, errorThrown) { 
-                          console.error("Status: " + textStatus + " request: " + XMLHttpRequest); console.error("Error: " + errorThrown); 
-                        }       
+                        error: function(XMLHttpRequest, textStatus, errorThrown) {
+                          console.error("Status: " + textStatus + " error: " + errorThrown);
+                        },
+                        complete: function() {
+                          mmTrafficInFlight = false;
+                        }
                       });
                     }	
 
@@ -319,7 +336,7 @@ if (!isset($_SESSION["mikhmon"])) {
                           type: 'areaspline',
                           events: {
                             load: function () {
-                              setInterval(function () {
+                              window.mmTrafficTimer = setInterval(function () {
                                 requestDatta(sessiondata,interface);
                               }, <?= (int)$mmAutoReloadMs; ?>);
                             }				
@@ -392,37 +409,19 @@ if (!isset($_SESSION["mikhmon"])) {
                             $total_bl = isset($_SESSION[$session.'totalBl']) ? number_format((int)$_SESSION[$session.'totalBl'], 0, ',', '.') : '0';
                             $dincome = $_SESSION[$session.'dincome'];
                             $mincome = $_SESSION[$session.'mincome'];
-                            echo '<a href="./?report=selling&session=' . $session . '" style="color:inherit; text-decoration:none;" title="Lihat Laporan Penjualan">';
+                            echo '<a href="./?report=selling&session=' . urlencode((string)$session) . '" style="color:inherit; text-decoration:none;" title="Lihat Laporan Penjualan">';
                             echo '<b>' . $_income . '</b><br/>';
                             echo $_today . ' : <b>' . $currency . ' ' . $dincome . '</b> <small style="color:#555;">(' . $total_hr . ' voucher)</small><br/>';
                             echo $_this_month . ' : <b>' . $currency . ' ' . $mincome . '</b> <small style="color:#555;">(' . $total_bl . ' voucher)</small>';
+                            if (isset($stats_home) && (int)$stats_home['total_count'] === 0) {
+                              echo '<br><small class="mm-muted">Database kosong</small>';
+                            }
                             echo '</a>';
                           }else{
                             echo "<div id='loader' ><i><span> <i class='fa fa-circle-o-notch fa-spin'></i> ". $_processing." </i></div>";
                           }
                           ?>                       
                         </div>
-                        <?php if (isset($stats_home) && (int)$stats_home['total_count'] === 0): ?>
-                        <script src="./js/live-income.js"></script>
-                        <script>
-                        (function () {
-                          var box = document.getElementById('reloadLreport');
-                          if (!box || !window.MMLiveIncome) { return; }
-                          box.setAttribute('data-live-income', '1');
-                          box.innerHTML = '<div id="mmDashLiveValues">' +
-                            <?= json_encode((string)$_today); ?> + ' : <b id="mmDashTodayValue">-</b> <small class="mm-muted">(<span id="mmDashTodayCount">-</span> voucher)</small><br>' +
-                            <?= json_encode((string)$_this_month); ?> + ' : <b id="mmDashMonthValue">-</b> <small class="mm-muted">(<span id="mmDashMonthCount">-</span> voucher)</small></div>' +
-                            '<span id="mmDashLiveError" class="text-red" style="display:none;"></span>';
-                          MMLiveIncome.start({
-                            session: <?= json_encode((string)$session); ?>,
-                            currency: <?= json_encode((string)$currency); ?>,
-                            decimals: <?= (int)$price_decimals; ?>,
-                            today: <?= json_encode(date('Y-m-d')); ?>,
-                            month: <?= json_encode(date('Y-m')); ?>,
-                          });
-                        })();
-                        </script>
-                        <?php endif; ?>
                     </span>
                 </div>
               </div>
@@ -486,6 +485,6 @@ if (!isset($_SESSION["mikhmon"])) {
     if (document.hidden) { return; }
     loadServerCards(false);
   }, <?= max(15000, (int)$mmAutoReloadMs * 2); ?>);
-  loadServerCards(initialRefresh);
+  window.setTimeout(function () { loadServerCards(initialRefresh); }, 700);
 })();
 </script>

@@ -127,7 +127,7 @@ $emitRow = static function (array $parsed, string $name) use ($filter, $summaryM
 
 try {
     $liveCacheKey = mikhmon_session_cache_scope($session);
-    $cached = !$fresh ? mikhmon_live_cache_read('live-sales', $liveCacheKey, 15) : null;
+    $cached = !$fresh ? mikhmon_live_cache_read('live-sales', $liveCacheKey, 60) : null;
     if (is_array($cached) && isset($cached['rows']) && is_array($cached['rows'])) {
         $compareInvalid = isset($cached['invalid']) ? (int)$cached['invalid'] : 0;
         if (!$summaryMode) {

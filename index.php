@@ -218,28 +218,37 @@ $last_url_part = end($url_parts);
 $reload_interval = ((int)$areload > 0 ? (int)$areload : 10) * 1000;
 if ($hotspot == "dashboard" || substr($last_url_part, 0, 8) == "?session") {
   echo '<script>
-    $("#r_3").load("./dashboard/aload.php?session=' . $session . '&load=logs #r_3");  
+    var mmDashInFlight = false;
+    var mmDashUrlBase = "./dashboard/aload.php?session=' . urlencode((string)$session) . '&load=";
+    function mmLoadDashSection(targetId, loadName) {
+      if (mmDashInFlight) { return; }
+      mmDashInFlight = true;
+      $("#" + targetId).load(mmDashUrlBase + encodeURIComponent(loadName) + " #" + targetId, function () {
+        mmDashInFlight = false;
+      });
+    }
+    setTimeout(function() {
+      mmLoadDashSection("r_3", "logs");
+    }, 1200);
     var interval1 = "' . $reload_interval . '";
     var mmDashSections = [["r_1", "sysresource"], ["r_2", "hotspot"], ["r_3", "logs"]];
     var mmDashIndex = 0;
     var dashboard = setInterval(function() {
-      if (document.hidden) { return; }
+      if (document.hidden || mmDashInFlight) { return; }
       var section = mmDashSections[mmDashIndex++ % mmDashSections.length];
-      $("#" + section[0]).load("./dashboard/aload.php?session=' . $session . '&load=" + section[1] + " #" + section[0]);
+      mmLoadDashSection(section[0], section[1]);
     }, interval1);
 
 ';
 if ($livereport == "enable" || $livereport == "") {
   echo '
-    function mmIncomeIsLive() {
-      return !!document.querySelector("#r_4 [data-live-income=\"1\"]");
-    }
+    var mmIncomeInFlight = false;
     function mmRefreshIncome() {
-      if (mmIncomeIsLive()) {
-        if (window.MMLiveIncome) { window.MMLiveIncome.refresh(); }
-        return;
-      }
-      $("#r_4").load("./report/livereport.php?session=' . $session . ' #r_4");
+      if (document.hidden || mmIncomeInFlight) { return; }
+      mmIncomeInFlight = true;
+      $("#r_4").load("./report/livereport.php?session=' . urlencode((string)$session) . ' #r_4", function () {
+        mmIncomeInFlight = false;
+      });
     }
   ';
   if($_SESSION[$session.'sdate'] != $_SESSION[$session.'idhr']){
@@ -259,7 +268,8 @@ if ($livereport == "enable" || $livereport == "") {
   function cancelPage(){
     window.stop();
     clearInterval(dashboard);
-    if (window.mmServerCardsTimer) { clearInterval(window.mmServerCardsTimer); }';
+    if (window.mmServerCardsTimer) { clearInterval(window.mmServerCardsTimer); }
+    if (window.mmTrafficTimer) { clearInterval(window.mmTrafficTimer); }';
     if ($livereport == "enable" || $livereport == "") {
     echo '
     clearInterval(livereport);';

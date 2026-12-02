@@ -107,6 +107,10 @@ function mikhmon_router_api($session, array $opts = array())
         return false;
     }
     $GLOBALS['mikhmon_router_connections'][$key] = $api;
+    if (empty($GLOBALS['mikhmon_router_shutdown_registered'])) {
+        register_shutdown_function('mikhmon_router_close_all');
+        $GLOBALS['mikhmon_router_shutdown_registered'] = true;
+    }
     return $api;
 }
 

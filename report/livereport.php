@@ -70,35 +70,16 @@ if ($livereport === 'disable') {
           <div id="reloadLreport">
             <?php if ($livereport === 'disable'): ?>
               <b><?= $_income ?? 'Income'; ?></b><br><span class="mm-muted">Live report dinonaktifkan.</span>
-            <?php elseif (!empty($empty)): ?>
-              <b><?= $_income ?? 'Income'; ?></b><br>
-              <div id="mmDashLiveValues" data-live-income="1">
-                <span><?= $_today ?? 'Hari ini'; ?> : <b id="mmDashTodayValue">-</b></span>
-                <small class="mm-muted">(<span id="mmDashTodayCount">-</span> voucher)</small><br>
-                <span><?= $_this_month ?? 'Bulan ini'; ?> : <b id="mmDashMonthValue">-</b></span>
-                <small class="mm-muted">(<span id="mmDashMonthCount">-</span> voucher)</small>
-              </div>
-              <span id="mmDashLiveError" class="text-red" style="display:none;"></span>
-              <script src="./js/live-income.js"></script>
-              <script>
-              (function () {
-                if (!window.MMLiveIncome) { return; }
-                MMLiveIncome.start({
-                  session: <?= json_encode((string)$session); ?>,
-                  currency: <?= json_encode((string)$currency); ?>,
-                  decimals: <?= (int)$decimals; ?>,
-                  today: <?= json_encode(date('Y-m-d')); ?>,
-                  month: <?= json_encode(date('Y-m')); ?>,
-                });
-              })();
-              </script>
             <?php else: ?>
               <a href="./?report=selling&session=<?= mikhmon_e($session); ?>" style="color:inherit;text-decoration:none;" title="Lihat Laporan Penjualan">
                 <b><?= $_income ?? 'Income'; ?></b><br>
-                <?= $_today ?? 'Hari ini'; ?> : <b><?= mikhmon_e($currency); ?> <?= mikhmon_e($dincome); ?></b>
-                <small class="mm-muted">(<?= $totalHr; ?> voucher)</small><br>
-                <?= $_this_month ?? 'Bulan ini'; ?> : <b><?= mikhmon_e($currency); ?> <?= mikhmon_e($mincome); ?></b>
-                <small class="mm-muted">(<?= $totalBl; ?> voucher)</small>
+                <?= $_today ?? 'Hari ini'; ?> : <b><?= mikhmon_e($currency); ?> <?= mikhmon_e($dincome ?? '0'); ?></b>
+                <small class="mm-muted">(<?= $totalHr ?? '0'; ?> voucher)</small><br>
+                <?= $_this_month ?? 'Bulan ini'; ?> : <b><?= mikhmon_e($currency); ?> <?= mikhmon_e($mincome ?? '0'); ?></b>
+                <small class="mm-muted">(<?= $totalBl ?? '0'; ?> voucher)</small>
+                <?php if (!empty($empty)): ?>
+                  <br><small class="mm-muted">Database kosong</small>
+                <?php endif; ?>
               </a>
             <?php endif; ?>
           </div>
