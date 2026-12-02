@@ -105,4 +105,56 @@ final class RouterApiTest extends TestCase
         $api->disconnect();
         pcntl_wait($status);
     }
+
+    public function testDisconnectSendsQuitWhenConnected(): void
+    {
+        $server = stream_socket_server('tcp://127.0.0.1:0', $errno, $errstr);
+        $this->assertNotFalse($server);
+        $address = stream_socket_get_name($server, false);
+        list($host, $port) = explode(':', $address);
+
+        $tmpFile = tempnam(sys_get_temp_dir(), 'mm_quit_');
+        $this->assertNotFalse($tmpFile);
+
+        $pid = pcntl_fork();
+        if ($pid === 0) {
+            $conn = @stream_socket_accept($server, 5);
+            if ($conn) {
+                self::readSentence($conn);
+                self::sentence($conn, array('!done'));
+                $quitSentence = self::readSentence($conn);
+                file_put_contents($tmpFile, json_encode($quitSentence));
+                fclose($conn);
+            }
+            fclose($server);
+            exit(0);
+        }
+        fclose($server);
+        usleep(100000);
+
+        $api = new RouterosAPI();
+        $api->attempts = 1;
+        $api->read_timeout = 3;
+        $this->assertTrue($api->connect($host . ':' . $port, 'admin', 'x'));
+        $api->disconnect();
+        pcntl_wait($status);
+
+        $received = json_decode((string)file_get_contents($tmpFile), true);
+        @unlink($tmpFile);
+        $this->assertSame(array('/quit'), $received);
+        $this->assertFalse($api->connected);
+    }
+
+    public function testCommGuardsDisconnectedSocket(): void
+    {
+        $api = new RouterosAPI();
+        $res = $api->comm('/system/resource/print', array('.proplist' => 'uptime'));
+        $this->assertSame(array(), $res);
+        $this->assertFalse($api->last_complete);
+        $this->assertSame('not connected', $api->last_error);
+
+        $stream = $api->commStream('/system/script/print', array('.proplist' => 'name'), function () {});
+        $this->assertFalse($stream['ok']);
+        $this->assertSame('not connected', $stream['error']);
+    }
 }

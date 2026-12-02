@@ -17,6 +17,9 @@ if (!isset($_SESSION['mikhmon'])) {
     flush();
     exit;
 }
+if (session_status() === PHP_SESSION_ACTIVE) {
+    session_write_close();
+}
 require_once(__DIR__ . '/../include/bootstrap.php');
 require_once(__DIR__ . '/../include/report_fallback.php');
 require_once(__DIR__ . '/../lib/router.php');
@@ -47,7 +50,7 @@ $matchesFilter = static function (array $item) use ($prof, $comm, $exp): bool {
 };
 
 try {
-    $cached = !$fresh ? mikhmon_live_cache_read('live-users', $session, 15) : null;
+    $cached = !$fresh ? mikhmon_live_cache_read('live-users', $session, 60) : null;
     if (is_array($cached) && isset($cached['rows']) && is_array($cached['rows'])) {
         echo json_encode(array('type' => 'meta', 'source' => 'cache', 'session' => $session)) . "\n";
         flush();

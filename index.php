@@ -77,11 +77,20 @@ if (!isset($_SESSION["mikhmon"])) {
   $request_hotspot = isset($_GET['hotspot']) ? (string)$_GET['hotspot'] : '';
   $request_report = isset($_GET['report']) ? (string)$_GET['report'] : '';
   $request_id = isset($_GET['id']) ? (string)$_GET['id'] : '';
+  $request_userprofile = isset($_GET['user-profile']) ? (string)$_GET['user-profile'] : '';
 
   // Pages that only read SQLite/API-free data must not wait for the router.
   $no_router_pages = in_array($request_report, array('selling', 'userlog', 'resume-report', 'export'), true)
     || in_array($request_id, array('sessions', 'settings'), true)
     || in_array($request_hotspot, array('about', 'uplogo', 'template-editor'), true);
+
+  // Release the PHP session lock before slow RouterOS I/O on read-heavy routes
+  // that never write to $_SESSION afterwards (prevents cross-tab stalls).
+  if ($request_hotspot === 'user-profiles' || $request_userprofile !== '') {
+    if (session_status() === PHP_SESSION_ACTIVE) {
+      session_write_close();
+    }
+  }
 
   $router_offline = false;
   $identity = '';
@@ -103,8 +112,13 @@ if (!isset($_SESSION["mikhmon"])) {
   }
 
   if (!$router_offline && $API->connected) {
-    $getidentity = $API->comm("/system/identity/print");
-    $identity = isset($getidentity[0]['name']) ? (string)$getidentity[0]['name'] : '';
+    try {
+      $identityRead = mikhmon_router_cached($API, $session, '/system/identity/print', array('.proplist' => 'name'), 120);
+      $getidentity = (array)$identityRead['data'];
+      $identity = isset($getidentity[0]['name']) ? (string)$getidentity[0]['name'] : '';
+    } catch (Throwable $e) {
+      $identity = '';
+    }
   }
   if ($identity === '') {
     $identity = isset($hotspotname) && $hotspotname !== '' ? $hotspotname : (string)$session;
@@ -198,7 +212,7 @@ if (!isset($_SESSION["mikhmon"])) {
 <script src="./js/highcharts/highcharts.js"></script>
 <script src="./js/highcharts/themes/hc.<?= $theme; ?>.js"></script>
 <?php endif; ?>
-<script src="./js/mikhmon-ui.<?= $theme; ?>.min.js"></script>
+<script src="./js/mikhmon-ui.<?= $theme; ?>.min.js?t=<?= file_exists("./js/mikhmon-ui." . $theme . ".min.js") ? filemtime("./js/mikhmon-ui." . $theme . ".min.js") : "1"; ?>"></script>
 <script src="./js/app.js?t=<?= file_exists("./js/app.js") ? filemtime("./js/app.js") : "1"; ?>"></script>
 <script src="./js/mikhmon.js?t=<?= file_exists("./js/mikhmon.js") ? filemtime("./js/mikhmon.js") : "1"; ?>"></script>
 
@@ -208,16 +222,27 @@ $last_url_part = end($url_parts);
 $reload_interval = ((int)$areload > 0 ? (int)$areload : 10) * 1000;
 if ($hotspot == "dashboard" || substr($last_url_part, 0, 8) == "?session") {
   echo '<script>
-    $("#r_3").load("./dashboard/aload.php?session=' . $session . '&load=logs #r_3");  
+    var mmDashInFlight = false;
+    var mmDashUrlBase = "./dashboard/aload.php?session=' . urlencode((string)$session) . '&load=";
+    function mmLoadDashSection(targetId, loadName) {
+      if (mmDashInFlight) { return; }
+      mmDashInFlight = true;
+      $("#" + targetId).load(mmDashUrlBase + encodeURIComponent(loadName) + " #" + targetId, function () {
+        mmDashInFlight = false;
+      });
+    }
+    setTimeout(function() {
+      mmLoadDashSection("r_3", "logs");
+    }, 1200);
     var interval1 = "' . $reload_interval . '";
     var mmDashSections = [["r_1", "sysresource"], ["r_2", "hotspot"], ["r_3", "logs"]].filter(function (s) {
       return !!document.getElementById(s[0]);
     });
     var mmDashIndex = 0;
     var dashboard = setInterval(function() {
-      if (document.hidden || !mmDashSections.length) { return; }
+      if (document.hidden || mmDashInFlight || !mmDashSections.length) { return; }
       var section = mmDashSections[mmDashIndex++ % mmDashSections.length];
-      $("#" + section[0]).load("./dashboard/aload.php?session=' . $session . '&load=" + section[1] + " #" + section[0]);
+      mmLoadDashSection(section[0], section[1]);
     }, interval1);
     var mmPppTimer = 0;
     if (document.getElementById("r_ppp")) {
@@ -230,15 +255,13 @@ if ($hotspot == "dashboard" || substr($last_url_part, 0, 8) == "?session") {
 ';
 if ($livereport == "enable" || $livereport == "") {
   echo '
-    function mmIncomeIsLive() {
-      return !!document.querySelector("#r_4 [data-live-income=\"1\"]");
-    }
+    var mmIncomeInFlight = false;
     function mmRefreshIncome() {
-      if (mmIncomeIsLive()) {
-        if (window.MMLiveIncome) { window.MMLiveIncome.refresh(); }
-        return;
-      }
-      $("#r_4").load("./report/livereport.php?session=' . $session . ' #r_4");
+      if (document.hidden || mmIncomeInFlight) { return; }
+      mmIncomeInFlight = true;
+      $("#r_4").load("./report/livereport.php?session=' . urlencode((string)$session) . ' #r_4", function () {
+        mmIncomeInFlight = false;
+      });
     }
   ';
   if($_SESSION[$session.'sdate'] != $_SESSION[$session.'idhr']){
@@ -259,7 +282,8 @@ if ($livereport == "enable" || $livereport == "") {
     window.stop();
     clearInterval(dashboard);
     if (mmPppTimer) { clearInterval(mmPppTimer); }
-    if (window.mmServerCardsTimer) { clearInterval(window.mmServerCardsTimer); }';
+    if (window.mmServerCardsTimer) { clearInterval(window.mmServerCardsTimer); }
+    if (window.mmTrafficTimer) { clearInterval(window.mmTrafficTimer); }';
     if ($livereport == "enable" || $livereport == "") {
     echo '
     clearInterval(livereport);';

@@ -209,9 +209,14 @@ class RouterosAPI
     public function disconnect()
     {
         // let's make sure this socket is still valid.  it may have been closed by something else
-        if( is_resource($this->socket) ) {
-            fclose($this->socket);
+        if (is_resource($this->socket)) {
+            if ($this->connected) {
+                @stream_set_timeout($this->socket, 1);
+                @$this->write('/quit', true);
+            }
+            @fclose($this->socket);
         }
+        $this->socket = null;
         $this->connected = false;
         $this->debug('Disconnected...');
     }
@@ -744,6 +749,11 @@ class RouterosAPI
      */
     public function comm($com, $arr = array())
     {
+        if (!$this->connected || !is_resource($this->socket)) {
+            $this->last_complete = false;
+            $this->last_error = 'not connected';
+            return array();
+        }
         $this->last_complete = true;
         $this->last_error = '';
         $this->sendCommand($com, $arr);
@@ -763,6 +773,18 @@ class RouterosAPI
      */
     public function commStream($com, $arr, $onRow, $timeout = null)
     {
+        if (!$this->connected || !is_resource($this->socket)) {
+            $this->last_complete = false;
+            $this->last_error = 'not connected';
+            return array(
+                'ok' => false,
+                'count' => 0,
+                'ret' => null,
+                'trap' => array(),
+                'fatal' => array(),
+                'error' => 'not connected',
+            );
+        }
         $this->sendCommand($com, $arr);
         return $this->readStream($onRow, $timeout);
     }
