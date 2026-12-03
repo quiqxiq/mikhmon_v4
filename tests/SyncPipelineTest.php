@@ -426,4 +426,73 @@ SQL);
         }
     }
 
+    public function testStreamSyncIsolatesInvalidScriptsWithoutBlockingInSyncOrCleanup(): void
+    {
+        $validRows = $this->rows(3, 'ok');
+        $routerRows = array_merge($validRows, array(
+            array('.id' => '*bad1', 'name' => 'broken-mikhmon-script', 'comment' => 'mikhmon'),
+            array('.id' => '*bad2', 'name' => 'invalid-date-|-10:00:00-|-u', 'comment' => 'mikhmon'),
+            array('.id' => '*sys1', 'name' => 'daily-backup', 'comment' => ''),
+        ));
+
+        $fake = new class($routerRows) implements RouterClientInterface {
+            public $rows;
+            public $removed = array();
+            public $countCalls = 0;
+            public function __construct(array $rows) { $this->rows = $rows; }
+            public function connect(): void {}
+            public function count(string $command, array $queries = array()): int { $this->countCalls++; return count($this->rows); }
+            public function stream(string $command, array $attributes, callable $onRow, ?float $timeout = null): ScanResult {
+                $r = new ScanResult();
+                foreach ($this->rows as $row) {
+                    $r->seen++;
+                    if ($onRow($row) === false) { $r->ok = false; break; }
+                }
+                return $r;
+            }
+            public function command(string $command, array $attributes = array()): array {
+                if ($command === '/system/script/remove' && isset($attributes['.id'])) {
+                    $this->removed[] = $attributes['.id'];
+                    $this->rows = array_values(array_filter($this->rows, static function ($r) use ($attributes) {
+                        return ($r['.id'] ?? '') !== $attributes['.id'];
+                    }));
+                }
+                return array();
+            }
+            public function close(): void {}
+            public function isConnected(): bool { return true; }
+            public function lastError(): string { return ''; }
+        };
+
+        $svc = new \Mikhmon\Sync\SalesSyncService($this->db);
+        $events = array();
+        $st1 = $svc->streamSync('s1', array('delete_after_import' => false), static function (string $t, array $p) use (&$events) {
+            $events[] = $t;
+        }, $fake);
+
+        $this->assertSame(0, $fake->countCalls, 'streamSync should scan in 1 pass without pre-count');
+        $this->assertContains('meta', $events);
+        $this->assertContains('progress', $events);
+        $this->assertContains('done', $events);
+        $this->assertSame(3, $st1['db']['total']);
+        $this->assertSame(3, $st1['db']['matched']);
+        $this->assertSame(0, $st1['db']['missing']);
+        $this->assertSame(2, $st1['db']['invalid']);
+        $this->assertTrue($st1['in_sync'], 'invalid scripts must not block 100% in_sync for valid records');
+        $this->assertSame(array('broken-mikhmon-script', 'invalid-date-|-10:00:00-|-u'), $st1['invalid_samples']);
+
+        // Now run with delete_after_import=true: only the 3 valid imported scripts should be deleted.
+        $st2 = $svc->streamSync('s1', array('delete_after_import' => true), null, $fake);
+        $this->assertSame(array('*0', '*1', '*2'), $fake->removed);
+        $this->assertSame(3, (int)$st2['run']['deleted_router']);
+        $this->assertSame(2, $st2['db']['invalid']);
+
+        // Explicit deleteInvalidScripts deletes only the 2 invalid sales scripts, preserving system script.
+        $delInvalid = $svc->deleteInvalidScripts('s1', $fake);
+        $this->assertSame(2, $delInvalid['deleted']);
+        $this->assertSame(array('*0', '*1', '*2', '*bad1', '*bad2'), $fake->removed);
+        $this->assertCount(1, $fake->rows);
+        $this->assertSame('daily-backup', $fake->rows[0]['name']);
+    }
+
 }

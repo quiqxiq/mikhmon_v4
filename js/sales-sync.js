@@ -1,5 +1,6 @@
 /*
- * Sales sync UI: status polling, start/cancel, fast single-pass or chunked scan & import.
+ * Sales sync UI: 1-pass NDJSON streaming sync, status view, cancel, probe,
+ * and optional cleanup of invalid router scripts.
  * Config is provided by the report page as window.MM_SYNC.
  */
 (function () {
@@ -8,11 +9,14 @@
   var cfg = window.MM_SYNC || {};
   var session = cfg.session || "";
   var endpoint = cfg.endpoint || "./process/sales_sync.php";
+  var streamEndpoint = cfg.streamEndpoint || "./process/sales_sync_stream.php";
   var csrf = cfg.csrf || "";
   var polling = false;
   var running = false;
   var liveCompare = null;
   var lastRun = null;
+  var streamAbort = null;
+  var currentRunId = 0;
 
   function $(id) { return document.getElementById(id); }
   function esc(value) {
@@ -93,6 +97,18 @@
     }
   }
 
+  function updateInvalidButton(invalidCount) {
+    var btn = $("mmSyncDeleteInvalid");
+    if (!btn) { return; }
+    var n = Number(invalidCount || 0);
+    if (!running && n > 0) {
+      btn.style.display = "";
+      btn.innerHTML = '<i class="fa fa-trash"></i> Hapus Script Invalid (' + fmt(n) + ')';
+    } else {
+      btn.style.display = "none";
+    }
+  }
+
   function reloadClean() {
     if (window.location.hash === "#mmSyncModal") {
       window.location.hash = "_";
@@ -111,7 +127,7 @@
     var invalid = Number(c.invalid || 0);
     if (info) {
       info.innerHTML = "MikroTik live: <b>" + fmt(c.router_total) + "</b> record valid"
-        + (invalid > 0 ? " <span class='mm-muted'>(" + fmt(invalid) + " invalid)</span>" : "")
+        + (invalid > 0 ? " <span class='text-orange'>(" + fmt(invalid) + " invalid)</span>" : "")
         + " &nbsp;|&nbsp; Database: <b>" + fmt(c.db_total) + "</b>"
         + " &nbsp;|&nbsp; Cocok: <b>" + fmt(c.matched) + "</b>"
         + " &nbsp;|&nbsp; Belum: <b class='" + (missing > 0 ? "text-orange" : "text-green") + "'>" + fmt(missing) + "</b>"
@@ -121,13 +137,17 @@
     }
     if (badge) {
       badge.className = "mm-badge " + (missing === 0 ? "bg-green text-white" : "bg-orange text-white");
-      badge.innerHTML = '<i class="fa fa-refresh"></i> ' + (missing === 0 ? "100% Sinkron" : "Belum tersinkron " + fmt(missing) + " (" + pct(c.unsynced_percent) + ")");
+      badge.innerHTML = '<i class="fa fa-' + (missing === 0 ? "check" : "refresh") + '"></i> '
+        + (missing === 0 ? "100% Sinkron" : "Belum tersinkron " + fmt(missing) + " (" + pct(c.unsynced_percent) + ")")
+        + (invalid > 0 ? " · " + fmt(invalid) + " invalid" : "");
     }
     var pageWrap = $("mmPageSourceWrap");
     if (pageWrap) {
       var cls = missing === 0 ? "bg-green text-white" : "bg-orange text-white";
       var label = missing === 0
-        ? '<i class="fa fa-check"></i> 100% Sinkron' + (c.archive_extra ? ' · ' + fmt(c.archive_extra) + ' arsip DB' : '')
+        ? '<i class="fa fa-check"></i> 100% Sinkron'
+          + (invalid > 0 ? ' · ' + fmt(invalid) + ' invalid' : '')
+          + (c.archive_extra ? ' · ' + fmt(c.archive_extra) + ' arsip DB' : '')
         : '<i class="fa fa-refresh"></i> Belum tersinkron ' + fmt(missing) + (c.unsynced_percent !== null ? ' (' + pct(c.unsynced_percent) + ')' : '');
       pageWrap.innerHTML = '<span class="mm-badge ' + cls + '">' + label + '</span>';
     }
@@ -135,6 +155,7 @@
       setProgress(Number(c.synced_percent), false, missing === 0 ? "Data live sudah sinkron" : "Ditemukan data belum tersinkron");
     }
     updateStartButton(missing, missing === 0);
+    updateInvalidButton(invalid);
   }
 
   function render(data) {
@@ -160,6 +181,7 @@
         info.innerHTML = "MikroTik live: <b>" + fmt(liveCount) + "</b> record &nbsp;|&nbsp; Database: <b>0</b> &nbsp;|&nbsp; <b class='text-orange'>Belum diimpor</b>";
         setProgress(0, false, "Siap impor dari MikroTik");
         updateStartButton(liveCount, false);
+        updateInvalidButton(0);
         return;
       }
       var validRouter = Math.max(0, Number(router.records || 0) - Number(db.invalid || 0));
@@ -171,7 +193,7 @@
       parts.push("Database: <b>" + fmt(db.total) + "</b>");
       parts.push("Cocok: <b>" + fmt(db.matched) + "</b>");
       if (db.missing) { parts.push("<b class='text-orange'>" + fmt(db.missing) + "</b> belum diimpor"); }
-      if (db.invalid) { parts.push("<span class='mm-muted'>" + fmt(db.invalid) + " invalid</span>"); }
+      if (db.invalid) { parts.push("<b class='text-orange'>" + fmt(db.invalid) + "</b> gagal format (invalid)"); }
       if (data.unsynced_percent !== null && typeof data.unsynced_percent !== "undefined") {
         parts.push("<b class='" + (Number(data.unsynced || 0) > 0 ? "text-orange" : "text-green") + "'>" + pct(data.unsynced_percent) + "</b> belum tersinkron");
       } else if (!active) {
@@ -181,6 +203,17 @@
         parts.push("<span class='mm-muted'>" + fmt(data.archive_extra) + " arsip DB</span>");
       }
       info.innerHTML = parts.join(" &nbsp;|&nbsp; ");
+      var samplesInvalid = (data.samples && Array.isArray(data.samples.invalid) && data.samples.invalid.length)
+        ? data.samples.invalid
+        : (Array.isArray(data.invalid_samples) ? data.invalid_samples : []);
+      if (samplesInvalid.length > 0) {
+        var preview = samplesInvalid.slice(0, 3).map(function (item) {
+          return esc(typeof item === "string" ? item : (item && item.name ? item.name : ""));
+        }).filter(Boolean).join(", ");
+        if (preview) {
+          info.innerHTML += "<br><span class='mm-muted'>Contoh script invalid di MikroTik (diabaikan dari impor): " + preview + "</span>";
+        }
+      }
     }
 
     if (badge) {
@@ -189,7 +222,9 @@
         badge.innerHTML = "Belum ada data";
       } else if (data.in_sync || (data.verified && Number(data.unsynced || 0) === 0)) {
         badge.className = "mm-badge bg-green text-white";
-        badge.innerHTML = '<i class="fa fa-check"></i> 100% Sinkron' + (data.archive_extra ? ' · ' + fmt(data.archive_extra) + ' arsip DB' : '');
+        badge.innerHTML = '<i class="fa fa-check"></i> 100% Sinkron'
+          + (db.invalid ? ' · ' + fmt(db.invalid) + ' invalid' : '')
+          + (data.archive_extra ? ' · ' + fmt(data.archive_extra) + ' arsip DB' : '');
       } else if (data.unsynced_percent !== null && typeof data.unsynced_percent !== "undefined") {
         badge.className = "mm-badge " + (Number(data.unsynced || 0) === 0 ? "bg-blue text-white" : "bg-orange text-white");
         badge.innerHTML = '<i class="fa fa-refresh"></i> Belum tersinkron ' + pct(data.unsynced_percent) + ' (' + fmt(data.unsynced || 0) + ')';
@@ -218,6 +253,7 @@
     }
     if (!active) {
       updateStartButton(Number(data.unsynced || db.missing || 0), !!data.in_sync || (!!data.verified && Number(data.unsynced || 0) === 0));
+      updateInvalidButton(Number(db.invalid || 0));
     }
   }
 
@@ -232,7 +268,10 @@
     if (polling) { return; }
     polling = true;
     var attempts = 0;
+    var inFlight = false;
     var timer = setInterval(function () {
+      if (document.hidden || inFlight) { return; }
+      inFlight = true;
       attempts++;
       loadStatus().then(function (data) {
         var run = data.run || null;
@@ -251,13 +290,15 @@
         polling = false;
         setRunning(false);
         showError(err.message);
+      }).finally(function () {
+        inFlight = false;
       });
-      if (attempts > 900) {
+      if (attempts > 450) {
         clearInterval(timer);
         polling = false;
         setRunning(false);
       }
-    }, 1000);
+    }, 2000);
     loadStatus().catch(function () { /* first immediate refresh */ });
   }
 
@@ -267,9 +308,11 @@
     var startBtn = $("mmSyncStart");
     var cancelBtn = $("mmSyncCancel");
     var probeBtn = $("mmSyncProbe");
+    var delInvalidBtn = $("mmSyncDeleteInvalid");
     if (startBtn) { startBtn.style.display = value ? "none" : ""; }
     if (cancelBtn) { cancelBtn.style.display = value ? "" : "none"; }
     if (probeBtn) { probeBtn.disabled = value; }
+    if (delInvalidBtn && value) { delInvalidBtn.style.display = "none"; }
   }
 
   function showError(message) {
@@ -279,91 +322,152 @@
   }
 
   function start() {
+    if (running) { return; }
     setRunning(true);
     liveCompare = null;
+    currentRunId = 0;
     var deleteAfter = $("mmDeleteAfterImport");
-    if (deleteAfter && deleteAfter.checked && !window.confirm("Hapus script record penjualan dari MikroTik setelah import berhasil? Script lain tidak akan dihapus.")) {
+    if (deleteAfter && deleteAfter.checked && !window.confirm("Hapus script record penjualan yang valid dari MikroTik setelah import berhasil? Script lain dan script gagal format tidak akan dihapus.")) {
       setRunning(false);
       return;
     }
-    setProgress(2, true, "Memulai sinkronisasi…");
-    post("start", {delete_after_import: (deleteAfter && deleteAfter.checked) ? "1" : "0"}).then(function (data) {
-      render(data);
-      var run = data.run || null;
-      if (!run) { setRunning(false); return; }
-      if (run.worker === "web" && run.mode === "full") {
-        return runWebSync(run.id, data.months || []);
-      }
-      pollUntilDone();
-    }).catch(function (err) {
-      setRunning(false);
-      showError(err.message);
-    });
-  }
+    setProgress(5, true, "Menghubungi MikroTik (1-pass stream)…");
 
-  function runWebSync(runId, fallbackMonths) {
-    setProgress(5, true, "Memindai script MikroTik…");
-    return post("scan_full", { run_id: runId }).then(function (data) {
-      render(data);
-      if (data.use_months) {
-        var months = (data.months && data.months.length) ? data.months : fallbackMonths;
-        if (months && months.length) {
-          return scanMonths(months, runId);
+    if (streamAbort) { try { streamAbort.abort(); } catch (e) {} }
+    streamAbort = new AbortController();
+
+    var params = new URLSearchParams();
+    params.set("session", session);
+    params.set("csrf", csrf);
+    params.set("delete_after_import", (deleteAfter && deleteAfter.checked) ? "1" : "0");
+
+    fetch(streamEndpoint, {
+      method: "POST",
+      credentials: "same-origin",
+      signal: streamAbort.signal,
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+        "Accept": "application/x-ndjson"
+      },
+      body: params.toString()
+    }).then(function (response) {
+      if (!response.body) { throw new Error("HTTP " + response.status); }
+      var reader = response.body.getReader();
+      var decoder = new TextDecoder();
+      var buffer = "";
+      var gotTerminal = false;
+
+      function handleEvent(ev) {
+        if (!ev || !ev.type) { return; }
+        if (ev.type === "meta") {
+          currentRunId = Number(ev.run_id || 0);
+        } else if (ev.type === "progress") {
+          var scanned = Number(ev.scanned || 0);
+          var valid = Number(ev.valid || 0);
+          var inserted = Number(ev.inserted || 0);
+          var invalid = Number(ev.invalid || 0);
+          var info = $("mmSyncInfo");
+          if (info) {
+            info.innerHTML = "Memindai & impor langsung: <b>" + fmt(scanned) + "</b> script terbaca"
+              + " &nbsp;|&nbsp; Valid: <b>" + fmt(valid) + "</b>"
+              + " &nbsp;|&nbsp; Baru masuk DB: <b class='text-green'>" + fmt(inserted) + "</b>"
+              + (invalid > 0 ? " &nbsp;|&nbsp; <span class='text-orange'>Invalid: " + fmt(invalid) + "</span>" : "");
+          }
+          setProgress(50, true, "Mengimpor record penjualan (" + fmt(scanned) + " terbaca)…");
+        } else if (ev.type === "phase") {
+          setProgress(95, false, ev.label || "Memproses…");
+        } else if (ev.type === "done") {
+          gotTerminal = true;
+          streamAbort = null;
+          setRunning(false);
+          if (ev.status) { render(ev.status); }
+          setProgress(100, false, "Sinkronisasi selesai · memuat ulang…");
+          setTimeout(reloadClean, Number(ev.invalid || 0) > 0 ? 1200 : 700);
+        } else if (ev.type === "canceled") {
+          gotTerminal = true;
+          streamAbort = null;
+          setRunning(false);
+          if (ev.status) { render(ev.status); }
+          setProgress(0, false, "Sinkronisasi dibatalkan");
+        } else if (ev.type === "error") {
+          gotTerminal = true;
+          throw new Error(ev.error || "Sinkronisasi gagal");
         }
       }
-      return importAll(runId);
+
+      function pump() {
+        return reader.read().then(function (part) {
+          if (part.done) {
+            if (buffer.trim()) {
+              try { handleEvent(JSON.parse(buffer)); } catch (e) { if (e instanceof SyntaxError) {} else { throw e; } }
+            }
+            if (!gotTerminal) {
+              throw new Error("Koneksi streaming terputus sebelum selesai");
+            }
+            return;
+          }
+          buffer += decoder.decode(part.value, { stream: true });
+          var lines = buffer.split("\n");
+          buffer = lines.pop();
+          for (var i = 0; i < lines.length; i++) {
+            var line = lines[i].trim();
+            if (!line) { continue; }
+            var ev;
+            try { ev = JSON.parse(line); } catch (x) { continue; }
+            handleEvent(ev);
+          }
+          return pump();
+        });
+      }
+      return pump();
     }).catch(function (err) {
+      streamAbort = null;
       setRunning(false);
-      showError(err.message);
-    });
-  }
-
-  function scanMonths(months, runId) {
-    var index = 0;
-    function next() {
-      if (index >= months.length) {
-        return importAll(runId);
+      if (err && err.name === "AbortError") {
+        setProgress(0, false, "Sinkronisasi dibatalkan");
+        loadStatus().catch(function () {});
+        return;
       }
-      var month = months[index++];
-      return post("scan_month", { run_id: runId, month: month }).then(function (data) {
-        render(data);
-        setProgress(5 + (index / months.length) * 55, false, "Memindai bulan " + month + " (" + index + "/" + months.length + ")…");
-        return next();
-      });
-    }
-    return next();
-  }
-
-  function importAll(runId) {
-    return post("import_chunk", { run_id: runId }).then(function (data) {
-      render(data);
-      var pending = data.db && data.db.pending ? Number(data.db.pending) : 0;
-      if (pending > 0) {
-        return importAll(runId);
-      }
-      setProgress(96, false, "Memverifikasi data & rekonsiliasi…");
-      return post("verify", { run_id: runId }).then(function (result) {
-        render(result);
-        setRunning(false);
-        setProgress(100, false, "Sinkronisasi selesai · memuat ulang…");
-        setTimeout(reloadClean, 700);
-      });
+      showError(err && err.message ? err.message : "Sinkronisasi gagal");
+      loadStatus().catch(function () {});
     });
   }
 
   function cancel() {
-    var run = lastRun;
-    var p = run ? Promise.resolve({ run: run }) : loadStatus();
-    p.then(function (data) {
-      var r = data.run;
-      if (!r) { setRunning(false); return; }
-      return post("cancel", { run_id: r.id });
-    }).then(function () {
+    if (streamAbort) {
+      try { streamAbort.abort(); } catch (e) {}
+    }
+    var runId = currentRunId || (lastRun && lastRun.id ? Number(lastRun.id) : 0);
+    if (runId > 0) {
+      post("cancel", { run_id: runId }).then(function (data) {
+        render(data);
+        setRunning(false);
+      }).catch(function (err) {
+        setRunning(false);
+        showError(err.message);
+      });
+    } else {
       setRunning(false);
-      pollUntilDone();
+    }
+  }
+
+  function deleteInvalid() {
+    if (running) { return; }
+    if (!window.confirm("Hapus script gagal format (invalid) bertanda mikhmon dari MikroTik?")) {
+      return;
+    }
+    var btn = $("mmSyncDeleteInvalid");
+    if (btn) { btn.disabled = true; }
+    setProgress(50, true, "Menghapus script invalid dari MikroTik…");
+    post("delete_invalid", {}).then(function (data) {
+      liveCompare = null;
+      render(data);
+      setProgress(100, false, "Dihapus: " + fmt(data.deleted_invalid || 0) + " script invalid");
+      setTimeout(reloadClean, 800);
     }).catch(function (err) {
-      setRunning(false);
       showError(err.message);
+    }).finally(function () {
+      if (btn) { btn.disabled = false; }
     });
   }
 
@@ -419,15 +523,17 @@
     var startBtn = $("mmSyncStart");
     var cancelBtn = $("mmSyncCancel");
     var probeBtn = $("mmSyncProbe");
+    var delInvalidBtn = $("mmSyncDeleteInvalid");
     if (startBtn) { startBtn.addEventListener("click", start); }
     if (cancelBtn) { cancelBtn.addEventListener("click", cancel); }
     if (probeBtn) { probeBtn.addEventListener("click", probe); }
+    if (delInvalidBtn) { delInvalidBtn.addEventListener("click", deleteInvalid); }
     if (session) {
       loadStatus().then(function (data) {
         var run = data && data.run;
         if (run && ["queued", "starting", "scanning", "importing", "verifying"].indexOf(String(run.status)) !== -1) {
-          setRunning(true);
-          if (run.worker !== "web") {
+          if (run.worker === "cli") {
+            setRunning(true);
             pollUntilDone();
           }
         }
