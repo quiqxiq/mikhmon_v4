@@ -709,12 +709,28 @@ $actions = $syncButton
             var box = document.getElementById('mmSyncAlert');
             var text = document.getElementById('mmSyncAlertText');
             if (box && text) {
-              if (c && c.complete && Number(c.missing || 0) > 0) {
+              var missing = Number(c && c.missing ? c.missing : 0);
+              var routerTotal = Number(c && c.router_total ? c.router_total : 0);
+              var invalidTotal = Number(c && c.invalid ? c.invalid : 0);
+              if (c && c.complete && missing > 0) {
                 var pct = Number(c.unsynced_percent || 0).toLocaleString('id-ID', {maximumFractionDigits: 1});
-                text.innerHTML = '<i class="fa fa-exclamation-triangle"></i> <b>' + Number(c.missing).toLocaleString('id-ID')
+                text.innerHTML = '<i class="fa fa-exclamation-triangle"></i> <b>' + missing.toLocaleString('id-ID')
                   + ' record penjualan di script MikroTik belum masuk database</b> (' + pct + '% · MikroTik: '
-                  + Number(c.router_total || 0).toLocaleString('id-ID') + ', DB: '
-                  + Number(c.db_total || 0).toLocaleString('id-ID') + ').';
+                  + routerTotal.toLocaleString('id-ID') + ', DB: '
+                  + Number(c.db_total || 0).toLocaleString('id-ID') + ')'
+                  + (invalidTotal > 0 ? ' · <b>' + invalidTotal.toLocaleString('id-ID') + '</b> script gagal format (invalid)' : '') + '.';
+                box.className = 'mm-alert mm-alert-warning';
+                box.style.display = 'flex';
+              } else if (c && (routerTotal > 0 || invalidTotal > 0)) {
+                var parts = [];
+                if (routerTotal > 0) {
+                  parts.push('Masih terdapat <b>' + routerTotal.toLocaleString('id-ID') + ' script penjualan</b> di MikroTik');
+                }
+                if (invalidTotal > 0) {
+                  parts.push('<b>' + invalidTotal.toLocaleString('id-ID') + ' script gagal format (invalid)</b>');
+                }
+                text.innerHTML = '<i class="fa fa-info-circle"></i> ' + parts.join(' · ') + '.';
+                box.className = 'mm-alert ' + (invalidTotal > 0 ? 'mm-alert-warning' : 'mm-alert-info');
                 box.style.display = 'flex';
               } else {
                 box.style.display = 'none';
@@ -836,7 +852,7 @@ $actions = $syncButton
             }
             inFlight = true;
             var pDb = fetchDbOnly();
-            var pCmp;
+            var pCmp = Promise.resolve();
             if (firstRun) {
               firstRun = false;
               pCmp = fetch('./process/live_compare.php?session=' + encodeURIComponent(sessionName), {credentials: 'same-origin'})
@@ -846,23 +862,13 @@ $actions = $syncButton
                   if (cached && cached.ok && cached.checked_at) {
                     updateCompareBanner(cached);
                     var ts = Date.parse(String(cached.checked_at).replace(' ', 'T'));
-                    if (!isNaN(ts) && (Date.now() - ts) < Math.max(15000, autoReloadMs)) { fresh = true; }
+                    if (!isNaN(ts) && (Date.now() - ts) < 60000) { fresh = true; }
                   }
                   if (fresh) { return null; }
                   var compareUrl = './process/live_sales.php?session=' + encodeURIComponent(sessionName) + '&summary=1&compare=1';
                   return fetch(compareUrl, {credentials: 'same-origin'})
                     .then(function (r) { return r.json(); })
                     .then(function (d) { if (d && d.ok && d.compare) { updateCompareBanner(d.compare); } });
-                })
-                .catch(function () { /* keep last compare state */ });
-            } else {
-              var compareUrl = './process/live_sales.php?session=' + encodeURIComponent(sessionName) + '&summary=1&compare=1';
-              pCmp = fetch(compareUrl, {credentials: 'same-origin'})
-                .then(function (r) { return r.json(); })
-                .then(function (d) {
-                  if (d && d.ok && d.compare) {
-                    updateCompareBanner(d.compare);
-                  }
                 })
                 .catch(function () { /* keep last compare state */ });
             }
@@ -975,6 +981,7 @@ $actions = $syncButton
       <div class="mm-page-actions">
         <button type="button" class="btn bg-primary" id="mmSyncStart"><i class="fa fa-play"></i> Mulai Sinkronisasi</button>
         <button type="button" class="btn bg-warning" id="mmSyncCancel" style="display:none;"><i class="fa fa-stop"></i> Batalkan</button>
+        <button type="button" class="btn bg-danger" id="mmSyncDeleteInvalid" style="display:none;"><i class="fa fa-trash"></i> Hapus Script Invalid</button>
         <button type="button" class="btn bg-secondary" id="mmSyncProbe"><i class="fa fa-plug"></i> Tes Koneksi</button>
         <a class="btn bg-secondary" href="#" data-modal-close title="Tutup"><i class="fa fa-times"></i> Tutup</a>
       </div>
@@ -1013,7 +1020,8 @@ $actions = $syncButton
 window.MM_SYNC = {
   session: <?= json_encode($session, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>,
   csrf: <?= json_encode($csrf, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>,
-  endpoint: './process/sales_sync.php'
+  endpoint: './process/sales_sync.php',
+  streamEndpoint: './process/sales_sync_stream.php'
 };
 </script>
 <script src="./js/sales-sync.js?t=<?= is_file(__DIR__ . '/../js/sales-sync.js') ? filemtime(__DIR__ . '/../js/sales-sync.js') : '1'; ?>"></script>

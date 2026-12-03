@@ -97,6 +97,13 @@ try {
         case 'probe':
             echo json_encode($service->probe($session), JSON_UNESCAPED_SLASHES);
             break;
+        case 'delete_invalid':
+            $res = $service->deleteInvalidScripts($session);
+            $status = $service->status($session);
+            $status['deleted_invalid'] = (int)$res['deleted'];
+            $status['delete_errors'] = $res['errors'];
+            echo json_encode($status, JSON_UNESCAPED_SLASHES);
+            break;
         case 'delete':
             $deleteDb = isset($_POST['delete_db']) && $_POST['delete_db'] === '1';
             $deleteRouter = isset($_POST['delete_router']) && $_POST['delete_router'] === '1';

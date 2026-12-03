@@ -69,6 +69,7 @@ final class Reconciler
                 (SELECT COUNT(*)
                    FROM sales_router_records r
                   WHERE ' . $rWhere . '
+                    AND r.state != \'invalid\'
                     AND NOT EXISTS (SELECT 1 FROM sales_records d WHERE ' . $joinCond . ')) AS missing,
                 (SELECT COUNT(*)
                    FROM sales_records d
@@ -95,13 +96,14 @@ final class Reconciler
         $pending = (int)(isset($row['pending']) ? $row['pending'] : 0);
         $imported = (int)(isset($row['imported']) ? $row['imported'] : 0);
 
-        $coverage = $router > 0 ? round($matched / $router * 100, 1) : null;
-        $denominator = $matched + $missing + $invalid + ($extra === null ? 0 : $extra);
+        $validRouter = max(0, $router - $invalid);
+        $coverage = $validRouter > 0 ? round($matched / $validRouter * 100, 1) : null;
+        $denominator = $matched + $missing + ($extra === null ? 0 : $extra);
         $exact = $denominator > 0 ? round($matched / $denominator * 100, 1) : null;
         $unsynced = $missing;
-        $unsyncedPercent = $complete && $router > 0 ? round($unsynced / $router * 100, 1) : null;
-        $syncedPercent = $complete && $router > 0 ? round($matched / $router * 100, 1) : null;
-        $inSync = $complete && $router > 0 && $missing === 0 && $extra === 0 && $invalid === 0;
+        $unsyncedPercent = $complete && $validRouter > 0 ? round($unsynced / $validRouter * 100, 1) : null;
+        $syncedPercent = $complete && $validRouter > 0 ? round($matched / $validRouter * 100, 1) : null;
+        $inSync = $complete && $validRouter > 0 && $missing === 0 && $extra === 0;
 
         return array(
             'run' => $run,
@@ -152,13 +154,14 @@ final class Reconciler
         $pending = (int)$this->db->value('SELECT COUNT(*) FROM sales_router_records WHERE ' . $sWhere . ' AND state = \'pending\'', $sParams);
         $invalid = (int)$this->db->value('SELECT COUNT(*) FROM sales_router_records WHERE ' . $sWhere . ' AND state = \'invalid\'', $sParams);
         $missing = $pending;
-        $matched = max(0, $snapshot - $pending - $invalid);
-        $coverage = $snapshot > 0 ? round($matched / $snapshot * 100, 1) : null;
-        $denom = $matched + $missing + $invalid;
+        $validSnapshot = max(0, $snapshot - $invalid);
+        $matched = max(0, $validSnapshot - $pending);
+        $coverage = $validSnapshot > 0 ? round($matched / $validSnapshot * 100, 1) : null;
+        $denom = $matched + $missing;
         $exact = $denom > 0 ? round($matched / $denom * 100, 1) : null;
-        $unsynced = $missing + $invalid;
-        $unsyncedPercent = $snapshot > 0 ? round($unsynced / $snapshot * 100, 1) : null;
-        $syncedPercent = $snapshot > 0 ? round($matched / $snapshot * 100, 1) : null;
+        $unsynced = $missing;
+        $unsyncedPercent = $validSnapshot > 0 ? round($unsynced / $validSnapshot * 100, 1) : null;
+        $syncedPercent = $validSnapshot > 0 ? round($matched / $validSnapshot * 100, 1) : null;
 
         return array(
             'run' => $run,
@@ -214,6 +217,7 @@ final class Reconciler
             $rows = $this->db->fetchAll(
                 'SELECT name FROM sales_router_records r
                  WHERE ' . $rWhere . '
+                   AND r.state != \'invalid\'
                    AND NOT EXISTS (SELECT 1 FROM sales_records d WHERE ' . $joinCond . ')
                  ORDER BY r.name LIMIT 10',
                 $rParams
