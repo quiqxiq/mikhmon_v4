@@ -213,7 +213,7 @@ final class Scanner
                 }
                 $comment = isset($row['comment']) ? (string)$row['comment'] : '';
                 if (!RecordParser::isSalesRecord($name, $comment)) {
-                    if (($seen % 250) === 0 || (microtime(true) - $lastFlushAt) >= 1.5) {
+                    if (($seen % 1000) === 0 || (microtime(true) - $lastFlushAt) >= 3.0) {
                         $flush();
                     }
                     return true;
@@ -229,7 +229,7 @@ final class Scanner
                     $batch[] = array($session, $name, $rosId, $comment, $serverName, 'pending', '');
                 }
 
-                if (count($batch) >= $this->batch || (microtime(true) - $lastFlushAt) >= 1.5) {
+                if (count($batch) >= max(500, $this->batch) || (microtime(true) - $lastFlushAt) >= 3.0) {
                     $flush();
                 }
                 if ($progress !== null) {

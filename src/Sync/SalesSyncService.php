@@ -221,8 +221,21 @@ final class SalesSyncService
      */
     public function status(string $session): array
     {
-        $this->runs->recoverStale($session);
         $run = $this->runs->latest($session);
+        if ($run !== null) {
+            $rStatus = (string)($run['status'] ?? '');
+            $rWorker = (string)($run['worker'] ?? '');
+            $rStarted = (string)($run['started_at'] ?? '');
+            $rHeartbeat = (string)($run['heartbeat_at'] ?? '');
+            $queuedStale = $rStatus === 'queued' && $rStarted !== '' && $rStarted < date('Y-m-d H:i:s', time() - 30)
+                && ($rHeartbeat === '' || $rHeartbeat < date('Y-m-d H:i:s', time() - 30));
+            $cliStale = $rWorker === 'cli' && in_array($rStatus, array('scanning', 'importing', 'verifying'), true)
+                && $rHeartbeat !== '' && $rHeartbeat < date('Y-m-d H:i:s', time() - 90);
+            if ($queuedStale || $cliStale) {
+                $this->runs->recoverStale($session);
+                $run = $this->runs->latest($session);
+            }
+        }
         $active = $run !== null && in_array((string)$run['status'], array('queued', 'scanning', 'importing', 'verifying'), true);
         $recon = $active ? $this->reconciler->light($session) : $this->reconciler->reconcile($session);
         $months = array();
@@ -297,18 +310,19 @@ final class SalesSyncService
         $extra = $run !== null ? (int)$run['extra'] : 0;
         $invalid = $run !== null ? (int)$run['invalid'] : 0;
         $complete = $run !== null && (int)$run['complete'] === 1;
-        $matched = max(0, $snapshot - $missing - $invalid);
+        $validSnapshot = max(0, $snapshot - $invalid);
+        $matched = max(0, $validSnapshot - $missing);
         $matched = min($matched, $dbTotal);
         // DB rows that are not in the current router snapshot are archive/extra.
         // Compute from the indexed DB count so a restored legacy table cannot
         // leave the page showing a stale 100%.
         $extra = $complete ? max(0, $dbTotal - $matched) : 0;
-        $coverage = $snapshot > 0 ? round($matched / $snapshot * 100, 1) : null;
-        $denom = $matched + $missing + $invalid + ($complete ? $extra : 0);
+        $coverage = $validSnapshot > 0 ? round($matched / $validSnapshot * 100, 1) : null;
+        $denom = $matched + $missing + ($complete ? $extra : 0);
         $exact = $denom > 0 ? round($matched / $denom * 100, 1) : null;
         $unsynced = $missing;
-        $unsyncedPercent = $complete && $snapshot > 0 ? round($unsynced / $snapshot * 100, 1) : null;
-        $syncedPercent = $complete && $snapshot > 0 ? round($matched / $snapshot * 100, 1) : null;
+        $unsyncedPercent = $complete && $validSnapshot > 0 ? round($unsynced / $validSnapshot * 100, 1) : null;
+        $syncedPercent = $complete && $validSnapshot > 0 ? round($matched / $validSnapshot * 100, 1) : null;
         $available = $latest !== null && (int)$latest['expected_scripts'] >= 0 && (string)$latest['status'] !== 'failed';
         if ($latest !== null && (string)$latest['error'] !== '' && stripos((string)$latest['error'], 'connection') !== false) {
             $available = false;
@@ -342,7 +356,7 @@ final class SalesSyncService
             'synced_percent' => $syncedPercent,
             'archive_extra' => $complete ? $extra : null,
             'verified' => $complete,
-            'in_sync' => $complete && $snapshot > 0 && $missing === 0 && $extra === 0 && $invalid === 0,
+            'in_sync' => $complete && $validSnapshot > 0 && $missing === 0 && $extra === 0,
             'empty' => $snapshot === 0 && $dbTotal === 0,
             'run' => $latest,
             'months' => array(),
@@ -476,6 +490,361 @@ final class SalesSyncService
         $this->runs->requestCancel($runId);
         $this->runs->update($runId, array('status' => 'canceled', 'finished_at' => date('Y-m-d H:i:s')));
         return $this->status($session);
+    }
+
+    /**
+     * Single-pass NDJSON streaming sync for the web UI:
+     * connects once, streams /system/script/print without pre-count, imports
+     * valid records in SQLite transactions, isolates invalid scripts without
+     * blocking sync completion, and optionally cleans up imported scripts.
+     *
+     * @param array<string,mixed> $opts
+     * @return array<string,mixed>
+     */
+    public function streamSync(string $session, array $opts = array(), ?callable $emit = null, $clientOverride = null): array
+    {
+        $this->assertSession($session);
+        $this->runs->recoverStale($session);
+        $active = $this->runs->active($session);
+        if ($active !== null && (string)($active['worker'] ?? '') === 'stream') {
+            $hb = (string)($active['heartbeat_at'] ?? '');
+            if ($hb !== '' && $hb < date('Y-m-d H:i:s', time() - 30)) {
+                $this->runs->update((int)$active['id'], array(
+                    'status' => 'stalled',
+                    'error' => 'stream sync interrupted',
+                    'finished_at' => date('Y-m-d H:i:s'),
+                ));
+            }
+        }
+        if (!$this->acquireLock($session)) {
+            throw new RouterException('Sinkronisasi lain sedang berjalan untuk sesi ini.');
+        }
+
+        $emitFn = static function (string $type, array $payload) use ($emit): void {
+            if ($emit !== null) {
+                $emit($type, $payload);
+            }
+        };
+
+        $deleteAfter = !empty($opts['delete_after_import']);
+        $runId = $this->runs->create($session, 'full', 'stream', -1);
+        $this->runs->update($runId, array(
+            'status' => 'scanning',
+            'phase' => 'scan',
+            'delete_after_import' => $deleteAfter ? 1 : 0,
+            'heartbeat_at' => date('Y-m-d H:i:s'),
+        ));
+
+        $emitFn('meta', array('run_id' => $runId, 'session' => $session));
+
+        $client = $clientOverride !== null ? $clientOverride : $this->factory->forSession($session);
+        $ownClient = $clientOverride === null;
+
+        try {
+            if ($ownClient) {
+                $client->connect();
+            }
+
+            $resolved = SessionResolver::resolve($this->db, $session);
+            $sid = $resolved['id'];
+            $sname = $resolved['name'] !== '' ? $resolved['name'] : $session;
+
+            $seen = 0;
+            $validRecords = 0;
+            $inserted = 0;
+            $skipped = 0;
+            $invalid = 0;
+            $invalidSamples = array();
+            $salesBuffer = array();
+            $snapshotBuffer = array();
+            $cancelled = false;
+            $lastFlushAt = microtime(true);
+
+            $flush = function () use (
+                $session,
+                $runId,
+                $sid,
+                $sname,
+                &$salesBuffer,
+                &$snapshotBuffer,
+                &$seen,
+                &$validRecords,
+                &$inserted,
+                &$skipped,
+                &$invalid,
+                &$lastFlushAt,
+                $emitFn
+            ): void {
+                $lastFlushAt = microtime(true);
+                if (!empty($salesBuffer)) {
+                    $this->db->transaction(function () use ($salesBuffer, $sid, $sname, &$inserted, &$skipped) {
+                        foreach ($salesBuffer as $item) {
+                            try {
+                                $did = $this->sales->insertParsed(
+                                    $sname,
+                                    $item['name'],
+                                    $item['parsed'],
+                                    $item['ros_id'],
+                                    $item['comment'],
+                                    $sid
+                                );
+                                if ($did) {
+                                    $inserted++;
+                                } else {
+                                    $skipped++;
+                                }
+                            } catch (\Throwable $ignored) {
+                                $skipped++;
+                            }
+                        }
+                    });
+                    $salesBuffer = array();
+                }
+                if (!empty($snapshotBuffer)) {
+                    $this->records->upsertMany($snapshotBuffer, $runId);
+                    $snapshotBuffer = array();
+                }
+                $this->runs->update($runId, array(
+                    'scanned_scripts' => $seen,
+                    'router_records' => $validRecords + $invalid,
+                    'imported' => $inserted + $skipped,
+                    'invalid' => $invalid,
+                    'heartbeat_at' => date('Y-m-d H:i:s'),
+                ));
+                $emitFn('progress', array(
+                    'run_id' => $runId,
+                    'scanned' => $seen,
+                    'valid' => $validRecords,
+                    'inserted' => $inserted,
+                    'skipped' => $skipped,
+                    'invalid' => $invalid,
+                ));
+            };
+
+            $result = $client->stream(
+                '/system/script/print',
+                array('.proplist' => '.id,name,comment'),
+                function (array $row) use (
+                    $session,
+                    $runId,
+                    &$seen,
+                    &$validRecords,
+                    &$invalid,
+                    &$invalidSamples,
+                    &$salesBuffer,
+                    &$snapshotBuffer,
+                    &$cancelled,
+                    &$lastFlushAt,
+                    $flush
+                ) {
+                    $seen++;
+                    $name = isset($row['name']) ? (string)$row['name'] : '';
+                    if ($name === '') {
+                        if (($seen % 500) === 0 || (microtime(true) - $lastFlushAt) >= 1.5) {
+                            $flush();
+                        }
+                        return true;
+                    }
+                    $comment = isset($row['comment']) ? (string)$row['comment'] : '';
+                    if (!RecordParser::isSalesRecord($name, $comment)) {
+                        if (($seen % 500) === 0 || (microtime(true) - $lastFlushAt) >= 1.5) {
+                            $flush();
+                        }
+                        return true;
+                    }
+
+                    $rosId = isset($row['.id']) ? (string)$row['.id'] : '';
+                    $parsed = RecordParser::parse($name);
+                    if ($parsed === null) {
+                        $invalid++;
+                        if (count($invalidSamples) < 10) {
+                            $invalidSamples[] = $name;
+                        }
+                        $snapshotBuffer[] = array($session, $name, $rosId, $comment, '', 'invalid', 'format record tidak valid');
+                    } else {
+                        $validRecords++;
+                        $serverName = isset($parsed['server_name']) ? (string)$parsed['server_name'] : '';
+                        $salesBuffer[] = array(
+                            'name' => $name,
+                            'parsed' => $parsed,
+                            'ros_id' => $rosId,
+                            'comment' => $comment,
+                        );
+                        $snapshotBuffer[] = array($session, $name, $rosId, $comment, $serverName, 'imported', '');
+                    }
+
+                    if (count($snapshotBuffer) >= 500 || (microtime(true) - $lastFlushAt) >= 1.5) {
+                        $flush();
+                    }
+                    if (($seen % 500) === 0 && $this->runs->isCancelRequested($runId)) {
+                        $cancelled = true;
+                        return false;
+                    }
+                    return true;
+                },
+                300.0
+            );
+
+            $flush();
+
+            if ($cancelled || $this->runs->isCancelRequested($runId)) {
+                $this->runs->update($runId, array(
+                    'status' => 'canceled',
+                    'finished_at' => date('Y-m-d H:i:s'),
+                    'error' => 'dibatalkan',
+                ));
+                $statusPayload = $this->status($session);
+                $emitFn('canceled', array('status' => $statusPayload));
+                return $statusPayload;
+            }
+
+            if (!$result->ok) {
+                $errMsg = $result->error !== '' ? $result->error : 'scan MikroTik terputus';
+                $this->runs->update($runId, array(
+                    'status' => 'failed',
+                    'phase' => 'scan',
+                    'error' => $errMsg,
+                    'finished_at' => date('Y-m-d H:i:s'),
+                ));
+                throw new RouterException($errMsg);
+            }
+
+            $this->records->deleteNotSeen($session, $runId);
+            $this->records->requeueMissingInSales($session);
+            if ($this->records->pendingCount($session) > 0) {
+                $importer = new Importer($this->db, $this->sales, $this->records, $this->runs);
+                $importer->run($session, $runId);
+            }
+
+            $this->runs->update($runId, array(
+                'expected_scripts' => $seen,
+                'scanned_scripts' => $seen,
+                'complete' => 1,
+                'status' => 'verifying',
+                'phase' => 'verify',
+                'heartbeat_at' => date('Y-m-d H:i:s'),
+            ));
+            $reconcile = $this->reconciler->reconcile($session);
+            $this->reconciler->persist($runId, $session, $reconcile);
+
+            if ($deleteAfter && (int)$reconcile['missing'] === 0) {
+                $emitFn('phase', array('phase' => 'cleanup', 'label' => 'Membersihkan script penjualan di MikroTik…'));
+                $this->runs->update($runId, array('phase' => 'cleanup', 'heartbeat_at' => date('Y-m-d H:i:s')));
+                $this->cleanupImportedScripts($session, $runId, $client);
+                $reconcile = $this->reconciler->reconcile($session);
+                $this->reconciler->persist($runId, $session, $reconcile);
+            }
+
+            $this->runs->update($runId, array(
+                'status' => 'done',
+                'phase' => 'done',
+                'finished_at' => date('Y-m-d H:i:s'),
+                'heartbeat_at' => date('Y-m-d H:i:s'),
+                'error' => '',
+            ));
+            $this->syncCompareCache($session, $reconcile);
+            $statusPayload = $this->status($session);
+            $statusPayload['inserted'] = $inserted;
+            $statusPayload['skipped'] = $skipped;
+            $statusPayload['invalid_samples'] = $invalidSamples;
+            $emitFn('done', array(
+                'status' => $statusPayload,
+                'inserted' => $inserted,
+                'skipped' => $skipped,
+                'invalid' => $invalid,
+                'invalid_samples' => $invalidSamples,
+            ));
+            return $statusPayload;
+        } catch (\Throwable $e) {
+            Log::error('stream sync failed', array('run' => $runId, 'session' => $session, 'error' => $e->getMessage()));
+            $curRun = $this->runs->find($runId);
+            if ($curRun !== null && (string)($curRun['status'] ?? '') !== 'canceled') {
+                $this->runs->update($runId, array(
+                    'status' => 'failed',
+                    'error' => $e->getMessage(),
+                    'finished_at' => date('Y-m-d H:i:s'),
+                ));
+            }
+            throw $e;
+        } finally {
+            if ($ownClient) {
+                try {
+                    $client->close();
+                } catch (\Throwable $ignored) {
+                }
+            }
+            $this->releaseLock();
+        }
+    }
+
+    /**
+     * Explicitly remove invalid sales-marked scripts (comment=mikhmon or corrupt
+     * record names that failed parsing) from MikroTik when requested by the user.
+     *
+     * @return array{deleted:int,errors:array<int,string>}
+     */
+    public function deleteInvalidScripts(string $session, $clientOverride = null): array
+    {
+        $this->assertSession($session);
+        list($sWhere, $sParams) = SessionResolver::where($this->db, $session);
+        $rows = $this->db->fetchAll(
+            "SELECT name, ros_script_id, script_comment
+               FROM sales_router_records
+              WHERE " . $sWhere . " AND state = 'invalid'",
+            $sParams
+        );
+        if (empty($rows)) {
+            return array('deleted' => 0, 'errors' => array());
+        }
+
+        $client = $clientOverride !== null ? $clientOverride : $this->factory->forSession($session);
+        $ownClient = $clientOverride === null;
+        $deleted = 0;
+        $errors = array();
+
+        try {
+            if ($ownClient) {
+                $client->connect();
+            }
+            foreach ($rows as $row) {
+                $name = (string)($row['name'] ?? '');
+                $rosId = (string)($row['ros_script_id'] ?? '');
+                $comment = (string)($row['script_comment'] ?? '');
+                if ($name === '' || !RecordParser::isSalesRecord($name, $comment)) {
+                    continue;
+                }
+                if ($rosId === '') {
+                    $errors[] = 'script id tidak tersedia: ' . $name;
+                    continue;
+                }
+                try {
+                    $response = $client->command('/system/script/remove', array('.id' => $rosId));
+                    if (isset($response['!trap'])) {
+                        $errors[] = 'gagal hapus: ' . $name;
+                        continue;
+                    }
+                    $this->records->deleteOne($session, $name);
+                    $deleted++;
+                } catch (\Throwable $e) {
+                    $errors[] = $name . ': ' . $e->getMessage();
+                }
+            }
+        } finally {
+            if ($ownClient) {
+                try {
+                    $client->close();
+                } catch (\Throwable $ignored) {
+                }
+            }
+        }
+
+        $recon = $this->reconciler->reconcile($session);
+        $latestRun = $this->runs->latest($session);
+        if ($latestRun !== null) {
+            $this->reconciler->persist((int)$latestRun['id'], $session, $recon);
+        }
+        $this->syncCompareCache($session, $recon);
+        return array('deleted' => $deleted, 'errors' => $errors);
     }
 
     /**

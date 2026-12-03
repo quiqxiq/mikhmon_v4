@@ -120,8 +120,10 @@ if (!function_exists('mikhmon_source_badge')) {
         if (!empty($status['empty'])) {
             return '<span class="mm-badge bg-grey text-white">Belum ada data</span>';
         }
+        $invalidCount = isset($status['db']['invalid']) ? (int)$status['db']['invalid'] : 0;
         if (!empty($status['in_sync'])) {
-            return '<span class="mm-badge bg-green text-white"><i class="fa fa-check"></i> 100% Sinkron</span>';
+            $label = '100% Sinkron' . ($invalidCount > 0 ? ' · ' . number_format($invalidCount, 0, ',', '.') . ' invalid' : '');
+            return '<span class="mm-badge bg-green text-white"><i class="fa fa-check"></i> ' . mikhmon_e($label) . '</span>';
         }
         $unsynced = isset($status['unsynced']) ? (int)$status['unsynced'] : (int)($status['db']['missing'] ?? 0);
         $unsyncedPct = array_key_exists('unsynced_percent', $status) ? $status['unsynced_percent'] : null;
