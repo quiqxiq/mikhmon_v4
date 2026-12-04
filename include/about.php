@@ -18,7 +18,7 @@ if (!isset($_SESSION["mikhmon"])) {
 $versionFile = __DIR__ . '/../verson.txt';
 $versionData = json_decode((string)@file_get_contents($versionFile), true);
 if (!is_array($versionData)) { $versionData = array(); }
-$version = htmlspecialchars((string)($versionData['version'] ?? ($_SESSION['v'] ?? 'v4.0.0')), ENT_QUOTES, 'UTF-8');
+$version = htmlspecialchars((string)($versionData['version'] ?? ($_SESSION['v'] ?? 'v4.1.0')), ENT_QUOTES, 'UTF-8');
 $branch = htmlspecialchars((string)($versionData['branch'] ?? ($_SESSION['vbranch'] ?? '')), ENT_QUOTES, 'UTF-8');
 $updated = htmlspecialchars((string)($versionData['updated'] ?? '2026-11-26'), ENT_QUOTES, 'UTF-8');
 $developer = htmlspecialchars((string)($versionData['developer'] ?? 'quiqxiq'), ENT_QUOTES, 'UTF-8');
@@ -39,7 +39,7 @@ $edition = htmlspecialchars((string)($versionData['edition'] ?? 'GHAIB.NET'), EN
         <ul>
           <li><b>Modified and maintained by:</b> GHAIB.NET</li>
           <li><b>Developer:</b> <?= $developer; ?></li>
-          <li><b>Branch:</b> <?= $branch !== '' ? $branch : 'feat/report-sqlite-ui'; ?></li>
+          <li><b>Branch:</b> <?= $branch !== '' ? $branch : 'main'; ?></li>
           <li><b>Version:</b> <?= $version; ?> (<?= $updated; ?>)</li>
           <li><b>Original author:</b> Laksamadi Guko</li>
           <li><b>License:</b> <a href="https://github.com/laksa19/mikhmonv3/blob/master/LICENSE" target="_blank" rel="noopener">GPLv2</a></li>
@@ -62,7 +62,7 @@ $edition = htmlspecialchars((string)($versionData['edition'] ?? 'GHAIB.NET'), EN
   <div class="col-12">
     <div class="card">
       <div class="card-header">
-        <h3><i class="fa fa-list-alt"></i> Changelog v4.0.0</h3>
+        <h3><i class="fa fa-list-alt"></i> Changelog v4.1.0</h3>
       </div>
       <div class="card-body">
         <ul>
@@ -71,7 +71,7 @@ $edition = htmlspecialchars((string)($versionData['edition'] ?? 'GHAIB.NET'), EN
           <li>On-login server-aware, upgrade profile lama, backup dan rollback.</li>
           <li>UI responsif, ukuran button konsisten, modal dan tabel mobile-friendly.</li>
           <li>Optimasi performa: cache pendek, async dashboard server cards, pengurangan panggilan API.</li>
-          <li>Branch <b><?= $branch !== '' ? $branch : 'feat/report-sqlite-ui'; ?></b> dapat memiliki fitur tambahan (PPP/auto-isolir atau voucher Print New).</li>
+          <li>Branch <b><?= $branch !== '' ? $branch : 'main'; ?></b> menyatukan fitur PPP/auto-isolir dan voucher Print New di atas edisi base.</li>
         </ul>
         <p>
           Changelog lengkap: <a href="../CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG.md</a>

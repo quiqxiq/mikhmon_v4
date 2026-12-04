@@ -4,29 +4,43 @@
 Maintained by **GHAIB.NET** · Developer: **quiqxiq**  
 Original Mikhmon by Laksamadi Guko (GPLv2).
 
-## Active branches
+## Active branch
 
 | Branch | Purpose | Notes |
 |---|---|---|
-| `feat/report-sqlite-ui` | Base edition | SQLite sales report/sync, server tracking, responsive UI, performance |
-| `99barokah` | PPP edition | Base + PPP module, auto-isolir, PPP dashboard cards |
-| `parto` | Voucher edition | Base + server-aware small/new voucher template and Print New button |
+| `main` | Consolidated edition | All features: base SQLite report/sync, PPP/auto-isolir, and voucher Print New |
 
-No temporary `integration/*` branches are kept. Changes are merged from the
-base branch into the two feature branches with normal merge commits; force-push
-is not used.
+`main` is the single development and deployment branch. On 2026-12-04 the
+former feature branches were merged into it:
 
-## Merge rules
+| Former branch | Features now in `main` |
+|---|---|
+| `feat/report-sqlite-ui` | SQLite sales report/sync, server tracking, responsive UI, performance cache |
+| `99barokah` | PPP module, auto-isolir, PPP dashboard cards |
+| `parto` | Server-aware small/new voucher templates and Print New button |
+
+Those branches are kept only as historical references. They are no longer
+ahead of `main` and should not receive new work; branch from `main` for any
+new feature.
+
+## Development rules
+
+- Work directly on `main` or on a short-lived feature branch merged back into
+  `main` with a normal merge commit. Do not keep long-lived `integration/*`
+  branches and do not force-push shared history.
+- Keep the legacy URL query parameters (`report`, `hotspot`, `ppp`, `admin id`).
+- Preserve the voucher templates (`default-new.php`, `template-new.php`) and
+  the PPP pages (`ppp/`) when changing the shared UI.
+- Update `verson.txt` (`"branch":"main"`) and `CHANGELOG.md` for user-visible
+  changes.
 
 ```bash
-git checkout 99barokah
-git merge feat/report-sqlite-ui
-# resolve dashboard/menu/lang conflicts
+git checkout main
+git checkout -b feat/my-change
+# ... work ...
 composer test
+git checkout main && git merge --no-ff feat/my-change
 ```
-
-For `parto`, preserve the voucher changes (`default-new.php`,
-`template-new.php`, Print New button) and per-server dashboard.
 
 ## Verification
 
@@ -36,8 +50,8 @@ composer test
 php -l (all changed files)
 ```
 
-Smoke test: dashboard, report selling, server filter, PPP pages (99barokah),
-voucher Print New (parto).
+Smoke test: dashboard (per-server cards and PPP cards together), report
+selling, server filter, PPP pages, voucher Print New.
 
 ## Attribution
 

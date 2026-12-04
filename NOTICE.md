@@ -9,7 +9,7 @@ Mikhmon v4 is based on the original Mikhmon project by **Laksamadi Guko**
 - **Developer:** **quiqxiq**
 - **Edition:** GHAIB.NET Edition
 - **Website:** https://www.ghaib.net/
-- **Version:** 4.0.0 (2026-11-26)
+- **Version:** 4.1.0 (2026-12-04)
 
 GHAIB.NET provides IT
 solutions, network administration, MikroTik configuration, internet and CCTV

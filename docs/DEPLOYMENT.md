@@ -73,24 +73,27 @@ Then set the subdomain document root to `~/mikhmon`, open the site, and verify
 
 ## 3. Upload the code
 
-Pick one branch:
+Pick the branch:
 
 | Branch | Use |
 |---|---|
-| `feat/report-sqlite-ui` | Base: SQLite report, server tracking, responsive UI |
-| `99barokah` | Base + PPP/auto-isolir/dashboard PPP |
-| `parto` | Base + voucher small/new Print New |
+| `main` | Consolidated edition: SQLite report, PPP/auto-isolir, voucher Print New |
+| `feat/report-sqlite-ui` | Base only (historical, no longer ahead of `main`) |
+| `99barokah` | Base + PPP (historical) |
+| `parto` | Base + voucher (historical) |
+
+For production use `main`:
 
 ```bash
 cd ~
-git clone -b parto https://github.com/quiqxiq/mikhmon_v4.git mikhmon
+git clone -b main https://github.com/quiqxiq/mikhmon_v4.git mikhmon
 cd mikhmon
 ```
 
 Without Git: upload the branch ZIP via File Manager and extract to
 `~/mikhmon`.
 
-Do **not** upload the local `parto/` reference folder, `data/mikhmon.db`,
+Do **not** upload another branch's checkout, `data/mikhmon.db`,
 `data/backups/`, `data/logs/`, or `.env`.
 
 ## 4. Document root
@@ -251,7 +254,7 @@ falls back to a web worker; cron is still more reliable for large archives.
 2. Login with `mikhmon` / `1234`.
 3. Change the admin password in **Pengaturan**.
 4. Add the router session and test Dashboard, Report, Users, and About.
-5. Confirm About shows `MIKHMON v4.0.0 — GHAIB.NET Edition`.
+5. Confirm About shows `MIKHMON v4.1.0 — GHAIB.NET Edition`.
 6. Enable HTTPS.
 
 ## 12. Update procedure

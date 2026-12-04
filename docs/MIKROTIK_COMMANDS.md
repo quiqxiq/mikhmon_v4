@@ -3,7 +3,7 @@
 **MIKHMON v4 — GHAIB.NET Edition**  
 Maintained by **GHAIB.NET** · Developer: **quiqxiq**
 
-Dokumen ini merangkum seluruh **RouterOS API command** dan **script RouterOS** yang digunakan serta dihasilkan oleh project ini di ketiga branch (`feat/report-sqlite-ui`, `parto`, dan `99barokah`).
+Dokumen ini merangkum seluruh **RouterOS API command** dan **script RouterOS** yang digunakan serta dihasilkan oleh project ini di branch `main` (konsolidasi `feat/report-sqlite-ui`, `parto`, dan `99barokah`).
 
 ---
 
@@ -73,7 +73,7 @@ Seluruh komunikasi ke MikroTik dilakukan melalui RouterOS API (`lib/routeros_api
 | `/system/scheduler/set` | Memperbarui scheduler background expiry profil | `hotspot/adduserprofile.php`, `hotspot/userprofilebyname.php` |
 | `/system/scheduler/remove` | Menghapus scheduler saat mode expiry dimatikan / profil dihapus | `hotspot/adduserprofile.php`, `hotspot/userprofilebyname.php`, `process/removeuserprofile.php` |
 
-### E. PPP / PPPoE (Khusus Branch `99barokah`)
+### E. PPP / PPPoE (modul PPP)
 | Command | Tujuan | Sumber |
 |---|---|---|
 | `/ppp/secret/print`, `/ppp/secret/add`, `/ppp/secret/set` | Manajemen PPPoE secret | `ppp/pppsecrets.php`, `ppp/addsecret.php`, `ppp/secretbyname.php`, `process/psecret.php` |
@@ -316,7 +316,7 @@ Dihasilkan oleh `mikhmon_v3_bgservice_script()` (`include/mikhmon_scripts.php`) 
 
 ---
 
-### F. Script Auto-Isolir PPPoE `on-up` (Khusus Branch `99barokah`)
+### F. Script Auto-Isolir PPPoE `on-up`
 
 Dihasilkan oleh `ppp/addpppprofile.php` dan `ppp/profilebyname.php` saat fitur isolir PPPoE diaktifkan pada PPP Profile:
 
