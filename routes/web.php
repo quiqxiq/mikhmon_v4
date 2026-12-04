@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\AboutController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DhcpController;
 use App\Http\Controllers\HotspotController;
 use App\Http\Controllers\SystemController;
@@ -19,13 +20,13 @@ if ($hotspot == 'logout') {
 // redirect to home
 elseif (substr(explode('=', $url)[0], -9) == '/?session') {
 
-    include_once('./dashboard/home.php');
+    echo (new DashboardController())->home($API, (string)$session, $mmDashboardContext);
     $_SESSION['ubn'] = '';
 }
 
 // redirect to home
 elseif ($hotspot == 'dashboard') {
-    include_once('./dashboard/home.php');
+    echo (new DashboardController())->home($API, (string)$session, $mmDashboardContext);
     $_SESSION['ubn'] = '';
 
 }

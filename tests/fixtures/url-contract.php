@@ -34,7 +34,7 @@ return array(
     'pages' => array(
         // --- index.php: session-scoped UI -------------------------------
         array('script' => 'index', 'param' => 'hotspot', 'value' => 'logout', 'handler' => 'index.php'),
-        array('script' => 'index', 'param' => 'hotspot', 'value' => 'dashboard', 'handler' => 'dashboard/home.php'),
+        array('script' => 'index', 'param' => 'hotspot', 'value' => 'dashboard', 'handler' => 'app/Http/Controllers/DashboardController.php'),
         array('script' => 'index', 'param' => 'hotspot', 'value' => 'log', 'handler' => 'app/Http/Controllers/HotspotController.php'),
         array('script' => 'index', 'param' => 'report', 'value' => 'userlog', 'handler' => 'report/userlog.php'),
         array('script' => 'index', 'param' => 'hotspot', 'value' => 'about', 'handler' => 'app/Http/Controllers/AboutController.php'),

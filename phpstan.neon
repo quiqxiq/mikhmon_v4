@@ -2,6 +2,9 @@ parameters:
     level: 5
     bootstrapFiles:
         - lib/routeros_api.class.php
+        - lib/router.php
+        - lib/formatbytesbites.php
+        - include/timezone.php
     treatPhpDocTypesAsCertain: false
     paths:
         - app

@@ -130,13 +130,14 @@ final class HotspotServerResolverTest extends TestCase
     public function testDashboardUsesDbOnlySalesWithoutLiveFallback(): void
     {
         $root = dirname(__DIR__, 2);
-        $home = (string)file_get_contents($root . '/dashboard/home.php');
+        $home = (string)file_get_contents($root . '/app/Services/Dashboard/DashboardService.php');
+        $income = (string)file_get_contents($root . '/resources/views/pages/dashboard/partials/income.blade.php');
         $livereport = (string)file_get_contents($root . '/report/livereport.php');
         $aload = (string)file_get_contents($root . '/dashboard/aload.php');
 
         $this->assertStringNotContainsString('live-income.js', $home);
         $this->assertStringNotContainsString('live-income.js', $livereport);
-        $this->assertStringContainsString('Database kosong', $home);
+        $this->assertStringContainsString('Database kosong', $income);
         $this->assertStringContainsString('Database kosong', $livereport);
 
         $srvPos = strpos($aload, '} else if ($load == "servers") {');

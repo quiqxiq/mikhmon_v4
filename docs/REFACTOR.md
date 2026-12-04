@@ -41,7 +41,7 @@ Key decisions:
 | 2 | `storage/` + `database/mikhmon.db` default, `storage:upgrade`, setup.sh, docs | **done** |
 | 3 | Blade layer (illuminate/view, components, Translator, legacy bridge); pilot pages `about` + `login` converted | **done** |
 | 4 | Jobs & queue (`jobs`/`failed_jobs`, `app/Queue`, `cron:run`), migrate sync/backup/maintenance | **done** |
-| 5 | Page-by-page decomposition (report, dashboard, hotspot, PPP, settings, endpoints) + Blade shell/layout for index.php/admin.php | **in progress** — batch 1: about, login, scheduler, hotspot log, DHCP leases; batch 2: Blade shell/layout |
+| 5 | Page-by-page decomposition (report, dashboard, hotspot, PPP, settings, endpoints) + Blade shell/layout for index.php/admin.php | **in progress** — batch 1: about, login, scheduler, hotspot log, DHCP leases; batch 2: Blade shell/layout; batch 3: dashboard home (controller/service/Blade + JS extraction) |
 | 6 | `public/` document root + assets move; .htaccess/nginx/cPanel runbook | pending |
 | 7 | Hardening, docs, `v5.0.0` release | pending |
 

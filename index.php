@@ -192,6 +192,17 @@ if (!isset($_SESSION["mikhmon"])) {
 </script>';
 
 
+  $mmDashboardContext = array(
+      'identity' => isset($identity) ? (string)$identity : '',
+      'hotspotname' => isset($hotspotname) ? (string)$hotspotname : '',
+      'livereport' => isset($livereport) ? (string)$livereport : '',
+      'areload' => isset($areload) ? (string)$areload : '',
+      'iface' => isset($iface) ? (string)$iface : '',
+      'currency' => isset($currency) ? (string)$currency : 'Rp',
+      'cekindo' => isset($cekindo) && is_array($cekindo) ? $cekindo : array(),
+      'refresh' => isset($_GET['refresh']) && (string)$_GET['refresh'] === '1',
+  );
+
   require __DIR__ . '/routes/web.php';
 
   $contentHtml = ob_get_clean();
