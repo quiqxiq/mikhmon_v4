@@ -77,7 +77,7 @@ return array(
         array('script' => 'index', 'param' => 'remove-user-active', 'value' => null, 'handler' => 'process/removeuseractive.php'),
         array('script' => 'index', 'param' => 'remove-host', 'value' => null, 'handler' => 'process/removehost.php'),
         array('script' => 'index', 'param' => 'mac', 'value' => null, 'handler' => 'process/makebinding.php', 'knownBroken' => true),
-        array('script' => 'index', 'param' => 'report', 'value' => 'selling', 'handler' => 'report/selling.php'),
+        array('script' => 'index', 'param' => 'report', 'value' => 'selling', 'handler' => 'app/Http/Controllers/SellingController.php'),
         array('script' => 'index', 'param' => 'report', 'value' => 'resume-report', 'handler' => 'app/Http/Controllers/ReportController.php'),
         array('script' => 'index', 'param' => 'report', 'value' => 'export', 'handler' => 'report/export.php', 'knownBroken' => true),
         array('script' => 'index', 'param' => 'remove-report', 'value' => null, 'handler' => 'process/removereport.php'),

@@ -7,6 +7,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DhcpController;
 use App\Http\Controllers\HotspotController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SellingController;
 use App\Http\Controllers\SystemController;
 
 /* Legacy index route table (transitional). Included in index.php scope. */
@@ -288,7 +289,10 @@ elseif ($macbinding != '') {
 
 // selling
 elseif ($report == 'selling') {
-    include_once('./report/selling.php');
+    echo (new SellingController())->show((string)$session, $_GET, $_POST, array(
+        'currency' => isset($currency) ? $currency : '',
+        'areload' => isset($areload) ? $areload : '10',
+    ));
 }
 
 // selling
