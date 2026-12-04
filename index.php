@@ -178,7 +178,7 @@ if (!isset($_SESSION["mikhmon"])) {
 
   ob_start();
 
-  include_once('./include/menu.php');
+  echo view('partials.menu', (new \App\Support\MenuBuilder())->build(get_defined_vars()))->render();
 
   if (!empty($router_offline)) {
     echo view('partials.router-offline', array('session' => $session))->render();
