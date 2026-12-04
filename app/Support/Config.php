@@ -107,6 +107,14 @@ final class Config
      * from v4.x that still have data/mikhmon.db keep using it until
      * `bin/mikhmon storage:upgrade` is run.
      */
+    /**
+     * Web document root (Phase 6): only this directory is exposed.
+     */
+    public static function publicDir(): string
+    {
+        return self::baseDir() . '/public';
+    }
+
     public static function dbPath(): string
     {
         $configured = trim((string)self::get('MIKHMON_DB_PATH', ''));

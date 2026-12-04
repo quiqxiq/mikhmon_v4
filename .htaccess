@@ -1,13 +1,27 @@
-# MIKHMON v4 — GHAIB.NET Edition
-# Apache/LiteSpeed deployment guard. Nginx users must mirror these denies in
-# the server block (see docs/DEPLOYMENT.md).
+# MIKHMON v5 — GHAIB.NET Edition
+# Apache/LiteSpeed deployment guard.
+#
+# Recommended cPanel setup: point the domain document root at the `public/`
+# directory (see docs/DEPLOYMENT.md). When the host only allows the project
+# root as document root, the rewrite block below transparently serves
+# `public/` so the same URLs keep working. Nginx users must mirror this in the
+# server block (see nginx.conf).
 Options -Indexes
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
+    # Phase 6 fallback: web root is public/. Serve public/ entries (and assets)
+    # through the project-root URL space when the docroot cannot be changed.
+    RewriteCond %{DOCUMENT_ROOT}/public%{REQUEST_URI} -f [OR]
+    RewriteCond %{DOCUMENT_ROOT}/public%{REQUEST_URI} -d
+    RewriteRule ^(.*)$ public/$1 [L]
+
+    RewriteRule ^(index\.php)?$ public/index.php [L]
+    RewriteRule ^admin\.php$ public/admin.php [L]
+
     # Internal application directories must never be fetched over HTTP.
-    RewriteRule ^(app|bootstrap|config|database|routes|storage|data|tests|vendor|bin|resources)(/|$) - [F,L]
+    RewriteRule ^(app|bootstrap|config|database|routes|storage|data|tests|vendor|bin|resources|include|lib|lang)(/|$) - [F,L]
 
     # Secrets and tooling metadata.
     RewriteRule ^(\.env|composer\.json|composer\.lock|phpunit\.xml|\.git)(/|$) - [F,L,NC]

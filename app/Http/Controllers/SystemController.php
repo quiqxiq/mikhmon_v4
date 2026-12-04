@@ -7,10 +7,20 @@ namespace App\Http\Controllers;
 use RouterosAPI;
 
 /**
- * System tools pages (system=scheduler).
+ * System tools pages (system=scheduler and the system/ landing redirect).
  */
 final class SystemController extends Controller
 {
+    /**
+     * system/index.php — legacy meta-refresh redirect back to the app root.
+     *
+     * @param array<string,mixed> $ctx
+     */
+    public function index(array $ctx): string
+    {
+        return $this->render('pages.system.index');
+    }
+
     public function scheduler(RouterosAPI $api, string $session): string
     {
         $raw = $api->comm('/system/scheduler/print');

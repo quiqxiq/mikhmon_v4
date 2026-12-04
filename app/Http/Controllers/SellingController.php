@@ -47,7 +47,7 @@ final class SellingController extends Controller
         }
         $data['source_badge'] = function_exists('mikhmon_source_badge') ? mikhmon_source_badge((array)$data['status']) : '';
         $data['sync_servers'] = empty($data['cached_hotspot_fresh']);
-        $salesSync = dirname(__DIR__, 3) . '/js/sales-sync.js';
+        $salesSync = dirname(__DIR__, 3) . '/public/js/sales-sync.js';
         $data['sales_sync_ver'] = is_file($salesSync) ? (string)filemtime($salesSync) : '1';
 
         return $this->render('pages.report.selling', $data);

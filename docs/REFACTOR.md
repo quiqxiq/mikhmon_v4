@@ -41,9 +41,9 @@ Key decisions:
 | 2 | `storage/` + `database/mikhmon.db` default, `storage:upgrade`, setup.sh, docs | **done** |
 | 3 | Blade layer (illuminate/view, components, Translator, legacy bridge); pilot pages `about` + `login` converted | **done** |
 | 4 | Jobs & queue (`jobs`/`failed_jobs`, `app/Queue`, `cron:run`), migrate sync/backup/maintenance | **done** |
-| 5 | Page-by-page decomposition (report, dashboard, hotspot, PPP, settings, endpoints) + Blade shell/layout for index.php/admin.php | **in progress** — batch 1: about, login, scheduler, hotspot log, DHCP leases; batch 2: Blade shell/layout; batch 3: dashboard home (controller/service/Blade + JS extraction); batch 4a: user log + resume report; batch 4b: print report + dashboard income panel; batch 4c: selling report (controller/service/partials + JS extraction) |
-| 6 | `public/` document root + assets move; .htaccess/nginx/cPanel runbook | pending |
-| 7 | Hardening, docs, `v5.0.0` release | pending |
+| 5 | Page-by-page decomposition (report, dashboard, hotspot, PPP, settings, endpoints) + Blade shell/layout for index.php/admin.php | **done** — batches 1–8: about/login/scheduler/log/leases, Blade shell, dashboard home, user log/resume, print+income, selling report, hotspot users/profiles/quick, PPP+settings+traffic/status, dashboard async+menu, process endpoints+include helpers+voucher+session store |
+| 6 | `public/` document root + assets move; .htaccess/nginx/cPanel runbook | **done** — all web entries + css/js/img moved to `public/`; root `.htaccess` fallback; nginx/Docker updated |
+| 7 | Hardening, docs, `v5.0.0` release | **done** — docs/CHANGELOG/verson updated, release tag `v5.0.0` |
 
 ## Quality commands
 

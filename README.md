@@ -1,4 +1,4 @@
-# MIKHMON v4 — GHAIB.NET Edition
+# MIKHMON v5 — GHAIB.NET Edition
 
 [![GHAIB.NET](https://img.shields.io/badge/Maintained%20by-GHAIB.NET-0b6e99)](https://www.ghaib.net/)
 [![Developer](https://img.shields.io/badge/Developer-quiqxiq-6f42c1)](https://github.com/quiqxiq)
@@ -11,7 +11,7 @@
 > Website: https://www.ghaib.net/
 
 This branch: **main** — consolidated edition (all features)  
-Version: **4.1.0** — updated 2026-12-04  
+Version: **5.0.0** — updated 2026-12-05  
 License: **GPLv2** (original Mikhmon by Laksamadi Guko)
 
 ## Quick start (cPanel / Linux)
@@ -21,6 +21,11 @@ git clone -b main https://github.com/quiqxiq/mikhmon_v4.git mikhmon
 cd mikhmon
 bash setup.sh
 ```
+
+**Document root: arahkan domain ke folder `public/`** (mis.
+`/home/USER/mikhmon/public`). Jika cPanel tidak mengizinkan perubahan document
+root, biarkan ke folder project — `.htaccess` di root akan meneruskan request
+ke `public/` secara otomatis.
 
 Gunakan `--import-db /path/backup.db` untuk memindahkan data lama dan
 `--sync <session>` untuk sinkronisasi awal. Panduan lengkap:

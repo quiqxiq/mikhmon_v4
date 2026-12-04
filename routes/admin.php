@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 use App\Http\Controllers\AboutController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\LogoController;
+use App\Http\Controllers\SessionSettingsController;
+use App\Http\Controllers\VoucherEditorController;
+use App\Http\Controllers\Endpoints\MutationEndpointController;
 
 /* Legacy admin route table (transitional). Included in admin.php scope. */
 if ($id == 'login' || substr($url, -1) == 'p') {
@@ -30,8 +34,8 @@ if ($id == 'login' || substr($url, -1) == 'p') {
 
 } elseif ($id == 'sessions') {
     $_SESSION['connect'] = '';
-    include_once('./include/menu.php');
-    include_once('./settings/sessions.php');
+    echo view('partials.menu', (new \App\Support\MenuBuilder())->build($mmAdminContext))->render();
+    echo (new SessionSettingsController())->index($mmAdminContext);
     /*echo '
     <script type="text/javascript">
       document.getElementById("sessname").onkeypress = function(e) {
@@ -41,8 +45,8 @@ if ($id == 'login' || substr($url, -1) == 'p') {
       };
       </script>';*/
 } elseif (($id == 'settings' && !empty($session)) || ($id == 'settings' && !empty($router))) {
-    include_once('./include/menu.php');
-    include_once('./settings/settings.php');
+    echo view('partials.menu', (new \App\Support\MenuBuilder())->build($mmAdminContext))->render();
+    echo (new SessionSettingsController())->router($mmAdminContext);
     echo '
   <script type="text/javascript">
     document.getElementById("sessname").onkeypress = function(e) {
@@ -53,7 +57,7 @@ if ($id == 'login' || substr($url, -1) == 'p') {
     </script>';
 } elseif ($id == 'connect' && !empty($session)) {
     ini_set('max_execution_time', 5);
-    include_once('./include/menu.php');
+    echo view('partials.menu', (new \App\Support\MenuBuilder())->build($mmAdminContext))->render();
     if (empty($iphost) || empty($userhost)) {
         // Session has not been configured/saved yet (e.g. brand new router).
         $nl = '\n';
@@ -85,35 +89,34 @@ if ($id == 'login' || substr($url, -1) == 'p') {
         }
     }
 } elseif ($id == 'uplogo' && !empty($session)) {
-    include_once('./include/menu.php');
-    include_once('./settings/uplogo.php');
+    echo view('partials.menu', (new \App\Support\MenuBuilder())->build($mmAdminContext))->render();
+    echo isset($_POST['submit'])
+        ? (new LogoController())->upload($mmAdminContext)
+        : (new LogoController())->index($mmAdminContext);
 } elseif ($id == 'reboot' && !empty($session)) {
-    include_once('./process/reboot.php');
+    echo (new MutationEndpointController())->reboot($mmAdminContext);
 } elseif ($id == 'shutdown' && !empty($session)) {
-    include_once('./process/shutdown.php');
+    echo (new MutationEndpointController())->shutdown($mmAdminContext);
 } elseif ($id == 'remove-session' && $session != '') {
-    include_once('./include/menu.php');
+    echo view('partials.menu', (new \App\Support\MenuBuilder())->build($mmAdminContext))->render();
     // Mikhmon v3.21+: remove the session from SQLite (Phase 4 of the
     // storage migration); include/config.php is only a legacy fallback.
     mikhmon_session_delete((string)$session);
     echo "<script>window.location='./admin.php?id=sessions'</script>";
 } elseif ($id == 'about') {
-    include_once('./include/menu.php');
+    echo view('partials.menu', (new \App\Support\MenuBuilder())->build($mmAdminContext))->render();
     echo (new AboutController())->show();
 } elseif ($id == 'logout') {
-    include_once('./include/menu.php');
+    echo view('partials.menu', (new \App\Support\MenuBuilder())->build($mmAdminContext))->render();
     echo "<b class='cl-w'><i class='fa fa-circle-o-notch fa-spin' style='font-size:24px'></i> Logout...</b>";
     session_destroy();
     echo "<script>window.location='./admin.php?id=login'</script>";
 } elseif ($id == 'remove-logo' && $logo != '' && !empty($session)) {
-    include_once('./include/menu.php');
-    $logopath = './img/';
-    $remlogo = $logopath . $logo;
-    unlink("$remlogo");
-    echo "<script>window.location='./admin.php?id=uplogo&session=" . $session . "'</script>";
+    echo view('partials.menu', (new \App\Support\MenuBuilder())->build($mmAdminContext))->render();
+    echo (new LogoController())->remove($mmAdminContext);
 } elseif ($id == 'editor' && !empty($session)) {
-    include_once('./include/menu.php');
-    include_once('./settings/vouchereditor.php');
+    echo view('partials.menu', (new \App\Support\MenuBuilder())->build($mmAdminContext))->render();
+    echo (new VoucherEditorController())->index($mmAdminContext);
 } elseif (empty($id)) {
     echo "<script>window.location='./admin.php?id=sessions'</script>";
 } elseif (in_array($id, $ids) && empty($session)) {

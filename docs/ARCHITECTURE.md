@@ -6,15 +6,19 @@ Original Mikhmon by Laksamadi Guko (GPLv2).
 
 ## Layers
 
-- Entry points (`index.php`, `admin.php`, `status/index.php`, `process/*.php`)
-  bootstrap the kernel and dispatch a route. They must stay thin.
+- Entry points live in `public/` (the only web-exposed directory):
+  `public/index.php`, `public/admin.php`, `public/process/*.php`,
+  `public/status/*.php`, `public/voucher/*.php`, `public/report/*.php` and the
+  async/dashboard fragments. They bootstrap the kernel and dispatch a
+  controller action; they must stay thin. `public/css`, `public/js` and
+  `public/img` hold the static assets.
 - `bootstrap/app.php` loads the environment, config and autoloader for every
   entry point (legacy `include/bootstrap.php` is a temporary shim).
 - `app/Http` handles request/response, routing, views, auth and CSRF.
 - `app/Http/Controllers` contains one controller per page/action (added page by
   page from Phase 5; `routes/web.php` + `routes/admin.php` are the route tables).
 - `resources/views/layouts/app.blade.php` is the HTML shell used by
-  `index.php`/`admin.php` (head, assets, wrapper); `partials/` and
+  `public/index.php`/`public/admin.php` (head, assets, wrapper); `partials/` and
   `components/` hold reusable fragments.
 - `resources/views` contains Blade page templates. Blade runs standalone through
   `illuminate/view` (`App\Providers\ViewServiceProvider`); `view()` and

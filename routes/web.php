@@ -6,9 +6,25 @@ use App\Http\Controllers\AboutController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DhcpController;
 use App\Http\Controllers\HotspotController;
+use App\Http\Controllers\HotspotActiveController;
+use App\Http\Controllers\HotspotBindingController;
+use App\Http\Controllers\HotspotCookiesController;
+use App\Http\Controllers\HotspotExportController;
+use App\Http\Controllers\HotspotGenerateController;
+use App\Http\Controllers\HotspotHostsController;
+use App\Http\Controllers\HotspotProfilesController;
+use App\Http\Controllers\HotspotQuickPrintController;
+use App\Http\Controllers\HotspotUsersController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\PppActiveController;
+use App\Http\Controllers\PppProfileController;
+use App\Http\Controllers\PppSecretController;
+use App\Http\Controllers\LogoController;
+use App\Http\Controllers\VoucherEditorController;
 use App\Http\Controllers\SellingController;
 use App\Http\Controllers\SystemController;
+use App\Http\Controllers\TrafficController;
+use App\Http\Controllers\Endpoints\MutationEndpointController;
 
 /* Legacy index route table (transitional). Included in index.php scope. */
 // logout
@@ -35,7 +51,7 @@ elseif ($hotspot == 'dashboard') {
 
 // hotspot log
 elseif ($hotspot == 'log') {
-    include_once('./hotspot/log.php');
+    echo (new HotspotController())->log($API);
 }
 
 // hotspot log
@@ -58,7 +74,7 @@ elseif ($session === '' && substr($url, -1) == '=') {
 // hotspot add users
 elseif ($hotspot == 'add-user') {
     $_SESSION['hua'] = '';
-    include_once('./hotspot/adduser.php');
+    echo (new HotspotUsersController())->add($mmPageContext);
 }
 
 // hotspot users
@@ -67,7 +83,7 @@ elseif ($hotspot == 'users' && $prof == 'all') {
     $_SESSION['hua'] = '';
     $_SESSION['ubc'] = '';
     $_SESSION['vcr'] = '';
-    include_once('./hotspot/users.php');
+    echo (new HotspotUsersController())->index($mmPageContext);
 }
 
 // hotspot users filter by profile
@@ -76,7 +92,7 @@ elseif ($hotspot == 'users' && $prof != '') {
     $_SESSION['hua'] = '';
     $_SESSION['ubc'] = '';
     $_SESSION['vcr'] = '';
-    include_once('./hotspot/users.php');
+    echo (new HotspotUsersController())->index($mmPageContext);
 }
 
 // hotspot users filter by comment
@@ -85,7 +101,7 @@ elseif ($hotspot == 'users' && $comm != '') {
     $_SESSION['hua'] = '';
     $_SESSION['ubp'] = '';
     $_SESSION['vcr'] = '';
-    include_once('./hotspot/users.php');
+    echo (new HotspotUsersController())->index($mmPageContext);
 }
 
 // hotspot by profile
@@ -94,32 +110,31 @@ elseif ($hotspot == 'users-by-profile') {
     $_SESSION['hua'] = '';
     $_SESSION['ubc'] = '';
     $_SESSION['vcr'] = 'active';
-    include_once('./hotspot/userbyprofile.php');
+    echo (new HotspotUsersController())->byProfile($mmPageContext);
 }
 // export hotspot users
 elseif ($hotspot == 'export-users') {
-    include_once('./hotspot/exportusers.php');
+    echo (new HotspotExportController())->export($mmPageContext);
 }
 
 // quick print
 elseif ($hotspot == 'quick-print') {
-    include_once('./hotspot/quickprint.php');
+    echo (new HotspotQuickPrintController())->index($mmPageContext);
 }
 
 // quick print
 elseif ($hotspot == 'list-quick-print') {
-    include_once('./hotspot/listquickprint.php');
+    echo (new HotspotQuickPrintController())->manage($mmPageContext);
 }
 
 // add hotspot user
 elseif ($hotspotuser == 'add') {
-    include_once('./hotspot/adduser.php');
-    echo $disable_sci;
+    echo (new HotspotUsersController())->add($mmPageContext);
 }
 
 // add hotspot user
 elseif ($hotspotuser == 'generate') {
-    include_once('./hotspot/generateuser.php');
+    echo (new HotspotGenerateController())->index($mmPageContext);
     echo $disable_sci;
 }
 
@@ -127,69 +142,69 @@ elseif ($hotspotuser == 'generate') {
 elseif (substr($hotspotuser, 0, 1) == '*') {
     $_SESSION['ubn'] = $hotspotuser;
     $_SESSION['hua'] = '';
-    include_once('./hotspot/userbyname.php');
+    echo (new HotspotUsersController())->show($mmPageContext);
 } elseif ($hotspotuser != '') {
     $_SESSION['ubn'] = $hotspotuser;
-    include_once('./hotspot/userbyname.php');
+    echo (new HotspotUsersController())->show($mmPageContext);
 }
 
 // remove hotspot user
 elseif ($removehotspotuser != '' || $removehotspotusers != '') {
     echo "<b class='cl-w'><i class='fa fa-circle-o-notch fa-spin' style='font-size:24px'></i> Processing...</b>";
 
-    include_once('./process/removehotspotuser.php');
+    echo (new MutationEndpointController())->removeHotspotUser($mmPageContext);
 }
 
 // remove hotspot user by comment
 elseif ($removehotspotuserbycomment != '') {
     echo "<b class='cl-w'><i class='fa fa-circle-o-notch fa-spin' style='font-size:24px'></i> Processing...</b>";
 
-    include_once('./process/removehotspotuserbycomment.php');
+    echo (new MutationEndpointController())->removeHotspotUserByComment($mmPageContext);
 }
 
 // remove expired hotspot user
 elseif ($removeexpiredhotspotuser != '') {
     echo "<b class='cl-w'><i class='fa fa-circle-o-notch fa-spin' style='font-size:24px'></i> Processing...</b>";
 
-    include_once('./process/removeexpiredhotspotuser.php');
+    echo (new MutationEndpointController())->removeExpiredHotspotUser($mmPageContext);
 }
 
 // reset hotspot user
 elseif ($resethotspotuser != '') {
     echo "<b class='cl-w'><i class='fa fa-circle-o-notch fa-spin' style='font-size:24px'></i> Processing...</b>";
 
-    include_once('./process/resethotspotuser.php');
+    echo (new MutationEndpointController())->resetHotspotUser($mmPageContext);
 }
 
 // enable hotspot user
 elseif ($enablehotspotuser != '') {
     echo "<b class='cl-w'><i class='fa fa-circle-o-notch fa-spin' style='font-size:24px'></i> Processing...</b>";
 
-    include_once('./process/enablehotspotuser.php');
+    echo (new MutationEndpointController())->enableHotspotUser($mmPageContext);
 }
 
 // disable hotspot user
 elseif ($disablehotspotuser != '') {
     echo "<b class='cl-w'><i class='fa fa-circle-o-notch fa-spin' style='font-size:24px'></i> Processing...</b>";
 
-    include_once('./process/disablehotspotuser.php');
+    echo (new MutationEndpointController())->disableHotspotUser($mmPageContext);
 }
 
 // user profile
 elseif ($hotspot == 'user-profiles') {
-    include_once('./hotspot/userprofile.php');
+    echo (new HotspotProfilesController())->index($mmPageContext);
 }
 
 // add  user profile
 elseif ($userprofile == 'add') {
-    include_once('./hotspot/adduserprofile.php');
+    echo (new HotspotProfilesController())->add($mmPageContext);
 }
 
 // User profile by name
 elseif (substr($userprofile, 0, 1) == '*') {
-    include_once('./hotspot/userprofilebyname.php');
+    echo (new HotspotProfilesController())->show($mmPageContext);
 } elseif ($userprofile != '') {
-    include_once('./hotspot/userprofilebyname.php');
+    echo (new HotspotProfilesController())->show($mmPageContext);
 }
 
 
@@ -197,7 +212,7 @@ elseif (substr($userprofile, 0, 1) == '*') {
 elseif ($removeuserprofile != '') {
     echo "<b class='cl-w'><i class='fa fa-circle-o-notch fa-spin' style='font-size:24px'></i> Processing...</b>";
 
-    include_once('./process/removeuserprofile.php');
+    echo (new MutationEndpointController())->removeUserProfile($mmPageContext);
 }
 
 // hotspot active
@@ -206,23 +221,23 @@ elseif ($hotspot == 'active') {
     $_SESSION['hua'] = 'hotspotactive';
     $_SESSION['ubc'] = '';
     echo '<div id="reloadHotspotActive">';
-    include_once('./hotspot/hotspotactive.php');
+    echo (new HotspotActiveController())->index($mmPageContext);
     echo '</div>';
 }
 
 // dhcp leases
 elseif ($hotspot == 'dhcp-leases') {
-    include_once('./dhcp/dhcpleases.php');
+    echo (new DhcpController())->leases($API);
 }
 
 // traffic monitor
 elseif ($minterface == 'traffic-monitor') {
-    include_once('./traffic/trafficmonitor.php');
+    echo (new TrafficController())->monitor($mmPageContext);
 }
 
 // hotspot hosts
 elseif ($hotspot == 'hosts' || $hotspot == 'hostp' || $hotspot == 'hosta') {
-    include_once('./hotspot/hosts.php');
+    echo (new HotspotHostsController())->index($mmPageContext);
 }
 
 // hotspot bindings
@@ -232,36 +247,36 @@ elseif ($hotspot == 'binding') {
 
 // template editor
 elseif ($hotspot == 'template-editor') {
-    include_once('./settings/vouchereditor.php');
+    echo (new VoucherEditorController())->index($mmPageContext);
 }
 
 // upload logo
 elseif ($hotspot == 'uplogo') {
-    include_once('./settings/uplogo.php');
+    echo (new LogoController())->index($mmPageContext);
 }
 
 // hotspot Cookies
 elseif ($hotspot == 'cookies') {
-    include_once('./hotspot/cookies.php');
+    echo (new HotspotCookiesController())->index($mmPageContext);
 }
 
 // remove hotspot Cookies
 elseif ($removecookie != '') {
     echo "<b class='cl-w'><i class='fa fa-circle-o-notch fa-spin' style='font-size:24px'></i> Processing...</b>";
 
-    include_once('./process/removecookie.php');
+    echo (new MutationEndpointController())->removeCookie($mmPageContext);
 }
 
 // hotspot Ip Bindings
 elseif ($hotspot == 'ipbinding') {
-    include_once('./hotspot/ipbinding.php');
+    echo (new HotspotBindingController())->index($mmPageContext);
 }
 
 // remove enable disable ipbinding
 elseif ($removeipbinding != '' || $enableipbinding != '' || $disableipbinding != '') {
     echo "<b class='cl-w'><i class='fa fa-circle-o-notch fa-spin' style='font-size:24px'></i> Processing...</b>";
 
-    include_once('./process/pipbinding.php');
+    echo (new MutationEndpointController())->ipBinding($mmPageContext);
 }
 
 
@@ -269,14 +284,14 @@ elseif ($removeipbinding != '' || $enableipbinding != '' || $disableipbinding !=
 elseif ($removeuseractive != '') {
     echo "<b class='cl-w'><i class='fa fa-circle-o-notch fa-spin' style='font-size:24px'></i> Processing...</b>";
 
-    include_once('./process/removeuseractive.php');
+    echo (new MutationEndpointController())->removeUserActive($mmPageContext);
 }
 
 // remove host
 elseif ($removehost != '') {
     echo "<b class='cl-w'><i class='fa fa-circle-o-notch fa-spin' style='font-size:24px'></i> Processing...</b>";
 
-    include_once('./process/removehost.php');
+    echo (new MutationEndpointController())->removeHost($mmPageContext);
 }
 
 
@@ -313,62 +328,62 @@ elseif ($report == 'export') {
 elseif ($removereport != '') {
     echo "<b class='cl-w'><i class='fa fa-circle-o-notch fa-spin' style='font-size:24px'></i> Processing...</b>";
 
-    include_once('./process/removereport.php');
+    echo (new MutationEndpointController())->removeReport($mmPageContext);
 }
 
 // ppp secret
 elseif ($ppp == 'secrets') {
-    include_once('./ppp/pppsecrets.php');
+    echo (new PppSecretController())->index($mmPageContext);
 }
 
 // ppp addsecret
 elseif ($ppp == 'addsecret') {
-    include_once('./ppp/addsecret.php');
+    echo (new PppSecretController())->add($mmPageContext);
 }
 
 // ppp secretbyname
 elseif ($secretbyname != '') {
-    include_once('./ppp/secretbyname.php');
+    echo (new PppSecretController())->show($mmPageContext);
 }
 
 // remove enable disable secret
 elseif ($removesecr != '' || $enablesecr != '' || $disablesecr != '') {
     echo "<b class='cl-w'><i class='fa fa-circle-o-notch fa-spin' style='font-size:24px'></i> Processing...</b>";
 
-    include_once('./process/psecret.php');
+    echo (new PppSecretController())->mutate($mmPageContext);
 }
 
 
 // ppp profile
 elseif ($ppp == 'profiles') {
-    include_once('./ppp/pppprofile.php');
+    echo (new PppProfileController())->index($mmPageContext);
 }
 
 // add ppp profile
 elseif ($ppp == 'add-profile') {
-    include_once('./ppp/addpppprofile.php');
+    echo (new PppProfileController())->add($mmPageContext);
 }
 
 // add ppp profile
 elseif ($ppp == 'edit-profile') {
-    include_once('./ppp/profilebyname.php');
+    echo (new PppProfileController())->show($mmPageContext);
 }
 // remove enable disable profile
 elseif ($removepprofile != '') {
     echo "<b class='cl-w'><i class='fa fa-circle-o-notch fa-spin' style='font-size:24px'></i> Processing...</b>";
 
-    include_once('./process/removepprofile.php');
+    echo (new PppProfileController())->remove($mmPageContext);
 }
 
 // ppp active connection
 elseif ($ppp == 'active') {
-    include_once('./ppp/pppactive.php');
+    echo (new PppActiveController())->index($mmPageContext);
 }
 
 // ppp non-active connection
 elseif ($ppp == 'nonactive') {
     echo '<div id="reloadPppNonActive">';
-    include_once('./ppp/pppnonactive.php');
+    echo (new PppActiveController())->nonActive($mmPageContext);
     echo '</div>';
 }
 
@@ -376,7 +391,7 @@ elseif ($ppp == 'nonactive') {
 elseif ($removepactive != '') {
     echo "<b class='cl-w'><i class='fa fa-circle-o-notch fa-spin' style='font-size:24px'></i> Processing...</b>";
 
-    include_once('./process/removepactive.php');
+    echo (new MutationEndpointController())->removePppActive($mmPageContext);
 }
 
 // sys scheduler
@@ -387,5 +402,5 @@ elseif ($sys == 'scheduler') {
 elseif ($removesch != '' || $enablesch != '' || $disablesch != '') {
     echo "<b class='cl-w'><i class='fa fa-circle-o-notch fa-spin' style='font-size:24px'></i> Processing...</b>";
 
-    include_once('./process/pscheduler.php');
+    echo (new MutationEndpointController())->scheduler($mmPageContext);
 }

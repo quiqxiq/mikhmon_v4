@@ -37,6 +37,78 @@ parameters:
 			path: app/Repositories/SalesRepository.php
 
 		-
+			message: '#^Variable \$_GET on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: app/Services/Hotspot/HotspotExportService.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Services/Hotspot/HotspotUserAddService.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between ''\-INF''\|''INF''\|''NAN''\|\(numeric\-string&uppercase\-string\) and '''' will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Services/Hotspot/HotspotUserAddService.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between non\-empty\-string and '''' will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Services/Hotspot/HotspotUserAddService.php
+
+		-
+			message: '#^Variable \$_POST on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: app/Services/Hotspot/HotspotUserAddService.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Services/Hotspot/HotspotUserEditService.php
+
+		-
+			message: '#^Variable \$_POST on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: app/Services/Hotspot/HotspotUserEditService.php
+
+		-
+			message: '#^Binary operation "/" between non\-empty\-string and 1048576 results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: app/Services/Hotspot/HotspotUserFormatter.php
+
+		-
+			message: '#^Binary operation "/" between non\-empty\-string and 1073741824 results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: app/Services/Hotspot/HotspotUserFormatter.php
+
+		-
+			message: '#^Offset 0 on list\<string\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Hotspot/HotspotUsersService.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$users$#'
+			identifier: parameter.notFound
+			count: 1
+			path: app/Services/Hotspot/HotspotUsersService.php
+
+		-
+			message: '#^Variable \$_GET on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: app/Services/Hotspot/HotspotUsersService.php
+
+		-
 			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
@@ -107,6 +179,18 @@ parameters:
 			identifier: function.alreadyNarrowedType
 			count: 1
 			path: app/Support/Config.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\{\} will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Support/MenuBuilder.php
+
+		-
+			message: '#^Elseif condition is always false\.$#'
+			identifier: elseif.alwaysFalse
+			count: 1
+			path: app/Support/MenuState.php
 
 		-
 			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'

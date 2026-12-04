@@ -99,23 +99,19 @@ final class HotspotServerResolverTest extends TestCase
 
     public function testServerCardsComponentRendersOnlyTodayAndMonthFromDb(): void
     {
-        ob_start();
-        \App\Http\View::render('components/server-cards', [
+        $html = view('pages.dashboard.ajax.servers', [
             'rows' => [
                 [
                     'name' => 'camPor',
                     'today_count' => 2,
-                    'today_sum' => 8000.0,
+                    'today_sum_fmt' => 'Rp 8.000',
                     'month_count' => 10,
-                    'month_sum' => 45000.0,
+                    'month_sum_fmt' => 'Rp 45.000',
                 ],
             ],
-            'formatMoney' => static function ($v): string {
-                return 'Rp ' . number_format((float)$v, 0, ',', '.');
-            },
             'session' => 'parto',
-        ]);
-        $html = (string)ob_get_clean();
+            'error' => '',
+        ])->render();
 
         $this->assertStringContainsString('Penjualan Voucher Per-Server', $html);
         $this->assertStringContainsString('camPor', $html);
@@ -133,18 +129,18 @@ final class HotspotServerResolverTest extends TestCase
         $home = (string)file_get_contents($root . '/app/Services/Dashboard/DashboardService.php');
         $income = (string)file_get_contents($root . '/resources/views/pages/dashboard/partials/income.blade.php');
         $livereport = (string)file_get_contents($root . '/resources/views/pages/dashboard/partials/income-live.blade.php');
-        $aload = (string)file_get_contents($root . '/dashboard/aload.php');
+        $ajax = (string)file_get_contents($root . '/app/Services/Dashboard/DashboardAjaxService.php');
 
         $this->assertStringNotContainsString('live-income.js', $home);
         $this->assertStringNotContainsString('live-income.js', $livereport);
         $this->assertStringContainsString('Database kosong', $income);
         $this->assertStringContainsString('Database kosong', $livereport);
 
-        $srvPos = strpos($aload, '} else if ($load == "servers") {');
-        $logPos = strpos($aload, '} else if ($load == "logs") {');
+        $srvPos = strpos($ajax, 'public function servers(');
+        $pppPos = strpos($ajax, 'public function ppp(');
         $this->assertNotFalse($srvPos);
-        $this->assertNotFalse($logPos);
-        $serversSection = substr($aload, $srvPos, $logPos - $srvPos);
+        $this->assertNotFalse($pppPos);
+        $serversSection = substr($ajax, $srvPos, $pppPos - $srvPos);
         $this->assertStringContainsString('HotspotServerResolver::fetchAndCache', $serversSection);
         $this->assertStringNotContainsString('/ip/hotspot/user/print', $serversSection);
         $this->assertStringNotContainsString('/ip/hotspot/active/print', $serversSection);

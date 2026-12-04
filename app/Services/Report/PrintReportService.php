@@ -40,10 +40,17 @@ final class PrintReportService
 
         $useLiveFallback = $sales->count($session) === 0;
         if ($useLiveFallback) {
-            $liveRows = function_exists('mikhmon_live_sales_rows')
-                ? mikhmon_live_sales_rows($session, $filter, 300)
-                : [];
-            $rows = $this->liveRows(is_array($liveRows) ? $liveRows : [], $currency, $decimals);
+            $liveRows = [];
+            try {
+                $liveRows = function_exists('mikhmon_live_sales_rows')
+                    ? mikhmon_live_sales_rows($session, $filter, 300)
+                    : [];
+            } catch (\Throwable $e) {
+                // Offline router: print an empty report instead of a fatal.
+                $liveRows = [];
+            }
+            $liveRows = is_array($liveRows) ? $liveRows : [];
+            $rows = $this->liveRows($liveRows, $currency, $decimals);
             $total = count($liveRows);
             $sum = 0.0;
             foreach ($liveRows as $liveRow) {
