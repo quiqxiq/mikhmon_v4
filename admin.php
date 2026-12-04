@@ -67,6 +67,10 @@ require_once(__DIR__ . '/include/ui.php');
 include_once('./lib/routeros_api.class.php');
 include_once('./lib/formatbytesbites.php');
 ob_start();
+$mmAdminContext = get_defined_vars();
+$mmAdminContext['is_post'] = (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST');
+$mmAdminContext['post'] = $_POST;
+
 require __DIR__ . '/routes/admin.php';
 $contentHtml = ob_get_clean();
 

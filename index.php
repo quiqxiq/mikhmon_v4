@@ -203,6 +203,17 @@ if (!isset($_SESSION["mikhmon"])) {
       'refresh' => isset($_GET['refresh']) && (string)$_GET['refresh'] === '1',
   );
 
+  $mmPageContext = get_defined_vars();
+  $mmPageContext['is_post'] = (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST');
+  $mmPageContext['post'] = $_POST;
+
+  // AJAX fragment used by the quick-print grid; served without the shell.
+  if (($hotspot ?? '') === 'quick-user') {
+      while (ob_get_level() > 0) { ob_end_clean(); }
+      echo (new \App\Http\Controllers\HotspotQuickController())->index($mmPageContext);
+      exit;
+  }
+
   require __DIR__ . '/routes/web.php';
 
   $contentHtml = ob_get_clean();

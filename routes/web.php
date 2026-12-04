@@ -6,6 +6,15 @@ use App\Http\Controllers\AboutController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DhcpController;
 use App\Http\Controllers\HotspotController;
+use App\Http\Controllers\HotspotActiveController;
+use App\Http\Controllers\HotspotBindingController;
+use App\Http\Controllers\HotspotCookiesController;
+use App\Http\Controllers\HotspotExportController;
+use App\Http\Controllers\HotspotGenerateController;
+use App\Http\Controllers\HotspotHostsController;
+use App\Http\Controllers\HotspotProfilesController;
+use App\Http\Controllers\HotspotQuickPrintController;
+use App\Http\Controllers\HotspotUsersController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SellingController;
 use App\Http\Controllers\SystemController;
@@ -35,7 +44,7 @@ elseif ($hotspot == 'dashboard') {
 
 // hotspot log
 elseif ($hotspot == 'log') {
-    include_once('./hotspot/log.php');
+    echo (new HotspotController())->log($API);
 }
 
 // hotspot log
@@ -58,7 +67,7 @@ elseif ($session === '' && substr($url, -1) == '=') {
 // hotspot add users
 elseif ($hotspot == 'add-user') {
     $_SESSION['hua'] = '';
-    include_once('./hotspot/adduser.php');
+    echo (new HotspotUsersController())->add($mmPageContext);
 }
 
 // hotspot users
@@ -67,7 +76,7 @@ elseif ($hotspot == 'users' && $prof == 'all') {
     $_SESSION['hua'] = '';
     $_SESSION['ubc'] = '';
     $_SESSION['vcr'] = '';
-    include_once('./hotspot/users.php');
+    echo (new HotspotUsersController())->index($mmPageContext);
 }
 
 // hotspot users filter by profile
@@ -76,7 +85,7 @@ elseif ($hotspot == 'users' && $prof != '') {
     $_SESSION['hua'] = '';
     $_SESSION['ubc'] = '';
     $_SESSION['vcr'] = '';
-    include_once('./hotspot/users.php');
+    echo (new HotspotUsersController())->index($mmPageContext);
 }
 
 // hotspot users filter by comment
@@ -85,7 +94,7 @@ elseif ($hotspot == 'users' && $comm != '') {
     $_SESSION['hua'] = '';
     $_SESSION['ubp'] = '';
     $_SESSION['vcr'] = '';
-    include_once('./hotspot/users.php');
+    echo (new HotspotUsersController())->index($mmPageContext);
 }
 
 // hotspot by profile
@@ -94,32 +103,31 @@ elseif ($hotspot == 'users-by-profile') {
     $_SESSION['hua'] = '';
     $_SESSION['ubc'] = '';
     $_SESSION['vcr'] = 'active';
-    include_once('./hotspot/userbyprofile.php');
+    echo (new HotspotUsersController())->byProfile($mmPageContext);
 }
 // export hotspot users
 elseif ($hotspot == 'export-users') {
-    include_once('./hotspot/exportusers.php');
+    echo (new HotspotExportController())->export($mmPageContext);
 }
 
 // quick print
 elseif ($hotspot == 'quick-print') {
-    include_once('./hotspot/quickprint.php');
+    echo (new HotspotQuickPrintController())->index($mmPageContext);
 }
 
 // quick print
 elseif ($hotspot == 'list-quick-print') {
-    include_once('./hotspot/listquickprint.php');
+    echo (new HotspotQuickPrintController())->manage($mmPageContext);
 }
 
 // add hotspot user
 elseif ($hotspotuser == 'add') {
-    include_once('./hotspot/adduser.php');
-    echo $disable_sci;
+    echo (new HotspotUsersController())->add($mmPageContext);
 }
 
 // add hotspot user
 elseif ($hotspotuser == 'generate') {
-    include_once('./hotspot/generateuser.php');
+    echo (new HotspotGenerateController())->index($mmPageContext);
     echo $disable_sci;
 }
 
@@ -127,10 +135,10 @@ elseif ($hotspotuser == 'generate') {
 elseif (substr($hotspotuser, 0, 1) == '*') {
     $_SESSION['ubn'] = $hotspotuser;
     $_SESSION['hua'] = '';
-    include_once('./hotspot/userbyname.php');
+    echo (new HotspotUsersController())->show($mmPageContext);
 } elseif ($hotspotuser != '') {
     $_SESSION['ubn'] = $hotspotuser;
-    include_once('./hotspot/userbyname.php');
+    echo (new HotspotUsersController())->show($mmPageContext);
 }
 
 // remove hotspot user
@@ -177,19 +185,19 @@ elseif ($disablehotspotuser != '') {
 
 // user profile
 elseif ($hotspot == 'user-profiles') {
-    include_once('./hotspot/userprofile.php');
+    echo (new HotspotProfilesController())->index($mmPageContext);
 }
 
 // add  user profile
 elseif ($userprofile == 'add') {
-    include_once('./hotspot/adduserprofile.php');
+    echo (new HotspotProfilesController())->add($mmPageContext);
 }
 
 // User profile by name
 elseif (substr($userprofile, 0, 1) == '*') {
-    include_once('./hotspot/userprofilebyname.php');
+    echo (new HotspotProfilesController())->show($mmPageContext);
 } elseif ($userprofile != '') {
-    include_once('./hotspot/userprofilebyname.php');
+    echo (new HotspotProfilesController())->show($mmPageContext);
 }
 
 
@@ -206,13 +214,13 @@ elseif ($hotspot == 'active') {
     $_SESSION['hua'] = 'hotspotactive';
     $_SESSION['ubc'] = '';
     echo '<div id="reloadHotspotActive">';
-    include_once('./hotspot/hotspotactive.php');
+    echo (new HotspotActiveController())->index($mmPageContext);
     echo '</div>';
 }
 
 // dhcp leases
 elseif ($hotspot == 'dhcp-leases') {
-    include_once('./dhcp/dhcpleases.php');
+    echo (new DhcpController())->leases($API);
 }
 
 // traffic monitor
@@ -222,7 +230,7 @@ elseif ($minterface == 'traffic-monitor') {
 
 // hotspot hosts
 elseif ($hotspot == 'hosts' || $hotspot == 'hostp' || $hotspot == 'hosta') {
-    include_once('./hotspot/hosts.php');
+    echo (new HotspotHostsController())->index($mmPageContext);
 }
 
 // hotspot bindings
@@ -242,7 +250,7 @@ elseif ($hotspot == 'uplogo') {
 
 // hotspot Cookies
 elseif ($hotspot == 'cookies') {
-    include_once('./hotspot/cookies.php');
+    echo (new HotspotCookiesController())->index($mmPageContext);
 }
 
 // remove hotspot Cookies
@@ -254,7 +262,7 @@ elseif ($removecookie != '') {
 
 // hotspot Ip Bindings
 elseif ($hotspot == 'ipbinding') {
-    include_once('./hotspot/ipbinding.php');
+    echo (new HotspotBindingController())->index($mmPageContext);
 }
 
 // remove enable disable ipbinding
