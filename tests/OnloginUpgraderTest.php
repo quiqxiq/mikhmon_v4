@@ -1,5 +1,7 @@
 <?php
+
 declare(strict_types=1);
+
 namespace Mikhmon\Tests;
 
 use Mikhmon\Router\OnloginUpgrader;
@@ -20,7 +22,7 @@ final class OnloginUpgraderTest extends TestCase
         $this->assertStringContainsString('$mmus != "all"', $new);
         $this->assertLessThan(
             strpos($new, '/ip hotspot active find'),
-            strpos($new, '/ip hotspot user find')
+            strpos($new, '/ip hotspot user find'),
         );
         $this->assertStringContainsString('/system script add name="$date-|-$time-', $new);
     }

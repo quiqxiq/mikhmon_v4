@@ -1,5 +1,7 @@
 <?php
+
 declare(strict_types=1);
+
 namespace Mikhmon\Tests;
 
 use PHPUnit\Framework\TestCase;
@@ -19,32 +21,48 @@ final class RouterApiTest extends TestCase
     private static function encode(string $word): string
     {
         $len = strlen($word);
-        if ($len < 0x80) { return chr($len) . $word; }
-        if ($len < 0x4000) { return chr(($len >> 8) | 0x80) . chr($len & 0xFF) . $word; }
+        if ($len < 0x80) {
+            return chr($len) . $word;
+        }
+        if ($len < 0x4000) {
+            return chr(($len >> 8) | 0x80) . chr($len & 0xFF) . $word;
+        }
         return chr(($len >> 16) | 0xC0) . chr(($len >> 8) & 0xFF) . chr($len & 0xFF) . $word;
     }
 
     private static function sentence($socket, array $words): void
     {
-        foreach ($words as $word) { fwrite($socket, self::encode($word)); }
+        foreach ($words as $word) {
+            fwrite($socket, self::encode($word));
+        }
         fwrite($socket, chr(0));
     }
 
     private static function readWord($socket)
     {
         $byte = fread($socket, 1);
-        if ($byte === '' || $byte === false) { return null; }
+        if ($byte === '' || $byte === false) {
+            return null;
+        }
         $n = ord($byte);
         if ($n & 0x80) {
-            if (($n & 0xC0) === 0x80) { $n = (($n & 0x3F) << 8) + ord(fread($socket, 1)); }
-            elseif (($n & 0xE0) === 0xC0) { $n = (($n & 0x1F) << 16) + (ord(fread($socket, 1)) << 8) + ord(fread($socket, 1)); }
-            else { $n = (ord(fread($socket, 1)) << 24) + (ord(fread($socket, 1)) << 16) + (ord(fread($socket, 1)) << 8) + ord(fread($socket, 1)); }
+            if (($n & 0xC0) === 0x80) {
+                $n = (($n & 0x3F) << 8) + ord(fread($socket, 1));
+            } elseif (($n & 0xE0) === 0xC0) {
+                $n = (($n & 0x1F) << 16) + (ord(fread($socket, 1)) << 8) + ord(fread($socket, 1));
+            } else {
+                $n = (ord(fread($socket, 1)) << 24) + (ord(fread($socket, 1)) << 16) + (ord(fread($socket, 1)) << 8) + ord(fread($socket, 1));
+            }
         }
-        if ($n === 0) { return ''; }
+        if ($n === 0) {
+            return '';
+        }
         $data = '';
         while (strlen($data) < $n) {
             $chunk = fread($socket, $n - strlen($data));
-            if ($chunk === '' || $chunk === false) { break; }
+            if ($chunk === '' || $chunk === false) {
+                break;
+            }
             $data .= $chunk;
         }
         return $data;
@@ -52,9 +70,11 @@ final class RouterApiTest extends TestCase
 
     private static function readSentence($socket): array
     {
-        $words = array();
+        $words = [];
         while (($word = self::readWord($socket)) !== null) {
-            if ($word === '') { break; }
+            if ($word === '') {
+                break;
+            }
             $words[] = $word;
         }
         return $words;
@@ -72,15 +92,15 @@ final class RouterApiTest extends TestCase
             $conn = @stream_socket_accept($server, 5);
             if ($conn) {
                 self::readSentence($conn);
-                self::sentence($conn, array('!done'));
+                self::sentence($conn, ['!done']);
 
                 self::readSentence($conn);
-                self::sentence($conn, array('!empty'));
-                self::sentence($conn, array('!done'));
+                self::sentence($conn, ['!empty']);
+                self::sentence($conn, ['!done']);
 
                 self::readSentence($conn);
-                self::sentence($conn, array('!re', '=.id=*1', '=name=nov/19/2026-|-10:00-|-u-|-5000-|-a-|-m-|-30d-|-p-|-c', '=comment=mikhmon'));
-                self::sentence($conn, array('!done'));
+                self::sentence($conn, ['!re', '=.id=*1', '=name=nov/19/2026-|-10:00-|-u-|-5000-|-a-|-m-|-30d-|-p-|-c', '=comment=mikhmon']);
+                self::sentence($conn, ['!done']);
                 fclose($conn);
             }
             fclose($server);
@@ -94,8 +114,8 @@ final class RouterApiTest extends TestCase
         $api->read_timeout = 3;
         $this->assertTrue($api->connect($host . ':' . $port, 'admin', 'x'));
 
-        $empty = $api->comm('/system/script/print', array('count-only' => ''));
-        $this->assertSame(array(), $empty);
+        $empty = $api->comm('/system/script/print', ['count-only' => '']);
+        $this->assertSame([], $empty);
         // The next command must read the following reply, not the leftover
         // !done from the empty response.
         $this->assertSame(1, $api->countOnly('/system/script/print'));
@@ -121,7 +141,7 @@ final class RouterApiTest extends TestCase
             $conn = @stream_socket_accept($server, 5);
             if ($conn) {
                 self::readSentence($conn);
-                self::sentence($conn, array('!done'));
+                self::sentence($conn, ['!done']);
                 $quitSentence = self::readSentence($conn);
                 file_put_contents($tmpFile, json_encode($quitSentence));
                 fclose($conn);
@@ -141,19 +161,20 @@ final class RouterApiTest extends TestCase
 
         $received = json_decode((string)file_get_contents($tmpFile), true);
         @unlink($tmpFile);
-        $this->assertSame(array('/quit'), $received);
+        $this->assertSame(['/quit'], $received);
         $this->assertFalse($api->connected);
     }
 
     public function testCommGuardsDisconnectedSocket(): void
     {
         $api = new RouterosAPI();
-        $res = $api->comm('/system/resource/print', array('.proplist' => 'uptime'));
-        $this->assertSame(array(), $res);
+        $res = $api->comm('/system/resource/print', ['.proplist' => 'uptime']);
+        $this->assertSame([], $res);
         $this->assertFalse($api->last_complete);
         $this->assertSame('not connected', $api->last_error);
 
-        $stream = $api->commStream('/system/script/print', array('.proplist' => 'name'), function () {});
+        $stream = $api->commStream('/system/script/print', ['.proplist' => 'name'], function () {
+        });
         $this->assertFalse($stream['ok']);
         $this->assertSame('not connected', $stream['error']);
     }
