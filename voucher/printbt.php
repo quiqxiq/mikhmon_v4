@@ -1,43 +1,18 @@
-<?php 
-include_once(__DIR__ . '/../include/timezone.php');
-date_default_timezone_set(mikhmon_valid_timezone(isset($_SESSION['timezone']) ? $_SESSION['timezone'] : '')); 
-?>
-<script>
-function sendToQuickPrinterChrome(){
- 
-    var commandsToPrint = 
+<?php
 
-                        "<center><big><bold><?= $hotspotname ?>\n" +
-                        //"<line0>\n" +
-                        "<center><?= date("Y-m-d h:i:sa") ?>\n" +
-                        "<line0>\n" +
-                        <?php if($uname == $upass){
-                        echo '"'.$_voucher_code.' :;; '. $uname.'\n" +';
-                        }else{
-                          echo '"'.$_user_name.' :;; '. $uname.'\n" +
-                        "'.$_password.' :;; '. $upass.'\n" +';
-                        }?>
-                        <?php if($getvalid != ""){
-                          echo '"'.$_validity.' :;; '.$validity.'\n" +';
-                        }?>
-                        <?php if($utimelimit != ""){
-                          echo '"'.$_time_limit.' :;; '.$timelimit.'\n" +';
-                        }?>
-                        <?php if($udatalimit != ""){
-                          echo '"'.$_data_limit.' :;; '.$udatalimit.$MG.'\n" +';
-                        }?>
-                        <?php if(!empty($getprice) && (float)$getprice != 0) {
-                          echo '"'.$_price.' :;; '.$pricebt.'\n" +';
-                        }?>
-                        "<line0>\n" +
-                        "<center>Login : http://<?= $dnsname ?>\n" +
-                        //"<line0>\n" +
-                        <?php if($qrbt == "enable"){
-                          echo '"<center><image>" + "'.$qrcode.'" +"\n"';
-                        }else{echo '"\n"';}?>
-                        + "<cut>"
-                ;
-    var textEncoded = encodeURI(commandsToPrint);
-    window.location.href="intent://"+textEncoded+"#Intent;scheme=quickprinter;package=pe.diegoveloper.printerserverapp;end;";
-}
-</script>
+declare(strict_types=1);
+
+/*
+ * QuickPrinter JS fragment (legacy voucher/printbt.php).
+ *
+ * App\Services\Hotspot\HotspotQuickService::printScript() extracts the legacy
+ * variable bag and includes this file; the shim forwards that scope to
+ * App\Http\Controllers\VoucherPrintController::printButtons(). The function
+ * name (sendToQuickPrinterChrome), commandsToPrint payload and QuickPrinter
+ * intent URL are unchanged.
+ */
+require_once __DIR__ . '/../include/bootstrap.php';
+require_once __DIR__ . '/../include/timezone.php';
+date_default_timezone_set(mikhmon_valid_timezone(isset($_SESSION['timezone']) ? (string)$_SESSION['timezone'] : ''));
+
+echo (new \App\Http\Controllers\VoucherPrintController())->printButtons(get_defined_vars());

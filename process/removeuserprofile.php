@@ -1,37 +1,27 @@
 <?php
+
+declare(strict_types=1);
+
 /*
- *  Copyright (C) 2018 Laksamadi Guko.
+ * Remove a hotspot user profile (thin shim).
  *
- *  This program is free software; you can redistribute it and/or modify
- *  it under the terms of the GNU General Public License as published by
- *  the Free Software Foundation; either version 2 of the License, or
- *  (at your option) any later version.
- *
- *  This program is distributed in the hope that it will be useful,
- *  but WITHOUT ANY WARRANTY; without even the implied warranty of
- *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *  GNU General Public License for more details.
- *
- *  You should have received a copy of the GNU General Public License
- *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ * The profile/scheduler cleanup lives in
+ * App\Services\Endpoints\HotspotUserMutationService.
  */
-session_start();
-// hide all error
-error_reporting(0);
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+if (!isset($_SESSION['mikhmon'])) {
+    echo "<script>window.location='./admin.php?id=login'</script>";
+    exit;
+}
 
-$pid = $removeuserprofile;
-$pname = $_GET['pname'];
+require_once __DIR__ . '/../include/bootstrap.php';
+require_once __DIR__ . '/../lib/routeros_api.class.php';
 
-$getmonid = $API->comm("/system/scheduler/print", array(
-    "?name" => "$pname",
+echo (new \App\Http\Controllers\Endpoints\MutationEndpointController())->removeUserProfile(array(
+    'API' => isset($API) && $API instanceof \RouterosAPI ? $API : null,
+    'session' => isset($session) && is_scalar($session) ? (string)$session : (string)($_GET['session'] ?? ''),
+    '_GET' => $_GET,
+    '_POST' => $_POST,
 ));
-$monid = $getmonid[0]['.id'];
-
-$API->comm("/ip/hotspot/user/profile/remove", array(
-    ".id" => "$pid",
-));
-$API->comm("/system/scheduler/remove", array(
-    ".id" => "$monid",
-));
-echo "<script>window.location='./?hotspot=user-profiles&session=" . $session . "'</script>";
-?>

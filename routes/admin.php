@@ -7,6 +7,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\LogoController;
 use App\Http\Controllers\SessionSettingsController;
 use App\Http\Controllers\VoucherEditorController;
+use App\Http\Controllers\Endpoints\MutationEndpointController;
 
 /* Legacy admin route table (transitional). Included in admin.php scope. */
 if ($id == 'login' || substr($url, -1) == 'p') {
@@ -93,9 +94,9 @@ if ($id == 'login' || substr($url, -1) == 'p') {
         ? (new LogoController())->upload($mmAdminContext)
         : (new LogoController())->index($mmAdminContext);
 } elseif ($id == 'reboot' && !empty($session)) {
-    include_once('./process/reboot.php');
+    echo (new MutationEndpointController())->reboot($mmAdminContext);
 } elseif ($id == 'shutdown' && !empty($session)) {
-    include_once('./process/shutdown.php');
+    echo (new MutationEndpointController())->shutdown($mmAdminContext);
 } elseif ($id == 'remove-session' && $session != '') {
     echo view('partials.menu', (new \App\Support\MenuBuilder())->build($mmAdminContext))->render();
     // Mikhmon v3.21+: remove the session from SQLite (Phase 4 of the

@@ -1,13 +1,14 @@
 <?php
+
+declare(strict_types=1);
+
 /*
- * Single-pass NDJSON streaming sync endpoint for the sales report UI.
- * Streams /system/script/print once, imports valid sales records in SQLite
- * batches, isolates unparseable/invalid records, and optionally cleans up
- * imported router scripts without blocking UI polling.
+ * Single-pass NDJSON streaming sync endpoint (thin entry shim).
+ *
+ * The stream (/system/script/print once, SQLite batch import, invalid-record
+ * isolation) is implemented by
+ * App\Http\Controllers\Endpoints\SyncEndpointController::stream().
  */
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
 error_reporting(0);
 header('Content-Type: application/x-ndjson; charset=utf-8');
 header('Cache-Control: no-store');
@@ -25,6 +26,9 @@ $emitLine = static function (array $payload): void {
     @flush();
 };
 
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 if (!isset($_SESSION['mikhmon'])) {
     http_response_code(401);
     $emitLine(array('type' => 'error', 'error' => 'belum login'));
@@ -33,41 +37,13 @@ if (!isset($_SESSION['mikhmon'])) {
 
 try {
     require_once __DIR__ . '/../include/bootstrap.php';
-    mikhmon_require_schema();
 } catch (Throwable $e) {
     http_response_code(500);
     $emitLine(array('type' => 'error', 'error' => $e->getMessage()));
     exit;
 }
 
-$session = isset($_POST['session']) ? (string)$_POST['session'] : (isset($_GET['session']) ? (string)$_GET['session'] : '');
-$csrf = isset($_POST['csrf']) ? (string)$_POST['csrf'] : '';
-$deleteAfter = isset($_POST['delete_after_import']) && (string)$_POST['delete_after_import'] === '1';
-
-if ($session === '' || preg_match('/^[A-Za-z0-9_.-]+$/', $session) !== 1) {
-    http_response_code(400);
-    $emitLine(array('type' => 'error', 'error' => 'session tidak valid'));
-    exit;
-}
-
-if (!\App\Http\Csrf::check($csrf)) {
-    http_response_code(403);
-    $emitLine(array('type' => 'error', 'error' => 'csrf token tidak valid'));
-    exit;
-}
-
-// Release the PHP session lock immediately before talking to MikroTik.
-session_write_close();
-
-try {
-    $service = new \App\Services\Sync\SalesSyncService(mikhmon_database());
-    $service->streamSync(
-        $session,
-        array('delete_after_import' => $deleteAfter),
-        static function (string $type, array $payload) use ($emitLine): void {
-            $emitLine(array_merge(array('type' => $type), $payload));
-        }
-    );
-} catch (Throwable $e) {
-    $emitLine(array('type' => 'error', 'error' => $e->getMessage()));
-}
+echo (new \App\Http\Controllers\Endpoints\SyncEndpointController())->stream(array(
+    '_GET' => $_GET,
+    '_POST' => $_POST,
+));

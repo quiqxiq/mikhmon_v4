@@ -1,74 +1,41 @@
 <?php
+
+declare(strict_types=1);
+
 /*
- *  Copyright (C) 2019 Laksamadi Guko.
+ * Validity/price/lock summary for one hotspot user profile (thin shim).
  *
- *  This program is free software; you can redistribute it and/or modify
- *  it under the terms of the GNU General Public License as published by
- *  the Free Software Foundation; either version 2 of the License, or
- *  (at your option) any later version.
- *
- *  This program is distributed in the hope that it will be useful,
- *  but WITHOUT ANY WARRANTY; without even the implied warranty of
- *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *  GNU General Public License for more details.
- *
- *  You should have received a copy of the GNU General Public License
- *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ * The profile lookup and formatting live in
+ * App\Services\Endpoints\ValidPriceService.
  */
 session_start();
-// hide all error
 error_reporting(0);
-if (!isset($_SESSION["mikhmon"])) {
-  header("Location:../admin.php?id=login");
+if (!isset($_SESSION['mikhmon'])) {
+    header('Location:../admin.php?id=login');
 } else {
-// load session MikroTik
-  $session = $_GET['session'];
+    $session = isset($_GET['session']) ? (string)$_GET['session'] : '';
 
-// load config
-  include('../include/config.php');
-  include('../include/readcfg.php');
-  $curency = $currency;
+    require_once __DIR__ . '/../include/bootstrap.php';
+    include __DIR__ . '/../include/config.php';
+    include __DIR__ . '/../include/readcfg.php';
 
-// lang
-include('../include/lang.php');
-include('../lang/'.$langid.'.php');
+    include __DIR__ . '/../include/lang.php';
+    include __DIR__ . '/../lang/' . $langid . '.php';
 
-  include_once('../lib/routeros_api.class.php');
+    require_once __DIR__ . '/../lib/routeros_api.class.php';
 
-  $API = new RouterosAPI();
-  $API->debug = false;
-  $API->connect($iphost, $userhost, decrypt($passwdhost));
-
-  $uprofname = $_GET['name'];
-  if ($uprofname != "") {
-    $getprofile = $API->comm("/ip/hotspot/user/profile/print", array("?name" => "$uprofname"));
-    $ponlogin = isset($getprofile[0]['on-login']) ? $getprofile[0]['on-login'] : '';
-    $ponparts = explode(",", $ponlogin);
-    $v_valid = isset($ponparts[3]) ? $ponparts[3] : '';
-    $getprice = isset($ponparts[2]) ? $ponparts[2] : '0';
-    $getsprice = isset($ponparts[4]) ? $ponparts[4] : '0';
-    $getlock = isset($ponparts[6]) ? $ponparts[6] : '';
-
-    $getvalid = $_validity. " : " . $v_valid;
-    $lock_str = "| ".$_lock_user." : " . $getlock;
-    $price = "";
-    if ((float)$getprice != 0) {
-      if ($curency == "Rp" || $curency == "rp" || $curency == "IDR" || $curency == "idr") {
-        $price = "| ".$_price." : " . $curency . " " . number_format((float)$getprice, 0, ",", ".");
-      } else {
-        $price = "| ".$_price." : " . $curency . " " . number_format((float)$getprice);
-      }
-    }
-    $sprice = "";
-    if ((float)$getsprice != 0) {
-      if ($curency == "Rp" || $curency == "rp" || $curency == "IDR" || $curency == "idr") {
-        $sprice = "| ".$_selling_price." : " . $curency . " " . number_format((float)$getsprice, 0, ",", ".");
-      } else {
-        $sprice = "| ".$_selling_price." : " . $curency . " " . number_format((float)$getsprice);
-      }
-    }
-    echo '<b id="getdata">' . $getvalid . ' ' . $price . ' ' . $sprice . ' ' . $lock_str . '</b>';
-    echo '<span id="validity">' . $v_valid . '</span> ';
-  }
+    echo (new \App\Http\Controllers\Endpoints\DataEndpointController())->validPrice(array(
+        'router' => array(
+            'ip' => isset($iphost) ? $iphost : '',
+            'user' => isset($userhost) ? $userhost : '',
+            'pass' => isset($passwdhost) ? $passwdhost : '',
+        ),
+        'session' => $session,
+        'currency' => isset($currency) ? $currency : '',
+        'validity_label' => isset($_validity) ? $_validity : '',
+        'lock_label' => isset($_lock_user) ? $_lock_user : '',
+        'price_label' => isset($_price) ? $_price : '',
+        'selling_price_label' => isset($_selling_price) ? $_selling_price : '',
+        '_GET' => $_GET,
+    ));
 }
-?>

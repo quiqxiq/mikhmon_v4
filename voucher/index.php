@@ -1,20 +1,11 @@
 <?php
-/*
- *  Copyright (C) 2017, 2018 Laksamadi Guko.
- *
- *  This program is free software; you can redistribute it and/or modify
- *  it under the terms of the GNU General Public License as published by
- *  the Free Software Foundation; either version 2 of the License, or
- *  (at your option) any later version.
- *
- *  This program is distributed in the hope that it will be useful,
- *  but WITHOUT ANY WARRANTY; without even the implied warranty of
- *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *  GNU General Public License for more details.
- *
- *  You should have received a copy of the GNU General Public License
- *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
- */
-echo "<meta http-equiv='refresh' content='0;url=../' />";
-?>
 
+declare(strict_types=1);
+
+/*
+ * Legacy voucher directory redirect stub (kept at the same URL).
+ * Rendering lives in App\Http\Controllers\VoucherPrintController::redirectHome().
+ */
+require_once __DIR__ . '/../include/bootstrap.php';
+
+echo (new \App\Http\Controllers\VoucherPrintController())->redirectHome();
