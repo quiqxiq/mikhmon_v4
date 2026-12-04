@@ -132,7 +132,7 @@ final class HotspotServerResolverTest extends TestCase
         $root = dirname(__DIR__, 2);
         $home = (string)file_get_contents($root . '/app/Services/Dashboard/DashboardService.php');
         $income = (string)file_get_contents($root . '/resources/views/pages/dashboard/partials/income.blade.php');
-        $livereport = (string)file_get_contents($root . '/report/livereport.php');
+        $livereport = (string)file_get_contents($root . '/resources/views/pages/dashboard/partials/income-live.blade.php');
         $aload = (string)file_get_contents($root . '/dashboard/aload.php');
 
         $this->assertStringNotContainsString('live-income.js', $home);

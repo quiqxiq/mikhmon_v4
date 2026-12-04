@@ -28,6 +28,18 @@ parameters:
 			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
+			path: app/Services/Report/PrintReportService.php
+
+		-
+			message: '#^Function mikhmon_money not found\.$#'
+			identifier: function.notFound
+			count: 3
+			path: app/Services/Report/PrintReportService.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
 			path: app/Services/Router/HotspotServerResolver.php
 
 		-

@@ -135,6 +135,8 @@ return array(
         'status/index.php',
         'status/status.php',
         'status/ping-test.php',
+        'report/print.php',
+        'report/livereport.php',
         'voucher/print.php',
         'voucher/printbt.php',
     ),
