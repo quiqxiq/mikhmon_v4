@@ -1,6 +1,8 @@
 parameters:
     level: 5
     bootstrapFiles:
+        - bootstrap/app.php
+        - include/report_fallback.php
         - lib/routeros_api.class.php
         - lib/router.php
         - lib/formatbytesbites.php

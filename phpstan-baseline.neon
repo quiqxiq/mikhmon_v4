@@ -7,6 +7,12 @@ parameters:
 			path: app/Database/Migrator.php
 
 		-
+			message: '#^Function mikhmon_e not found\.$#'
+			identifier: function.notFound
+			count: 2
+			path: app/Http/Controllers/ReportController.php
+
+		-
 			message: '#^Variable \$job might not be defined\.$#'
 			identifier: variable.undefined
 			count: 1
@@ -19,8 +25,8 @@ parameters:
 			path: app/Repositories/SalesRepository.php
 
 		-
-			message: '#^Function mikhmon_safe_router_client not found\.$#'
-			identifier: function.notFound
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
 			count: 1
 			path: app/Services/Router/HotspotServerResolver.php
 

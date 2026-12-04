@@ -6,6 +6,7 @@ use App\Http\Controllers\AboutController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DhcpController;
 use App\Http\Controllers\HotspotController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SystemController;
 
 /* Legacy index route table (transitional). Included in index.php scope. */
@@ -38,7 +39,7 @@ elseif ($hotspot == 'log') {
 
 // hotspot log
 elseif ($report == 'userlog') {
-    include_once('./report/userlog.php');
+    echo (new ReportController())->userlog((string)$session, $_GET);
 }
 
 // about
@@ -292,7 +293,11 @@ elseif ($report == 'selling') {
 
 // selling
 elseif ($report == 'resume-report') {
-    include_once('./report/resumereport.php');
+    echo (new ReportController())->resume((string)$session, array_merge($_GET, array(
+        'currency' => isset($currency) ? $currency : 'Rp',
+        'cekindo' => isset($cekindo) && is_array($cekindo) ? $cekindo : array(),
+        'theme' => isset($theme) ? $theme : 'dark',
+    )));
 }
 
 // selling
