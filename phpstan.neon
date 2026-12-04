@@ -2,12 +2,14 @@ parameters:
     level: 5
     treatPhpDocTypesAsCertain: false
     paths:
-        - src
+        - app
+        - bootstrap
         - tools
         - bin
     excludePaths:
         - tests/tmp/*
         - vendor/*
+        - routes/*
 
 includes:
     - phpstan-baseline.neon

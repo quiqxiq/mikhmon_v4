@@ -196,7 +196,7 @@ if (!isset($_SESSION["mikhmon"])) {
 </script>';
 
 
-  require __DIR__ . '/src/Http/routes/index.routes.php';
+  require __DIR__ . '/routes/web.php';
 
   ?>
 

@@ -1,7 +1,7 @@
 <?php
 /**
  * Generate hotspot user-profile on-login script and background service scheduler
- * for Mikhmon v3 with dual RouterOS v6 and v7 compatibility.
+ * for App v3 with dual RouterOS v6 and v7 compatibility.
  */
 
 function mikhmon_v3_onlogin_script($expmode, $price, $validity, $sprice, $getlock, $mode, $record, $lock)
@@ -187,7 +187,7 @@ if (!function_exists('mikhmon_v3_compact_onlogin')) {
                 : '("/ip hotspot user set [find name=" . $user . "] limit-uptime=1s; /system scheduler remove [find name=" . $user . "]")';
             $expiry = ' :if ([:len [/system scheduler find where name=$user]] > 0) do={/system scheduler remove [find where name=$user]}; '
                 . ':local ev ' . $action . '; '
-                . '/system scheduler add name=$user start-date=$dt interval="' . $validity . '" on-event=$ev comment="Mikhmon expiry"; ';
+                . '/system scheduler add name=$user start-date=$dt interval="' . $validity . '" on-event=$ev comment="App expiry"; ';
         }
 
         $shouldRecord = ($expmode === 'remc' || $expmode === 'ntfc');

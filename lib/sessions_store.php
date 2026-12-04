@@ -1,6 +1,6 @@
 <?php
 /*
- * Mikhmon v3 storage adapter over SQLite (Phase 1).
+ * App v3 storage adapter over SQLite (Phase 1).
  *
  * Mirrors the old $data formats: session rows keep the same field names as
  * readcfg.php produces; sales records mirror the parsed columns of the
@@ -24,7 +24,7 @@ function mikhmon_row_from_data($name, $dataRow)
         return isset($p[1]) ? $p[1] : '';
     };
     if ((string)$name === 'mikhmon') {
-        // Mikhmon admin entry: readcfg.php parses user from [1] with '<|<'
+        // App admin entry: readcfg.php parses user from [1] with '<|<'
         // and password from [2] with '>|>'.
         return array(
             'name' => 'mikhmon',

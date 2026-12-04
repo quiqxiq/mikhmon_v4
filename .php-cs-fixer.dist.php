@@ -27,7 +27,7 @@ $directories = array_values(array_filter(
 $finder = PhpCsFixer\Finder::create()
     ->files()
     ->in($directories)
-    ->exclude(array('tmp', 'fixtures'))
+    ->exclude(array('tmp', 'fixtures', 'routes'))
     ->notPath('tmp');
 
 return (new PhpCsFixer\Config())

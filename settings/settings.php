@@ -30,7 +30,7 @@ if (!isset($_SESSION["mikhmon"])) {
     // prevents duplicate "new-XXXX" entries when the browser reloads the page.
     $new_session = preg_replace('/[^A-Za-z0-9_-]/', '', $router);
     if ($new_session != '') {
-      // Mikhmon v3.21+: register the new session in SQLite; delete other
+      // App v3.21+: register the new session in SQLite; delete other
       // abandoned "new"/"new-N" drafts so rapid reloads/double clicks
       // never create duplicates.
       foreach (mikhmon_sessions_all() as $n) {
@@ -73,7 +73,7 @@ if (!isset($_SESSION["mikhmon"])) {
   if (isset($_POST['save'])) {
 
     $sip_raw = (preg_replace('/\s+/', '', $_POST['ipmik']));
-    $sip_target = \Mikhmon\Router\RouterTarget::fromString($sip_raw);
+    $sip_target = \App\Services\Router\RouterTarget::fromString($sip_raw);
     $siphost = $sip_target->host();
     $sport_host = $sip_target->port();
     $suserhost = ($_POST['usermik']);
@@ -255,7 +255,7 @@ if (!isset($_SESSION["mikhmon"])) {
 <div class="col-12">
 	<div class="card">
         <div class="card-header">
-            <h3 class="card-title">Mikhmon Data</h3>
+            <h3 class="card-title">App Data</h3>
         </div>
     <div class="card-body">    
 	<table class="table table-sm">

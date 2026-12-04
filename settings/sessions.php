@@ -32,7 +32,7 @@ if (!isset($_SESSION["mikhmon"])) {
     $logobt = ($_POST['logobt']);
     $qrbt = ($_POST['qrbt']);
 
-    // Mikhmon v3.21+: admin credentials live in SQLite (Phase 4 of the
+    // App v3.21+: admin credentials live in SQLite (Phase 4 of the
     // storage migration); include/config.php is only a legacy fallback.
     mikhmon_admin_set((string)$suseradm, (string)$spassadm);
 

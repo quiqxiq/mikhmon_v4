@@ -83,7 +83,7 @@ if (!isset($_SESSION["mikhmon"])) {
   mikhmon_require_schema();
 
 // get & counting ppp profiles, secrets, active, non-active
-  if (!class_exists('\\Mikhmon\\Support\\PppStatus')) {
+  if (!class_exists('\\App\\Support\\PppStatus')) {
     require_once(__DIR__ . '/../include/bootstrap.php');
   }
   $pppProfilesRaw = $API->comm("/ppp/profile/print", array(".proplist" => ".id,name"));
@@ -92,7 +92,7 @@ if (!isset($_SESSION["mikhmon"])) {
 
   $pppSecretsRaw = $API->comm("/ppp/secret/print", array(".proplist" => ".id,name"));
   $pppActiveRaw = $API->comm("/ppp/active/print", array(".proplist" => ".id,name"));
-  $pppDiff = \Mikhmon\Support\PppStatus::diffNonActive(
+  $pppDiff = \App\Support\PppStatus::diffNonActive(
     is_array($pppSecretsRaw) ? $pppSecretsRaw : array(),
     is_array($pppActiveRaw) ? $pppActiveRaw : array()
   );
@@ -113,7 +113,7 @@ if (!isset($_SESSION["mikhmon"])) {
     // Pre-calculate income from the new SQLite schema (DB-first).
     require_once(__DIR__ . '/../include/bootstrap.php');
     mikhmon_require_schema();
-    $sales_home = new \Mikhmon\Storage\SalesRepository(mikhmon_database());
+    $sales_home = new \App\Repositories\SalesRepository(mikhmon_database());
     $stats_home = $sales_home->stats($session);
     $indo_currencies = (isset($cekindo['indo']) && is_array($cekindo['indo']))
       ? $cekindo['indo']
@@ -174,7 +174,7 @@ if (!isset($_SESSION["mikhmon"])) {
                     <?php 
                     echo ucfirst($clock['date']) . " " . $clock['time'] . "<br>
                     ".$_uptime." : " . formatDTM($resource['uptime']);
-                    $sdateNorm = isset($clock['date']) ? \Mikhmon\Support\RecordParser::dateKey((string)$clock['date']) : null;
+                    $sdateNorm = isset($clock['date']) ? \App\Support\RecordParser::dateKey((string)$clock['date']) : null;
                     $_SESSION[$session.'sdate'] = $sdateNorm !== null ? $sdateNorm : date('Y-m-d');
                     ?>
                 </span>

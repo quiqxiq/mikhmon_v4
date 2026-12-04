@@ -20,12 +20,12 @@
   },
   "autoload": {
     "psr-4": {
-      "Mikhmon\\": "src/"
+      "App\\": "app/"
     }
   },
   "autoload-dev": {
     "psr-4": {
-      "Mikhmon\\Tests\\": "tests/"
+      "Tests\\": "tests/"
     }
   },
   "config": {

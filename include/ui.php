@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Mikhmon\Http\Csrf;
-use Mikhmon\Support\Pagination;
+use App\Http\Csrf;
+use App\Support\Pagination;
 
 /**
  * Shared view helpers. Deliberately dependency-free so they also work on

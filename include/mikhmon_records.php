@@ -1,6 +1,6 @@
 <?php
 /*
- * Mikhmon v3 "sale record" helpers.
+ * App v3 "sale record" helpers.
  *
  * Sales records are /system/script entries with comment=mikhmon, created by
  * the user profile on-login script (see include/mikhmon_scripts.php). A record
@@ -47,7 +47,7 @@ function mikhmon_script_month($name)
         // RouterOS 7 style date, e.g. "2026-11-19"
         $ts = @strtotime(sprintf('%04d-%02d-%02d', (int)$m[1], (int)$m[2], (int)$m[3]));
     } elseif (preg_match('/^([A-Za-z]{3})\/(\d{1,2})\/(\d{2,4})$/', $d, $m)) {
-        // Legacy Mikhmon date, e.g. "nov/19/2026"
+        // Legacy App date, e.g. "nov/19/2026"
         $mnum = (int)(strpos("janfebmaraprmayjunjulaugsepoctnovdec", strtolower($m[1])) / 3) + 1;
         $year = (int)$m[3];
         if ($year < 100) {

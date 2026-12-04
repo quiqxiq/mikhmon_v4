@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Canonical URL contract of the legacy Mikhmon UI.
+ * Canonical URL contract of the legacy App UI.
  *
  * These URLs are used by operators (bookmarks), the JavaScript UI (fetch/AJAX),
  * voucher/QR print pages and RouterOS on-login webhooks. The refactor must not

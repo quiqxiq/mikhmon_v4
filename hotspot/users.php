@@ -137,9 +137,9 @@ if (!isset($_SESSION["mikhmon"])) {
 
   $allusers = $getuser;
   $totalUsers = count($allusers);
-  $page = \Mikhmon\Support\Pagination::page(isset($_GET['page']) ? $_GET['page'] : 1);
-  $perPage = \Mikhmon\Support\Pagination::perPage(isset($_GET['per_page']) ? $_GET['per_page'] : 50);
-  $pages = \Mikhmon\Support\Pagination::pages($totalUsers, $perPage);
+  $page = \App\Support\Pagination::page(isset($_GET['page']) ? $_GET['page'] : 1);
+  $perPage = \App\Support\Pagination::perPage(isset($_GET['per_page']) ? $_GET['per_page'] : 50);
+  $pages = \App\Support\Pagination::pages($totalUsers, $perPage);
   if ($page > $pages) { $page = $pages; }
   $getuser = array_slice($allusers, ($page - 1) * $perPage, $perPage);
   $TotalReg = count($getuser);

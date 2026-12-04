@@ -62,9 +62,9 @@ if (!isset($_SESSION["mikhmon"])) {
 
 	$allactive = $gethotspotactive;
 	$totalActive = count($allactive);
-	$page = \Mikhmon\Support\Pagination::page(isset($_GET['page']) ? $_GET['page'] : 1);
-	$perPage = \Mikhmon\Support\Pagination::perPage(isset($_GET['per_page']) ? $_GET['per_page'] : 50);
-	$pages = \Mikhmon\Support\Pagination::pages($totalActive, $perPage);
+	$page = \App\Support\Pagination::page(isset($_GET['page']) ? $_GET['page'] : 1);
+	$perPage = \App\Support\Pagination::perPage(isset($_GET['per_page']) ? $_GET['per_page'] : 50);
+	$pages = \App\Support\Pagination::pages($totalActive, $perPage);
 	if ($page > $pages) { $page = $pages; }
 	$gethotspotactive = array_slice($allactive, ($page - 1) * $perPage, $perPage);
 	$TotalReg = count($gethotspotactive);

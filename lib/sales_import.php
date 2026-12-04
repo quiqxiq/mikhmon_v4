@@ -1,6 +1,6 @@
 <?php
 /*
- * Mikhmon v3: sales import (router -> SQLite), shared by the CLI migration
+ * App v3: sales import (router -> SQLite), shared by the CLI migration
  * (migrations/import_sales.php) and the report page "Import" panel.
  *
  * Sales are stored on the Mikrotik as /system/script entries with

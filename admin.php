@@ -70,7 +70,7 @@ include_once('./lib/formatbytesbites.php');
 ?>
     
 <?php
-require __DIR__ . '/src/Http/routes/admin.routes.php';
+require __DIR__ . '/routes/admin.php';
 
 $is_login_screen = ($id === 'login' || substr((string)$url, -1) === 'p');
 $has_auth_session = !empty($_SESSION['mikhmon']);

@@ -65,7 +65,7 @@ try {
     }
 
     $allRows = array();
-    $client = (new \Mikhmon\Router\RouterClientFactory(mikhmon_database()))->forSession($session);
+    $client = (new \App\Services\Router\RouterClientFactory(mikhmon_database()))->forSession($session);
     $client->connect();
     echo json_encode(array('type' => 'meta', 'source' => 'router', 'list_type' => $type)) . "\n"; flush();
     $result = $client->stream($command, array('.proplist' => $fields), function (array $row) use ($type, $matchesFilter, &$count, &$allRows) {

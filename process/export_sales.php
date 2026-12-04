@@ -17,7 +17,7 @@ try {
 }
 
 $token = isset($_GET['token']) ? (string)$_GET['token'] : '';
-if (!\Mikhmon\Http\Csrf::check($token)) {
+if (!\App\Http\Csrf::check($token)) {
     http_response_code(403);
     exit('token tidak valid');
 }
@@ -28,7 +28,7 @@ if ($session === '' || preg_match('/^[A-Za-z0-9_.-]+$/', $session) !== 1) {
     exit('session tidak valid');
 }
 
-$filterMeta = \Mikhmon\Support\SalesFilter::fromQuery($_GET);
+$filterMeta = \App\Support\SalesFilter::fromQuery($_GET);
 $filter = $filterMeta['filter'];
 $dateKey = $filterMeta['date_key'];
 $monthKey = $filterMeta['month_key'];
@@ -46,7 +46,7 @@ set_time_limit(0);
 @ini_set('memory_limit', '256M');
 
 $db = mikhmon_database();
-$sales = new \Mikhmon\Storage\SalesRepository($db);
+$sales = new \App\Repositories\SalesRepository($db);
 $useLiveFallback = ($sales->count($session) === 0);
 $st = $useLiveFallback ? null : $sales->exportStatement($session, $filter);
 $liveRows = $useLiveFallback ? mikhmon_live_sales_rows($session, $filter, 300) : array();

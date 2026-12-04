@@ -1,6 +1,6 @@
 <?php
 /*
- *  Original Mikhmon: Copyright (C) 2018 Laksamadi Guko.
+ *  Original App: Copyright (C) 2018 Laksamadi Guko.
  *  GHAIB.NET Edition modifications: Copyright (C) 2026 GHAIB.NET.
  *
  *  This program is free software; you can redistribute it and/or modify
@@ -76,7 +76,7 @@ $edition = htmlspecialchars((string)($versionData['edition'] ?? 'GHAIB.NET'), EN
         <p>
           Changelog lengkap: <a href="../CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG.md</a>
           &nbsp;|&nbsp; Atribusi: <a href="../NOTICE.md" target="_blank" rel="noopener">NOTICE.md</a>
-          &nbsp;|&nbsp; <a href="https://laksa19.github.io/mikhmonv3" target="_blank" rel="noopener">Changelog Mikhmon asli</a>
+          &nbsp;|&nbsp; <a href="https://laksa19.github.io/mikhmonv3" target="_blank" rel="noopener">Changelog App asli</a>
         </p>
       </div>
     </div>

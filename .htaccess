@@ -7,7 +7,7 @@ Options -Indexes
     RewriteEngine On
 
     # Internal application directories must never be fetched over HTTP.
-    RewriteRule ^(data|migrations|tests|vendor|src|bin|resources)(/|$) - [F,L]
+    RewriteRule ^(app|bootstrap|config|database|routes|storage|data|tests|vendor|bin|resources)(/|$) - [F,L]
 
     # Secrets and tooling metadata.
     RewriteRule ^(\.env|composer\.json|composer\.lock|phpunit\.xml|\.git)(/|$) - [F,L,NC]

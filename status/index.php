@@ -58,7 +58,7 @@ if ($currency == in_array($currency, $cekindo['indo'])) {
 <meta name="viewport" content="width=device-width; initial-scale=1.0; maximum-scale=1.0;"/>
 <!-- Font Awesome -->
 <link rel="stylesheet" type="text/css" href="../css/font-awesome/css/font-awesome.min.css" />
-<!-- Mikhmon UI -->
+<!-- App UI -->
 <link rel="stylesheet" href="../css/mikhmon-ui.<?= $theme; ?>.min.css">
 <link rel="stylesheet" href="../css/mikhmon-ui.shared.css?v=<?= is_file(__DIR__ . '/../css/mikhmon-ui.shared.css') ? filemtime(__DIR__ . '/../css/mikhmon-ui.shared.css') : '1'; ?>">
 <link rel="stylesheet" href="../css/modern.css?v=<?= is_file(__DIR__ . '/../css/modern.css') ? filemtime(__DIR__ . '/../css/modern.css') : '1'; ?>">

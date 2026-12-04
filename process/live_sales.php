@@ -36,7 +36,7 @@ $summaryMode = isset($_GET['summary']) && (string)$_GET['summary'] === '1';
 $streamSummary = $summaryMode && isset($_GET['stream']) && (string)$_GET['stream'] === '1';
 $compareMode = isset($_GET['compare']) && (string)$_GET['compare'] === '1';
 $fresh = isset($_GET['fresh']) && (string)$_GET['fresh'] === '1';
-$meta = \Mikhmon\Support\SalesFilter::fromQuery($_GET);
+$meta = \App\Support\SalesFilter::fromQuery($_GET);
 $filter = $meta['filter'];
 
 $today = date('Y-m-d');
@@ -61,7 +61,7 @@ try {
     mikhmon_require_schema();
     $db = mikhmon_database();
     $dbAvailable = true;
-    list($salesWhereSql, $salesWhereParams) = \Mikhmon\Storage\SessionResolver::where($db, $session);
+    list($salesWhereSql, $salesWhereParams) = \App\Repositories\SessionResolver::where($db, $session);
     if ($compareMode) {
         $dbTotal = (int)$db->value('SELECT COUNT(*) FROM sales_records WHERE ' . $salesWhereSql, $salesWhereParams);
     }
@@ -153,8 +153,8 @@ try {
         $result = $client->stream('/system/script/print', array('.proplist' => '.id,name,comment'), function (array $row) use ($emitRow, &$compareInvalid, &$compareSeen, &$cachedRows) {
             $name = isset($row['name']) ? (string)$row['name'] : '';
             $comment = isset($row['comment']) ? (string)$row['comment'] : '';
-            if ($name === '' || !\Mikhmon\Support\RecordParser::isSalesRecord($name, $comment)) { return true; }
-            $parsed = \Mikhmon\Support\RecordParser::parse($name);
+            if ($name === '' || !\App\Support\RecordParser::isSalesRecord($name, $comment)) { return true; }
+            $parsed = \App\Support\RecordParser::parse($name);
             if ($parsed === null) {
                 if (!isset($compareSeen[$name])) {
                     $compareSeen[$name] = true;

@@ -32,7 +32,7 @@ error_reporting(0);
 		<meta name="theme-color" content="<?= isset($themecolor) ? $themecolor : '#3a4149'; ?>" />
 		<!-- Font Awesome -->
 		<link rel="stylesheet" type="text/css" href="css/font-awesome/css/font-awesome.min.css" />
-		<!-- Mikhmon UI -->
+		<!-- App UI -->
 		<link rel="stylesheet" href="css/mikhmon-ui.<?= isset($theme) ? $theme : 'dark'; ?>.min.css">
 		<link rel="stylesheet" href="css/mikhmon-ui.shared.css?v=<?= is_file(__DIR__ . '/../css/mikhmon-ui.shared.css') ? filemtime(__DIR__ . '/../css/mikhmon-ui.shared.css') : '1'; ?>">
 		<link rel="stylesheet" href="css/modern.css?v=<?= is_file(__DIR__ . '/../css/modern.css') ? filemtime(__DIR__ . '/../css/modern.css') : '1'; ?>">

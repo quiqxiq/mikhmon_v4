@@ -4,7 +4,7 @@
 declare(strict_types=1);
 
 $base = dirname(__DIR__);
-require $base . '/include/bootstrap.php';
+require $base . '/bootstrap/app.php';
 
-$app = new \Mikhmon\Cli\Application();
+$app = new \App\Console\Application();
 $app->run();

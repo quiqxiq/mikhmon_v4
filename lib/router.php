@@ -167,9 +167,9 @@ function mikhmon_router_cached($api, $session, $command, array $params = array()
     if (!$api instanceof RouterosAPI) {
         throw new RuntimeException('Router is not connected');
     }
-    $ttl = $ttl === null ? \Mikhmon\Support\ResultCache::ttl(15) : (int)$ttl;
+    $ttl = $ttl === null ? \App\Support\ResultCache::ttl(15) : (int)$ttl;
     $key = $command . '|' . json_encode($params);
-    return \Mikhmon\Support\ResultCache::remember((string)$session, $key, $ttl, function () use ($api, $command, $params) {
+    return \App\Support\ResultCache::remember((string)$session, $key, $ttl, function () use ($api, $command, $params) {
         $result = $api->comm($command, $params);
         if (property_exists($api, 'last_complete') && !$api->last_complete) {
             throw new RuntimeException($api->last_error !== '' ? $api->last_error : 'incomplete router response');
@@ -183,7 +183,7 @@ function mikhmon_router_cached($api, $session, $command, array $params = array()
  */
 function mikhmon_cache_flush_session($session)
 {
-    if (class_exists('\\Mikhmon\\Support\\ResultCache')) {
-        \Mikhmon\Support\ResultCache::flushSession((string)$session);
+    if (class_exists('\\App\\Support\\ResultCache')) {
+        \App\Support\ResultCache::flushSession((string)$session);
     }
 }

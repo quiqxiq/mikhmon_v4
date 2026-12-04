@@ -134,13 +134,13 @@ $getquickprint = $API->comm("/system/script/print", array("?.id" => "$qpid"));
 				".id" => "$qpid",
 				"name" => "$sname",
 				"source" => "$source",
-				"comment" => "QuickPrintMikhmon",
+				"comment" => "QuickPrintApp",
 		));
 		}else{
         $API->comm("/system/script/add", array(
             "name" => "$sname",
             "source" => "$source",
-            "comment" => "QuickPrintMikhmon",
+            "comment" => "QuickPrintApp",
 				));
 			}
 
@@ -307,7 +307,7 @@ $getquickprint = $API->comm("/system/script/print", array("?.id" => "$qpid"));
                     </tr>
 <?php
 // get quick print
-$getquickprint = $API->comm("/system/script/print", array("?comment" => "QuickPrintMikhmon"));
+$getquickprint = $API->comm("/system/script/print", array("?comment" => "QuickPrintApp"));
 $TotalReg = count($getquickprint);
 for ($i = 0; $i < $TotalReg; $i++) {
   $quickprintdetails = $getquickprint[$i];

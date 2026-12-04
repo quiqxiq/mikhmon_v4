@@ -40,7 +40,7 @@ if ($livereport === 'disable') {
     try {
         mikhmon_require_schema();
         $db = mikhmon_database();
-        $sales = new \Mikhmon\Storage\SalesRepository($db);
+        $sales = new \App\Repositories\SalesRepository($db);
         $stats = $sales->stats($session);
 
         $_SESSION[$session . 'dincome'] = number_format($stats['today_sum'], $decimals, ',', '.');

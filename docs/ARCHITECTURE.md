@@ -8,14 +8,19 @@ Original Mikhmon by Laksamadi Guko (GPLv2).
 
 - Entry points (`index.php`, `admin.php`, `status/index.php`, `process/*.php`)
   bootstrap the kernel and dispatch a route. They must stay thin.
-- `src/Http` handles request/response, routing, views, auth and CSRF.
-- `src/Controllers` contains one controller per page/action.
+- `bootstrap/app.php` loads the environment, config and autoloader for every
+  entry point (legacy `include/bootstrap.php` is a temporary shim).
+- `app/Http` handles request/response, routing, views, auth and CSRF.
+- `app/Http/Controllers` contains one controller per page/action (added page by
+  page from Phase 5; `routes/web.php` + `routes/admin.php` are the route tables).
 - `resources/views` contains layouts, partials and reusable components.
-- `src/Storage` owns SQLite access (PDO, migrations, repositories).
-- `src/Sync` owns the streamed router -> snapshot -> sales pipeline.
-- `src/Router` owns RouterOS transport and connection policy.
-- `src/Support` contains small, framework-free helpers.
-- `bin/mikhmon` is the CLI (migrate, maintenance, sync, import).
+- `app/Database` owns SQLite access (PDO, migrations, migration runner).
+- `app/Repositories` owns the SQL queries and row mapping.
+- `app/Services/Sync` owns the streamed router -> snapshot -> sales pipeline.
+- `app/Services/Router` owns RouterOS transport and connection policy.
+- `app/Support` contains small, framework-free helpers.
+- `database/migrations` contains the SQL migrations.
+- `bin/mikhmon` is the CLI (migrate, maintenance, sync, import, queue, cron).
 
 ## Data flow
 

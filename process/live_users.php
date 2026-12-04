@@ -71,7 +71,7 @@ try {
 
     $allRows = array();
     $allProfiles = array();
-    $client = (new \Mikhmon\Router\RouterClientFactory(mikhmon_database()))->forSession($session);
+    $client = (new \App\Services\Router\RouterClientFactory(mikhmon_database()))->forSession($session);
     $client->connect();
     echo json_encode(array('type' => 'meta', 'source' => 'router', 'session' => $session)) . "\n";
     flush();

@@ -38,21 +38,21 @@ if ($session === '' || preg_match('/^[A-Za-z0-9_.-]+$/', $session) !== 1) {
     exit;
 }
 
-if ($action !== 'status' && !\Mikhmon\Http\Csrf::check($csrf)) {
+if ($action !== 'status' && !\App\Http\Csrf::check($csrf)) {
     http_response_code(403);
     echo json_encode(array('ok' => false, 'error' => 'csrf token tidak valid'));
     exit;
 }
 
 // The long-running endpoints do not need the PHP session lock.
-$csrfToken = \Mikhmon\Http\Csrf::token();
+$csrfToken = \App\Http\Csrf::token();
 session_write_close();
 
 set_time_limit(0);
 @ini_set('memory_limit', '256M');
 
 try {
-    $service = new \Mikhmon\Sync\SalesSyncService(mikhmon_database());
+    $service = new \App\Services\Sync\SalesSyncService(mikhmon_database());
     switch ($action) {
         case 'status':
             $result = $service->status($session);
@@ -122,7 +122,7 @@ try {
             echo json_encode($status, JSON_UNESCAPED_SLASHES);
             break;
         case 'prune_db':
-            $sales = new \Mikhmon\Storage\SalesRepository(mikhmon_database());
+            $sales = new \App\Repositories\SalesRepository(mikhmon_database());
             $count = $sales->pruneNotInSnapshot($session);
             $status = $service->status($session);
             $status['pruned'] = $count;

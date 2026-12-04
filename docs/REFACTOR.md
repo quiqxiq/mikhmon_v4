@@ -37,8 +37,8 @@ Key decisions:
 | Phase | Scope | Status |
 |---|---|---|
 | 0 | Guardrails: URL contract fixture + checker/test, file-size gate, quality tooling (PHPStan, PHP-CS-Fixer), docs | **done** |
-| 1 | Skeleton + namespace `App\` + move `src/` into `app/`, config/bootstrap/routes/database dirs | next |
-| 2 | `storage/` + `database/mikhmon.db` default, `storage:upgrade`, setup.sh, docs | pending |
+| 1 | Skeleton + namespace `App\` + move `src/` into `app/`, config/bootstrap/routes/database dirs | **done** |
+| 2 | `storage/` + `database/mikhmon.db` default, `storage:upgrade`, setup.sh, docs | next |
 | 3 | Blade layer (layouts/partials/components), Translator, legacy bridge; pilot pages | pending |
 | 4 | Jobs & queue (`jobs`/`failed_jobs`, `app/Queue`, `cron:run`), migrate sync/backup/maintenance | pending |
 | 5 | Page-by-page decomposition of legacy files (report, dashboard, hotspot, PPP, settings, endpoints) | pending |

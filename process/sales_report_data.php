@@ -44,25 +44,25 @@ try {
     $currency = isset($sessionRow['currency']) && $sessionRow['currency'] !== '' ? (string)$sessionRow['currency'] : 'Rp';
     $decimals = in_array(strtoupper($currency), array('RP', 'IDR', 'RP.'), true) ? 0 : 2;
 
-    $sales = new \Mikhmon\Storage\SalesRepository($db);
-    $service = new \Mikhmon\Sync\SalesSyncService($db);
+    $sales = new \App\Repositories\SalesRepository($db);
+    $service = new \App\Services\Sync\SalesSyncService($db);
 
-    $filterMeta = \Mikhmon\Support\SalesFilter::fromQuery($_GET);
+    $filterMeta = \App\Support\SalesFilter::fromQuery($_GET);
     $filter = $filterMeta['filter'];
-    $page = \Mikhmon\Support\Pagination::page(isset($_GET['page']) ? $_GET['page'] : 1);
-    $perPage = \Mikhmon\Support\Pagination::perPage(isset($_GET['per_page']) ? $_GET['per_page'] : 50);
+    $page = \App\Support\Pagination::page(isset($_GET['page']) ? $_GET['page'] : 1);
+    $perPage = \App\Support\Pagination::perPage(isset($_GET['per_page']) ? $_GET['per_page'] : 50);
 
     $data = $sales->paginate($session, $filter, $page, $perPage, 'date', 'desc');
     $stats = $sales->stats($session, $filterMeta['server'] !== '' ? $filterMeta['server'] : null);
     $status = $service->summary($session);
-    $cachedHotspot = \Mikhmon\Router\HotspotServerResolver::fromCache($session, true);
-    $serverOptions = \Mikhmon\Router\HotspotServerResolver::filterOptions(
+    $cachedHotspot = \App\Services\Router\HotspotServerResolver::fromCache($session, true);
+    $serverOptions = \App\Services\Router\HotspotServerResolver::filterOptions(
         $cachedHotspot['names'],
         $sales->serverNames($session),
         $filterMeta['server']
     );
 
-    $baseQuery = \Mikhmon\Support\SalesFilter::query($filterMeta, $session);
+    $baseQuery = \App\Support\SalesFilter::query($filterMeta, $session);
     $baseUrl = './?' . http_build_query($baseQuery);
 
     $rows = array();
@@ -85,7 +85,7 @@ try {
         'session' => $session,
         'currency' => $currency,
         'decimals' => $decimals,
-        'period_label' => \Mikhmon\Support\SalesFilter::label($filterMeta),
+        'period_label' => \App\Support\SalesFilter::label($filterMeta),
         'total' => (int)$data['total'],
         'sum' => (float)$data['sum'],
         'page' => (int)$data['page'],

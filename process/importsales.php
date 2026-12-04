@@ -25,7 +25,7 @@ set_time_limit(0);
 $session = isset($_POST['session']) ? (string)$_POST['session'] : '';
 $action = isset($_POST['action']) ? (string)$_POST['action'] : '';
 $runId = isset($_POST['run_id']) ? (int)$_POST['run_id'] : 0;
-$service = new \Mikhmon\Sync\SalesSyncService(mikhmon_database());
+$service = new \App\Services\Sync\SalesSyncService(mikhmon_database());
 try {
     if ($action === 'status') {
         echo json_encode($service->status($session), JSON_UNESCAPED_SLASHES);

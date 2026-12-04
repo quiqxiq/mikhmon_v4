@@ -10,8 +10,8 @@
 if (!function_exists('mikhmon_webhook_public_url')) {
     function mikhmon_webhook_public_url(): string
     {
-        $value = class_exists('\\Mikhmon\\Support\\Config')
-            ? (string)\Mikhmon\Support\Config::get('MIKHMON_PUBLIC_URL', '')
+        $value = class_exists('\\App\\Support\\Config')
+            ? (string)\App\Support\Config::get('MIKHMON_PUBLIC_URL', '')
             : (string)getenv('MIKHMON_PUBLIC_URL');
         $value = trim($value);
         if ($value === '') {
@@ -85,7 +85,7 @@ if (!function_exists('mikhmon_webhook_snippet')) {
         $tls = stripos($url, 'https://') === 0 ? ' check-certificate=no' : '';
         return ':local mmwhurl "' . $quote($url) . '"; '
             . ':local mmwhtoken "' . $quote($token) . '"; '
-            . ':do { /tool fetch url=$mmwhurl http-method=post http-header-field="X-Mikhmon-Token: $mmwhtoken" http-data=$sname' . $tls . ' keep-result=no; } '
+            . ':do { /tool fetch url=$mmwhurl http-method=post http-header-field="X-App-Token: $mmwhtoken" http-data=$sname' . $tls . ' keep-result=no; } '
             . 'on-error={ :log warning "mikhmon webhook gagal; record tetap ditulis ke script" }; ';
     }
 }

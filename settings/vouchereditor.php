@@ -123,7 +123,7 @@ textarea{
 	    					</td>
 						</tr>
 						</table>
-	        	<textarea class="bg-dark" id="editorMikhmon" name="editor" style="width:100%" height="700">
+	        	<textarea class="bg-dark" id="editorApp" name="editor" style="width:100%" height="700">
 						<?php if ($telplate == "default") {
 						echo file_get_contents('./voucher/template.php');
 					} elseif ($telplate == "thermal") {

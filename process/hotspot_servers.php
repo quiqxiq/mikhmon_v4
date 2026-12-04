@@ -36,16 +36,16 @@ try {
         exit;
     }
 
-    $res = \Mikhmon\Router\HotspotServerResolver::fetchAndCache($session);
+    $res = \App\Services\Router\HotspotServerResolver::fetchAndCache($session);
     $dbServers = array();
     try {
         mikhmon_require_schema();
-        $sales = new \Mikhmon\Storage\SalesRepository(mikhmon_database());
+        $sales = new \App\Repositories\SalesRepository(mikhmon_database());
         $dbServers = $sales->serverNames($session);
     } catch (Throwable $ignored) {
     }
 
-    $options = \Mikhmon\Router\HotspotServerResolver::filterOptions($res['names'], $dbServers);
+    $options = \App\Services\Router\HotspotServerResolver::filterOptions($res['names'], $dbServers);
     echo json_encode(array(
         'ok' => true,
         'session' => $session,

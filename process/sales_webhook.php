@@ -3,7 +3,7 @@
  * On-login sales webhook.
  *
  * RouterOS calls this endpoint after a successful voucher login. The body is
- * the raw sales record name. The session token is sent in X-Mikhmon-Token.
+ * the raw sales record name. The session token is sent in X-App-Token.
  * The endpoint is idempotent because sales_records has UNIQUE(session,name).
  */
 header('Content-Type: application/json; charset=utf-8');
@@ -58,12 +58,12 @@ if (!is_string($record) || trim($record) === '') {
     $record = isset($_POST['record']) ? (string)$_POST['record'] : '';
 }
 $record = trim($record);
-if ($record === '' || !\Mikhmon\Support\RecordParser::isSalesRecord($record, 'mikhmon')) {
+if ($record === '' || !\App\Support\RecordParser::isSalesRecord($record, 'mikhmon')) {
     http_response_code(422);
     echo json_encode(array('ok' => false, 'error' => 'record tidak valid'));
     exit;
 }
-$parsed = \Mikhmon\Support\RecordParser::parse($record);
+$parsed = \App\Support\RecordParser::parse($record);
 if ($parsed === null) {
     http_response_code(422);
     echo json_encode(array('ok' => false, 'error' => 'record tidak dapat diparse'));
@@ -72,7 +72,7 @@ if ($parsed === null) {
 
 try {
     $db = mikhmon_database();
-    $sales = new \Mikhmon\Storage\SalesRepository($db);
+    $sales = new \App\Repositories\SalesRepository($db);
     $inserted = $sales->insertParsed($resolvedName, $record, $parsed, 'webhook', 'mikhmon', $resolvedId);
     echo json_encode(array('ok' => true, 'inserted' => (bool)$inserted, 'session' => $resolvedName, 'session_id' => $resolvedId));
 } catch (Throwable $e) {

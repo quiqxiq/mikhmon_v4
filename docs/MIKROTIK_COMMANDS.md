@@ -9,12 +9,12 @@ Dokumen ini merangkum seluruh **RouterOS API command** dan **script RouterOS** y
 
 ## 1. Daftar Command RouterOS API
 
-Seluruh komunikasi ke MikroTik dilakukan melalui RouterOS API (`lib/routeros_api.class.php` dan `src/Router/NativeRouterClient.php`).
+Seluruh komunikasi ke MikroTik dilakukan melalui RouterOS API (`lib/routeros_api.class.php` dan `app/Services/Router/NativeRouterClient.php`).
 
 ### A. Autentikasi, Sistem, Logging & Interface
 | Command | Tujuan | Sumber |
 |---|---|---|
-| `/login` | Autentikasi sesi RouterOS API (legacy & modern challenge/plaintext) | `lib/routeros_api.class.php`, `src/Router/NativeRouterClient.php` |
+| `/login` | Autentikasi sesi RouterOS API (legacy & modern challenge/plaintext) | `lib/routeros_api.class.php`, `app/Services/Router/NativeRouterClient.php` |
 | `/system/identity/print` | Mengambil nama identitas router | `settings/sessions.php` |
 | `/system/clock/print` | Mengambil tanggal & jam router untuk dashboard | `dashboard/home.php`, `dashboard/aload.php` |
 | `/system/resource/print` | Mengambil CPU, RAM, uptime, board, dan versi RouterOS (termasuk deteksi ROS 6 vs ROS 7 di `mikhmon_is_ros6()`) | `dashboard/home.php`, `dashboard/aload.php`, `include/mikhmon_scripts.php` |
@@ -49,9 +49,9 @@ Seluruh komunikasi ke MikroTik dilakukan melalui RouterOS API (`lib/routeros_api
 ### C. User Profile, Queue, IP Pool, DHCP & ARP
 | Command | Tujuan | Sumber |
 |---|---|---|
-| `/ip/hotspot/user/profile/print` | Membaca profil hotspot (termasuk script `on-login`) | `hotspot/userprofile.php`, `hotspot/userprofilebyname.php`, `src/Router/OnloginUpgrader.php` |
+| `/ip/hotspot/user/profile/print` | Membaca profil hotspot (termasuk script `on-login`) | `hotspot/userprofile.php`, `hotspot/userprofilebyname.php`, `app/Services/Router/OnloginUpgrader.php` |
 | `/ip/hotspot/user/profile/add` | Membuat profil hotspot baru beserta `on-login` | `hotspot/adduserprofile.php` |
-| `/ip/hotspot/user/profile/set` | Memperbarui profil hotspot / meng-upgrade `on-login` | `hotspot/userprofilebyname.php`, `src/Router/OnloginUpgrader.php` |
+| `/ip/hotspot/user/profile/set` | Memperbarui profil hotspot / meng-upgrade `on-login` | `hotspot/userprofilebyname.php`, `app/Services/Router/OnloginUpgrader.php` |
 | `/ip/hotspot/user/profile/remove` | Menghapus profil hotspot | `process/removeuserprofile.php` |
 | `/queue/simple/print` | Mengambil daftar parent queue untuk form profil | `hotspot/adduserprofile.php`, `hotspot/userprofilebyname.php` |
 | `/queue/simple/remove` | Menghapus simple queue terkait | `process/removeuprofile.php` |
@@ -64,10 +64,10 @@ Seluruh komunikasi ke MikroTik dilakukan melalui RouterOS API (`lib/routeros_api
 ### D. System Script & Scheduler (Laporan Penjualan, Quick Print, Expiry)
 | Command | Tujuan | Sumber |
 |---|---|---|
-| `/system/script/print` | Membaca record penjualan (`comment=mikhmon`), template quick print, atau `count-only` | `src/Sync/Scanner.php`, `src/Sync/SalesSyncService.php`, `process/live_sales.php`, `hotspot/listquickprint.php` |
+| `/system/script/print` | Membaca record penjualan (`comment=mikhmon`), template quick print, atau `count-only` | `app/Services/Sync/Scanner.php`, `app/Services/Sync/SalesSyncService.php`, `process/live_sales.php`, `hotspot/listquickprint.php` |
 | `/system/script/add` | Menambah entri Quick Print (atau dipanggil dari `on-login` untuk mencatat penjualan) | `hotspot/listquickprint.php`, `include/mikhmon_scripts.php` |
 | `/system/script/set` | Memperbarui entri Quick Print | `hotspot/listquickprint.php` |
-| `/system/script/remove` | Menghapus record penjualan setelah import/hapus data, atau menghapus Quick Print | `src/Sync/ImportedSalesCleaner.php`, `src/Sync/SalesSyncService.php`, `report/selling.php`, `hotspot/listquickprint.php` |
+| `/system/script/remove` | Menghapus record penjualan setelah import/hapus data, atau menghapus Quick Print | `app/Services/Sync/ImportedSalesCleaner.php`, `app/Services/Sync/SalesSyncService.php`, `report/selling.php`, `hotspot/listquickprint.php` |
 | `/system/scheduler/print` | Membaca scheduler monitor profil (`Monitor Profile ...`) | `hotspot/userprofilebyname.php`, `hotspot/userprofile.php` |
 | `/system/scheduler/add` | Menambah scheduler background expiry profil | `hotspot/adduserprofile.php`, `hotspot/userprofilebyname.php` |
 | `/system/scheduler/set` | Memperbarui scheduler background expiry profil | `hotspot/adduserprofile.php`, `hotspot/userprofilebyname.php` |
@@ -305,7 +305,7 @@ Dihasilkan oleh `mikhmon_v3_bgservice_script()` (`include/mikhmon_scripts.php`) 
 
 ### E. Script Upgrade `on-login` Profil Lama (`OnloginUpgrader`)
 
-`src/Router/OnloginUpgrader.php` menyisipkan snippet pencarian server (`serverLookupSnippet()`) ke profil Mikhmon lama tanpa menyentuh custom script lain, serta menyimpan backup JSON sebelum perubahan untuk rollback:
+`app/Services/Router/OnloginUpgrader.php` menyisipkan snippet pencarian server (`serverLookupSnippet()`) ke profil Mikhmon lama tanpa menyentuh custom script lain, serta menyimpan backup JSON sebelum perubahan untuk rollback:
 
 ```routeros
 :local mmsrv "";

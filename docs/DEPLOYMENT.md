@@ -112,8 +112,9 @@ If cPanel only allows `public_html`, install under:
 
 and open `https://example.com/mikhmon/`.
 
-The root `.htaccess` protects `data/`, `src/`, `vendor/`, `tests/`,
-`migrations/`, `bin/`, and `resources/` from HTTP access.
+The root `.htaccess` protects `app/`, `bootstrap/`, `config/`, `database/`,
+`routes/`, `storage/`, `data/`, `vendor/`, `tests/`, `bin/`, and `resources/`
+from HTTP access.
 
 ## 5. Install dependencies
 

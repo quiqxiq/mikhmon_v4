@@ -47,9 +47,9 @@ if (session_status() === PHP_SESSION_ACTIVE) {
 
 	$allprofiles = $getprofile;
 	$totalProfiles = count($allprofiles);
-	$page = \Mikhmon\Support\Pagination::page(isset($_GET['page']) ? $_GET['page'] : 1);
-	$perPage = \Mikhmon\Support\Pagination::perPage(isset($_GET['per_page']) ? $_GET['per_page'] : 50);
-	$pages = \Mikhmon\Support\Pagination::pages($totalProfiles, $perPage);
+	$page = \App\Support\Pagination::page(isset($_GET['page']) ? $_GET['page'] : 1);
+	$perPage = \App\Support\Pagination::perPage(isset($_GET['per_page']) ? $_GET['per_page'] : 50);
+	$pages = \App\Support\Pagination::pages($totalProfiles, $perPage);
 	if ($page > $pages) { $page = $pages; }
 	$getprofile = array_slice($allprofiles, ($page - 1) * $perPage, $perPage);
 	$TotalReg = count($getprofile);

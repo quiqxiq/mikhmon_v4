@@ -45,18 +45,18 @@ if (!function_exists('mikhmon_safe_session_row')) {
 }
 
 if (!function_exists('mikhmon_safe_router_client')) {
-    function mikhmon_safe_router_client(string $session, bool $fast = false): \Mikhmon\Router\RouterClientInterface
+    function mikhmon_safe_router_client(string $session, bool $fast = false): \App\Services\Router\RouterClientInterface
     {
         $row = mikhmon_safe_session_row($session);
         if (!is_array($row)) {
-            throw new \Mikhmon\Router\RouterException('router session not found: ' . $session);
+            throw new \App\Services\Router\RouterException('router session not found: ' . $session);
         }
 
         if (!function_exists('decrypt')) {
             require_once dirname(__DIR__) . '/lib/routeros_api.class.php';
         }
 
-        $target = \Mikhmon\Router\RouterTarget::fromString(
+        $target = \App\Services\Router\RouterTarget::fromString(
             isset($row['ip_host']) ? (string)$row['ip_host'] : '',
             isset($row['port_host']) ? (int)$row['port_host'] : 8728
         );
@@ -76,7 +76,7 @@ if (!function_exists('mikhmon_safe_router_client')) {
                 'read_timeout' => 300,
                 'debug' => false,
             );
-        return new \Mikhmon\Router\NativeRouterClient(
+        return new \App\Services\Router\NativeRouterClient(
             $target,
             isset($row['user_host']) ? (string)$row['user_host'] : '',
             $password,
@@ -90,7 +90,7 @@ if (!function_exists('mikhmon_session_cache_scope')) {
     {
         try {
             if (function_exists('mikhmon_database')) {
-                return \Mikhmon\Storage\SessionResolver::cacheScope(mikhmon_database(), $session);
+                return \App\Repositories\SessionResolver::cacheScope(mikhmon_database(), $session);
             }
         } catch (Throwable $e) {
             // Fall back to session name string.
@@ -261,10 +261,10 @@ if (!function_exists('mikhmon_live_sales_rows')) {
                 $res = $client->stream('/system/script/print', array('.proplist' => '.id,name,comment'), function (array $row) use (&$all, &$invalid) {
                     $name = isset($row['name']) ? (string)$row['name'] : '';
                     $comment = isset($row['comment']) ? (string)$row['comment'] : '';
-                    if ($name === '' || !\Mikhmon\Support\RecordParser::isSalesRecord($name, $comment)) {
+                    if ($name === '' || !\App\Support\RecordParser::isSalesRecord($name, $comment)) {
                         return true;
                     }
-                    $parsed = \Mikhmon\Support\RecordParser::parse($name);
+                    $parsed = \App\Support\RecordParser::parse($name);
                     if ($parsed === null) {
                         $invalid++;
                         return true;

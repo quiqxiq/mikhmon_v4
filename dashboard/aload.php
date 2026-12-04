@@ -234,13 +234,13 @@ include('../lang/'.$langid.'.php');
 <?php
 } else if ($load == "servers") {
   try {
-    $serverLookup = \Mikhmon\Router\HotspotServerResolver::fetchAndCache((string)$session, 300);
+    $serverLookup = \App\Services\Router\HotspotServerResolver::fetchAndCache((string)$session, 300);
     if (empty($serverLookup['names']) && !empty($serverLookup['error'])) {
       throw new \RuntimeException((string)$serverLookup['error']);
     }
 
     $dashSalesStats = array();
-    $salesRepo = new \Mikhmon\Storage\SalesRepository(mikhmon_database());
+    $salesRepo = new \App\Repositories\SalesRepository(mikhmon_database());
     foreach ($salesRepo->serverStats((string)$session) as $row) {
       $dashSalesStats[(string)$row['server_name']] = $row;
     }
@@ -263,7 +263,7 @@ include('../lang/'.$langid.'.php');
     $dash_spr_fmt = function ($v) use ($currency, $dash_spr_dec) {
       return $currency . ' ' . number_format((float)$v, $dash_spr_dec, ',', '.');
     };
-    \Mikhmon\Http\View::render('components/server-cards', array(
+    \App\Http\View::render('components/server-cards', array(
       'rows' => $serverRows,
       'formatMoney' => $dash_spr_fmt,
       'session' => $session,
@@ -286,7 +286,7 @@ include('../lang/'.$langid.'.php');
 
     $pppSecretsRaw = $API->comm("/ppp/secret/print", array(".proplist" => ".id,name"));
     $pppActiveRaw = $API->comm("/ppp/active/print", array(".proplist" => ".id,name"));
-    $pppDiff = \Mikhmon\Support\PppStatus::diffNonActive(
+    $pppDiff = \App\Support\PppStatus::diffNonActive(
       is_array($pppSecretsRaw) ? $pppSecretsRaw : array(),
       is_array($pppActiveRaw) ? $pppActiveRaw : array()
     );

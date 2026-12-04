@@ -34,10 +34,10 @@ $session = isset($_GET['session']) ? $_GET['session'] : '';
 
 $idbl = isset($_GET['idbl']) ? (string)$_GET['idbl'] : '';
 $serverFilter = isset($_GET['server']) ? trim((string)$_GET['server']) : '';
-$monthKey = \Mikhmon\Support\RecordParser::monthKeyFromBucket($idbl);
+$monthKey = \App\Support\RecordParser::monthKeyFromBucket($idbl);
 if ($monthKey === null) {
   $monthKey = date('Y-m');
-  $idbl = (string)\Mikhmon\Support\RecordParser::bucketFromMonthKey($monthKey);
+  $idbl = (string)\App\Support\RecordParser::bucketFromMonthKey($monthKey);
 }
 $thisM = substr($idbl, 0, 3);
 $thisY = substr($idbl, -4);
@@ -48,7 +48,7 @@ $resume_total_sum = 0.0;
 $resume_db_error = '';
 try {
   mikhmon_require_schema();
-  $resume_sales = new \Mikhmon\Storage\SalesRepository(mikhmon_database());
+  $resume_sales = new \App\Repositories\SalesRepository(mikhmon_database());
   if ($resume_sales->count($session) > 0) {
     $daily_rows = $resume_sales->daily($session, $monthKey, $serverFilter !== '' ? $serverFilter : null);
   } else {

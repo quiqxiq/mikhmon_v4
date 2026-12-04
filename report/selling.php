@@ -33,7 +33,7 @@ if ((!isset($areload) || !is_numeric($areload) || (int)$areload <= 0) && !empty(
 $currency = isset($currency) && $currency !== '' ? (string)$currency : 'Rp';
 $decimals = in_array(strtoupper($currency), array('RP', 'IDR', 'RP.'), true) ? 0 : 2;
 
-$filterMeta = \Mikhmon\Support\SalesFilter::fromQuery($_GET);
+$filterMeta = \App\Support\SalesFilter::fromQuery($_GET);
 $filter = $filterMeta['filter'];
 $dateKey = $filterMeta['date_key'];
 $dateFrom = $filterMeta['date_from'];
@@ -43,15 +43,15 @@ $monthName = $filterMeta['month_name'];
 $year = $filterMeta['year'];
 $q = $filterMeta['q'];
 $serverFilter = $filterMeta['server'];
-$page = \Mikhmon\Support\Pagination::page(isset($_GET['page']) ? $_GET['page'] : 1);
-$perPage = \Mikhmon\Support\Pagination::perPage(isset($_GET['per_page']) ? $_GET['per_page'] : 50);
+$page = \App\Support\Pagination::page(isset($_GET['page']) ? $_GET['page'] : 1);
+$perPage = \App\Support\Pagination::perPage(isset($_GET['per_page']) ? $_GET['per_page'] : 50);
 
 $autoReloadSeconds = isset($areload) && (int)$areload > 0 ? (int)$areload : 10;
 $autoReloadMs = max(1000, $autoReloadSeconds * 1000);
-$csrf = \Mikhmon\Http\Csrf::token();
-$baseQuery = \Mikhmon\Support\SalesFilter::query($filterMeta, $session);
+$csrf = \App\Http\Csrf::token();
+$baseQuery = \App\Support\SalesFilter::query($filterMeta, $session);
 $baseUrl = './?' . http_build_query($baseQuery);
-$periodLabel = \Mikhmon\Support\SalesFilter::label($filterMeta);
+$periodLabel = \App\Support\SalesFilter::label($filterMeta);
 
 $dbError = '';
 $db = null;
@@ -67,8 +67,8 @@ $dbSessionCount = 0;
 try {
     mikhmon_require_schema();
     $db = mikhmon_database();
-    $sales = new \Mikhmon\Storage\SalesRepository($db);
-    $service = new \Mikhmon\Sync\SalesSyncService($db);
+    $sales = new \App\Repositories\SalesRepository($db);
+    $service = new \App\Services\Sync\SalesSyncService($db);
 
     $data = $sales->paginate($session, $filter, $page, $perPage, 'date', 'desc');
     $stats = $sales->stats($session, $serverFilter !== '' ? $serverFilter : null);
@@ -80,15 +80,15 @@ try {
     $dbError = $e->getMessage();
 }
 
-$cachedHotspot = \Mikhmon\Router\HotspotServerResolver::fromCache($session, true);
-$serverOptions = \Mikhmon\Router\HotspotServerResolver::filterOptions($cachedHotspot['names'], $serverNames, $serverFilter);
+$cachedHotspot = \App\Services\Router\HotspotServerResolver::fromCache($session, true);
+$serverOptions = \App\Services\Router\HotspotServerResolver::filterOptions($cachedHotspot['names'], $serverNames, $serverFilter);
 
 $filterTotal = (int)$data['total'];
 $filterSum = (float)$data['sum'];
 $filterAvg = $filterTotal > 0 ? $filterSum / $filterTotal : 0.0;
 $delta = $stats['month_sum'] - $stats['prev_sum'];
 $deltaPct = $stats['prev_sum'] > 0 ? ($delta / $stats['prev_sum'] * 100) : ($stats['month_sum'] > 0 ? 100 : 0);
-$monthOptions = \Mikhmon\Support\SalesFilter::months();
+$monthOptions = \App\Support\SalesFilter::months();
 $yearOptions = array_values(array_unique(array_merge($yearKeys, array(date('Y')))));
 rsort($yearOptions);
 $useLiveFallback = ($dbError !== '') || ($dbSessionCount === 0);
@@ -97,7 +97,7 @@ $useLiveFallback = ($dbError !== '') || ($dbSessionCount === 0);
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_data'])) {
     @set_time_limit(0);
     $notice = '';
-    if (!\Mikhmon\Http\Csrf::check(isset($_POST['csrf']) ? (string)$_POST['csrf'] : null)) {
+    if (!\App\Http\Csrf::check(isset($_POST['csrf']) ? (string)$_POST['csrf'] : null)) {
         $notice = 'csrf';
     } elseif ($service === null) {
         $notice = 'db_error';

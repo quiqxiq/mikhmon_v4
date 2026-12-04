@@ -173,11 +173,11 @@ if (session_status() === PHP_SESSION_ACTIVE) {
     if ($isRos6) {
       $onlogin = mikhmon_v3_compact_onlogin($price, $validity, $name, $mmWebhookPart, $lock, $mode, $expmode, $sprice, $getlock);
     } else {
-      if (!class_exists('\\Mikhmon\\Router\\OnloginUpgrader')) {
+      if (!class_exists('\\App\\Services\\Router\\OnloginUpgrader')) {
         require_once __DIR__ . '/../include/bootstrap.php';
       }
       $record = '; :local mac $"mac-address"; :local time [/system clock get time ]; '
-        . \Mikhmon\Router\OnloginUpgrader::serverLookupSnippet()
+        . \App\Services\Router\OnloginUpgrader::serverLookupSnippet()
         . ':local sname "$legacy-|-$time-|-$user-|-'.$price.'-|-$address-|-$mac-|-' . $validity . '-|-'.$name.'-|-$comment|#MMSRV1#|$mmsrv"; /system script add name=$sname owner="$monthname$year" source=$legacy comment=mikhmon; ' . $mmWebhookPart;
       $onlogin = mikhmon_v3_onlogin_script($expmode, $price, $validity, $sprice, $getlock, $mode, $record, $lock);
     }

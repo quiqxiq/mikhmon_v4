@@ -50,7 +50,7 @@ if ($session === '' || preg_match('/^[A-Za-z0-9_.-]+$/', $session) !== 1) {
     exit;
 }
 
-if (!\Mikhmon\Http\Csrf::check($csrf)) {
+if (!\App\Http\Csrf::check($csrf)) {
     http_response_code(403);
     $emitLine(array('type' => 'error', 'error' => 'csrf token tidak valid'));
     exit;
@@ -60,7 +60,7 @@ if (!\Mikhmon\Http\Csrf::check($csrf)) {
 session_write_close();
 
 try {
-    $service = new \Mikhmon\Sync\SalesSyncService(mikhmon_database());
+    $service = new \App\Services\Sync\SalesSyncService(mikhmon_database());
     $service->streamSync(
         $session,
         array('delete_after_import' => $deleteAfter),

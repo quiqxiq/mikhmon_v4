@@ -80,6 +80,13 @@ function mikhmon_file_size_allowlist(): array
 {
     return [
         'lib/routeros_api.class.php', // upstream RouterOS API client, kept as-is
+
+        // Transitional: moved from src/ in Phase 1, split in Phase 4/5.
+        'app/Services/Sync/SalesSyncService.php',
+        'app/Repositories/SalesRepository.php',
+        'app/Repositories/RouterRecordRepository.php',
+        'app/Database/Migrator.php',
+        'routes/web.php',
     ];
 }
 

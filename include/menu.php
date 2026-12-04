@@ -261,9 +261,9 @@ if($idleto != "disable"){
 <?php if (($id == "settings" && ($session == "new" || preg_match('/^new-[0-9]+$/', (string)$session))) || ($id == "settings" && ($router == "new" || preg_match('/^new-[0-9]+$/', (string)$router)))) {
 }else if ($id == "settings" || $id == "editor"|| $id == "uplogo" || $id == "connect"){
 ?>  
-  <div class="menu text-center align-middle card-header" style="border-radius:0;"><h3 id="MikhmonSession"><?= $session; ?></h3></div>
+  <div class="menu text-center align-middle card-header" style="border-radius:0;"><h3 id="AppSession"><?= $session; ?></h3></div>
   <a class="connect menu <?= $shome; ?>" id="<?= $session; ?>&c=settings"><i class='fa fa-tachometer'></i> <?= $_dashboard ?></a>
-  <a  href="./admin.php?id=settings&session=<?= $session; ?>" class="menu <?= $ssettings; ?>" title="Mikhmon Settings"><i class='fa fa-gear'></i> <?= $_session_settings ?></a>
+  <a  href="./admin.php?id=settings&session=<?= $session; ?>" class="menu <?= $ssettings; ?>" title="App Settings"><i class='fa fa-gear'></i> <?= $_session_settings ?></a>
   <a href="./admin.php?id=uplogo&session=<?= $session; ?>" class="menu <?= $suplogo; ?>"><i class="fa fa-upload "></i> <?= $_upload_logo ?></a>
   <a href="./admin.php?id=editor&template=default&session=<?= $session; ?>" class="menu <?= $seditor; ?>"><i class="fa fa-edit"></i> <?= $_template_editor ?></a>
   <div class="menu spa"></div>
@@ -315,7 +315,7 @@ if (file_exists('./info.php')) { include('./info.php'); }
     ?>
   </select>
   <select class="connect optfa ses text-right mr-t-10 pd-5">
-    <option id="MikhmonSession" value="<?= $session; ?>"><?= $hotspotname; ?></option>
+    <option id="AppSession" value="<?= $session; ?>"><?= $hotspotname; ?></option>
       <?php
       foreach (mikhmon_sessions_all() as $sesname) {
         $sesname = (string)$sesname;
