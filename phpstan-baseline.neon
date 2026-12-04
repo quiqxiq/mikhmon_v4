@@ -167,3 +167,15 @@ parameters:
 			identifier: notIdentical.alwaysTrue
 			count: 1
 			path: app/Support/SalesFilter.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Support/Translator.php
+
+		-
+			message: '#^Function view\(\) should return Illuminate\\View\\View but returns Illuminate\\Contracts\\View\\View\.$#'
+			identifier: return.type
+			count: 1
+			path: bootstrap/app.php

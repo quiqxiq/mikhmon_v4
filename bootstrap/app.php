@@ -23,6 +23,7 @@ if (PHP_SAPI !== 'cli') {
 require_once $mikhmon_base . '/lib/webhook.php';
 \App\Support\Log::init();
 @date_default_timezone_set(\App\Support\Config::timezone());
+\App\Providers\ViewServiceProvider::boot();
 
 if (!function_exists('mikhmon_database')) {
     function mikhmon_database(): \App\Database\Database
@@ -47,6 +48,29 @@ if (!function_exists('mikhmon_require_schema')) {
         if (!$migrator->isCurrent()) {
             throw new RuntimeException('Database schema is not migrated. Run: bin/mikhmon db:migrate --backup');
         }
+    }
+}
+
+if (!function_exists('view')) {
+    /**
+     * Render a Blade view.
+     *
+     * @param array<string,mixed> $data
+     */
+    function view(string $view, array $data = []): \Illuminate\View\View
+    {
+        return \App\Providers\ViewServiceProvider::factory()->make($view, $data);
+    }
+}
+
+if (!function_exists('t')) {
+    /**
+     * Translate a legacy language key (for example `t('_please_login')`).
+     */
+    function t(string $key, string $default = ''): string
+    {
+        $value = \App\Support\Translator::get($key, $default);
+        return is_string($value) ? $value : (string)$value;
     }
 }
 

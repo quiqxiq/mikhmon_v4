@@ -4,14 +4,15 @@
   "type": "project",
   "license": "GPL-2.0-or-later",
   "require": {
-    "php": "^7.4 || ^8.0",
+    "php": "^8.1",
+    "ext-json": "*",
     "ext-pdo": "*",
     "ext-pdo_sqlite": "*",
-    "ext-json": "*",
+    "illuminate/view": "^10.0",
     "monolog/monolog": "^2.9",
-    "vlucas/phpdotenv": "^5.6",
     "symfony/console": "^5.4",
-    "symfony/process": "^5.4"
+    "symfony/process": "^5.4",
+    "vlucas/phpdotenv": "^5.6"
   },
   "require-dev": {
     "friendsofphp/php-cs-fixer": "^3.64",
@@ -31,7 +32,7 @@
   "config": {
     "sort-packages": true,
     "platform": {
-      "php": "7.4.33"
+      "php": "8.1.0"
     }
   },
   "scripts": {
