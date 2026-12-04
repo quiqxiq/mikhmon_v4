@@ -31,7 +31,7 @@ bin/mikhmon sync:run --session=<router> --month=nov2026
 bin/mikhmon sync:status --session=<router>         # JSON, no router connection
 bin/mikhmon sync:worker --run-id=<id>              # background worker
 bin/mikhmon db:maintenance --backup --vacuum --optimize --check
-bin/mikhmon db:import-legacy --from=data/mikhmon.db.backup
+bin/mikhmon db:import-legacy --from=storage/backups/mikhmon.db.backup
 bin/mikhmon db:clear-sales --session=<router> --yes   # local DB only, router untouched
 ```
 
@@ -64,7 +64,7 @@ existing profiles safely:
 ```bash
 bin/mikhmon router:onlogin-upgrade --session=<router>          # dry run
 bin/mikhmon router:onlogin-upgrade --session=<router> --apply  # backup + apply
-bin/mikhmon router:onlogin-rollback --session=<router> --file=data/backups/onlogin-....json
+bin/mikhmon router:onlogin-rollback --session=<router> --file=storage/backups/onlogin-....json
 ```
 
 Old records have `server_name=''` and can be filtered with

@@ -17,6 +17,7 @@ cd "$ROOT" || exit 1
 PHP_BIN="${PHP_BIN:-php}"
 IMPORT_DB=""
 SYNC_SESSION=""
+UPGRADE_STORAGE=0
 SKIP_COMPOSER=0
 SKIP_MIGRATE=0
 
@@ -26,6 +27,7 @@ Usage: bash setup.sh [options]
 
 Options:
   --import-db PATH   Import a clean Mikhmon SQLite database (mikhmon.db)
+  --upgrade-storage  Move legacy data/ (v4.x) to database/ + storage/
   --sync SESSION     Run initial router sync after migration
   --skip-composer    Do not run composer install
   --skip-migrate     Do not run database migration
@@ -39,6 +41,7 @@ USAGE
 while [ $# -gt 0 ]; do
   case "$1" in
     --import-db) IMPORT_DB="${2:-}"; shift 2 ;;
+    --upgrade-storage) UPGRADE_STORAGE=1; shift ;;
     --sync) SYNC_SESSION="${2:-}"; shift 2 ;;
     --skip-composer) SKIP_COMPOSER=1; shift ;;
     --skip-migrate) SKIP_MIGRATE=1; shift ;;
@@ -66,11 +69,15 @@ if ! "$PHP_BIN" -m | grep -qi 'mbstring'; then
   warn "mbstring is not enabled; Mikhmon may fail on non-ASCII text."
 fi
 
-info "Creating runtime data directories..."
-mkdir -p data/backups data/cache data/locks data/logs
-chmod 750 data 2>/dev/null || true
-chmod -R u+rwX data 2>/dev/null || true
-ok "data directory ready"
+info "Creating storage directories..."
+mkdir -p storage/app storage/framework/cache storage/framework/locks storage/framework/views storage/logs storage/backups database
+chmod 750 storage database 2>/dev/null || true
+chmod -R u+rwX storage database 2>/dev/null || true
+ok "storage and database directories ready"
+
+if [ -f data/mikhmon.db ] && [ ! -f database/mikhmon.db ]; then
+  warn "Legacy data/mikhmon.db detected. Run: $PHP_BIN bin/mikhmon storage:upgrade"
+fi
 
 if [ ! -f .env ]; then
   if [ -f .env.example ]; then
@@ -108,18 +115,24 @@ fi
 
 if [ -n "$IMPORT_DB" ]; then
   [ -f "$IMPORT_DB" ] || fail "Import database not found: $IMPORT_DB"
-  if [ -f data/mikhmon.db ]; then
-    BACKUP="data/backups/mikhmon-before-import-$(date +%Y%m%d-%H%M%S).db"
-    cp -p data/mikhmon.db "$BACKUP"
+  if [ -f database/mikhmon.db ]; then
+    BACKUP="storage/backups/mikhmon-before-import-$(date +%Y%m%d-%H%M%S).db"
+    cp -p database/mikhmon.db "$BACKUP"
     ok "Existing database backed up to $BACKUP"
   fi
   if printf '%s' "$IMPORT_DB" | grep -qi '\.gz$'; then
-    gzip -dc "$IMPORT_DB" > data/mikhmon.db || fail "Failed to extract $IMPORT_DB"
+    gzip -dc "$IMPORT_DB" > database/mikhmon.db || fail "Failed to extract $IMPORT_DB"
   else
-    cp -p "$IMPORT_DB" data/mikhmon.db || fail "Failed to copy $IMPORT_DB"
+    cp -p "$IMPORT_DB" database/mikhmon.db || fail "Failed to copy $IMPORT_DB"
   fi
-  chmod 640 data/mikhmon.db
-  ok "Database imported to data/mikhmon.db"
+  chmod 640 database/mikhmon.db
+  ok "Database imported to database/mikhmon.db"
+fi
+
+if [ "$UPGRADE_STORAGE" -eq 1 ]; then
+  info "Upgrading legacy data/ storage..."
+  "$PHP_BIN" bin/mikhmon storage:upgrade || fail "storage:upgrade failed"
+  ok "Storage upgraded"
 fi
 
 if [ "$SKIP_MIGRATE" -eq 0 ]; then
@@ -141,8 +154,8 @@ echo
 ok "Setup complete."
 echo "  URL        : https://your-domain/"
 echo "  Login      : mikhmon / 1234  (change it immediately)"
-echo "  Data       : $ROOT/data/mikhmon.db"
+echo "  Data       : $ROOT/database/mikhmon.db"
 echo "  Webhook    : set MIKHMON_PUBLIC_URL in .env, then save a hotspot profile once."
 echo "  Next       : set document root to $ROOT, enable HTTPS, add router, test Report/Users."
-echo "  Security   : verify /data/mikhmon.db returns 403/404."
+echo "  Security   : verify /database/mikhmon.db returns 403/404."
 echo "  Docs       : docs/DEPLOYMENT.md"

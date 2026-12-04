@@ -18,7 +18,6 @@ final class Config
 
     /** @var array<string,mixed> */
     private static $defaults = [
-        'MIKHMON_DB_PATH' => 'data/mikhmon.db',
         'MIKHMON_PUBLIC_URL' => '',
         'MIKHMON_ROUTER_TRANSPORT' => 'native',
         'MIKHMON_SYNC_WORKER' => 'auto',
@@ -100,22 +99,66 @@ final class Config
         return in_array(strtolower((string)$value), ['1', 'true', 'yes', 'on'], true);
     }
 
+    /**
+     * SQLite database path.
+     *
+     * MIKHMON_DB_PATH always wins (existing deployments keep their path).
+     * Otherwise the new location is database/mikhmon.db; deployments upgraded
+     * from v4.x that still have data/mikhmon.db keep using it until
+     * `bin/mikhmon storage:upgrade` is run.
+     */
     public static function dbPath(): string
     {
-        $path = (string)self::get('MIKHMON_DB_PATH', 'data/mikhmon.db');
+        $configured = trim((string)self::get('MIKHMON_DB_PATH', ''));
+        if ($configured !== '') {
+            $path = $configured;
+        } else {
+            $path = 'database/mikhmon.db';
+            if (!is_file(self::baseDir() . '/database/mikhmon.db')
+                && is_file(self::baseDir() . '/data/mikhmon.db')
+            ) {
+                $path = 'data/mikhmon.db';
+            }
+        }
         if (preg_match('#^(/|[A-Za-z]:[\\\\/])#', $path) !== 1) {
             $path = self::baseDir() . '/' . ltrim($path, '/');
         }
-        $dir = dirname($path);
-        if (!is_dir($dir)) {
-            @mkdir($dir, 0775, true);
-        }
+        self::ensureDirectory(dirname($path));
         return $path;
+    }
+
+    public static function storageDir(): string
+    {
+        return self::ensureDirectory(self::baseDir() . '/storage');
+    }
+
+    public static function cacheDir(): string
+    {
+        return self::ensureDirectory(self::storageDir() . '/framework/cache');
+    }
+
+    public static function lockDir(): string
+    {
+        return self::ensureDirectory(self::storageDir() . '/framework/locks');
+    }
+
+    public static function viewsDir(): string
+    {
+        return self::ensureDirectory(self::storageDir() . '/framework/views');
+    }
+
+    public static function backupDir(): string
+    {
+        return self::ensureDirectory(self::storageDir() . '/backups');
     }
 
     public static function logDir(): string
     {
-        $dir = self::baseDir() . '/data/logs';
+        return self::ensureDirectory(self::storageDir() . '/logs');
+    }
+
+    private static function ensureDirectory(string $dir): string
+    {
         if (!is_dir($dir)) {
             @mkdir($dir, 0775, true);
         }

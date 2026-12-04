@@ -1120,7 +1120,7 @@ final class SalesSyncService
         if (is_file($file)) {
             @unlink($file);
         }
-        $legacy = Config::baseDir() . '/data/cache/live-compare-' . hash('sha256', $session) . '.json';
+        $legacy = Config::cacheDir() . '/live-compare-' . hash('sha256', $session) . '.json';
         if ($legacy !== $file && is_file($legacy)) {
             @unlink($legacy);
         }
@@ -1129,7 +1129,7 @@ final class SalesSyncService
     private function compareCacheFile(string $session): string
     {
         $scope = SessionResolver::cacheScope($this->db, $session);
-        return Config::baseDir() . '/data/cache/live-compare-' . hash('sha256', $scope) . '.json';
+        return Config::cacheDir() . '/live-compare-' . hash('sha256', $scope) . '.json';
     }
 
     /**
@@ -1230,7 +1230,7 @@ final class SalesSyncService
     {
         $sid = SessionResolver::resolveId($this->db, $session);
         $lockKey = $sid > 0 ? ('id-' . $sid) : preg_replace('/[^A-Za-z0-9_-]/', '_', $session);
-        $dir = Config::baseDir() . '/data/locks';
+        $dir = Config::lockDir();
         if (!is_dir($dir)) {
             @mkdir($dir, 0775, true);
         }

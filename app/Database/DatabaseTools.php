@@ -8,10 +8,7 @@ final class DatabaseTools
 {
     public static function backup(Database $db): string
     {
-        $dir = dirname($db->path()) . '/backups';
-        if (!is_dir($dir)) {
-            @mkdir($dir, 0775, true);
-        }
+        $dir = \App\Support\Config::backupDir();
         $target = $dir . '/mikhmon-' . date('Ymd-His') . '.db';
         $pdo = $db->pdo();
         try {

@@ -3,7 +3,7 @@
  * App v3 SQLite storage layer (Phase 1).
  *
  * All data (admin account, routers/"sessions", sales records) lives in
- * SQLite at data/mikhmon.db. The legacy PHP-file storage in
+ * SQLite at database/mikhmon.db (legacy: data/mikhmon.db). The legacy PHP-file storage in
  * include/config.php is being phased out (a backup is kept in
  * data/config.php.bak; see MIGRATION_PLAN in .opencode/plan).
  *
@@ -17,7 +17,7 @@ function mikhmon_db()
     if ($db === null) {
         $path = class_exists('\\App\\Support\\Config')
             ? \App\Support\Config::dbPath()
-            : dirname(__DIR__) . '/data/mikhmon.db';
+            : (is_file(dirname(__DIR__) . '/data/mikhmon.db') ? dirname(__DIR__) . '/data/mikhmon.db' : dirname(__DIR__) . '/database/mikhmon.db');
         if (!is_dir(dirname($path))) {
             @mkdir(dirname($path), 0755, true);
         }

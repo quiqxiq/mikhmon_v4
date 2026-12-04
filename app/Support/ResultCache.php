@@ -171,7 +171,7 @@ final class ResultCache
 
     public static function dir(): string
     {
-        $dir = Config::baseDir() . '/data/cache';
+        $dir = Config::cacheDir();
         if (!is_dir($dir)) {
             @mkdir($dir, 0775, true);
         }
