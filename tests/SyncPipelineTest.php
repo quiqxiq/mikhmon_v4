@@ -1,5 +1,7 @@
 <?php
+
 declare(strict_types=1);
+
 namespace Mikhmon\Tests;
 
 use Mikhmon\Router\RouterClientInterface;
@@ -10,8 +12,8 @@ use Mikhmon\Storage\SalesRepository;
 use Mikhmon\Storage\SyncRunRepository;
 use Mikhmon\Sync\Importer;
 use Mikhmon\Sync\Reconciler;
-use Mikhmon\Sync\ScanResult;
 use Mikhmon\Sync\Scanner;
+use Mikhmon\Sync\ScanResult;
 use PHPUnit\Framework\TestCase;
 
 final class FakeRouterClient implements RouterClientInterface
@@ -20,24 +22,49 @@ final class FakeRouterClient implements RouterClientInterface
     private $rows;
     private $connected = false;
 
-    public function __construct(array $rows) { $this->rows = $rows; }
-    public function connect(): void { $this->connected = true; }
-    public function count(string $command, array $queries = array()): int { return count($this->rows); }
+    public function __construct(array $rows)
+    {
+        $this->rows = $rows;
+    }
+    public function connect(): void
+    {
+        $this->connected = true;
+    }
+    public function count(string $command, array $queries = []): int
+    {
+        return count($this->rows);
+    }
     public function stream(string $command, array $attributes, callable $onRow, ?float $timeout = null): ScanResult
     {
         $result = new ScanResult();
         $n = 0;
         foreach ($this->rows as $row) {
             $n++;
-            if ($onRow($row) === false) { $result->ok = false; $result->error = 'cancelled'; break; }
+            if ($onRow($row) === false) {
+                $result->ok = false;
+                $result->error = 'cancelled';
+                break;
+            }
         }
         $result->seen = $n;
         return $result;
     }
-    public function command(string $command, array $attributes = array()): array { return array(); }
-    public function close(): void { $this->connected = false; }
-    public function isConnected(): bool { return $this->connected; }
-    public function lastError(): string { return ''; }
+    public function command(string $command, array $attributes = []): array
+    {
+        return [];
+    }
+    public function close(): void
+    {
+        $this->connected = false;
+    }
+    public function isConnected(): bool
+    {
+        return $this->connected;
+    }
+    public function lastError(): string
+    {
+        return '';
+    }
 }
 
 final class SyncPipelineTest extends TestCase
@@ -52,7 +79,7 @@ final class SyncPipelineTest extends TestCase
         (new Migrator($this->db))->migrate();
         $this->db->execute(
             'INSERT INTO mikhmon_sessions (name, ip_host, port_host, user_host, pass_host, hotspot_name) VALUES (?,?,?,?,?,?)',
-            array('s1', '127.0.0.1', 8728, 'admin', '', 'test')
+            ['s1', '127.0.0.1', 8728, 'admin', '', 'test'],
         );
     }
 
@@ -65,14 +92,14 @@ final class SyncPipelineTest extends TestCase
 
     private function rows(int $n, string $prefix = 'user'): array
     {
-        $rows = array();
+        $rows = [];
         for ($i = 0; $i < $n; $i++) {
             $day = 1 + ($i % 28);
-            $rows[] = array(
+            $rows[] = [
                 '.id' => '*' . $i,
                 'name' => sprintf('nov/%02d/2026-|-10:00:00-|-%s%d-|-5000-|-addr-|-AA:BB:CC:DD:EE:%02d-|-30d-|-1mb-|-ok', $day, $prefix, $i, $i % 100),
                 'comment' => 'mikhmon',
-            );
+            ];
         }
         return $rows;
     }
@@ -101,25 +128,27 @@ final class SyncPipelineTest extends TestCase
     public function testServerFilterAndStats(): void
     {
         $sales = new SalesRepository($this->db);
-        $rows = array(
-            array('2026-11-19-|-10:00-|-u1-|-5000-|-a-|-m-|-1d-|-p-|-c|#MMSRV1#|hs-a', 'hs-a'),
-            array('2026-11-19-|-10:01-|-u2-|-7000-|-a-|-m-|-1d-|-p-|-c|#MMSRV1#|hs-b', 'hs-b'),
-            array('2026-11-19-|-10:02-|-u3-|-3000-|-a-|-m-|-1d-|-p-|-c', ''),
-        );
+        $rows = [
+            ['2026-11-19-|-10:00-|-u1-|-5000-|-a-|-m-|-1d-|-p-|-c|#MMSRV1#|hs-a', 'hs-a'],
+            ['2026-11-19-|-10:01-|-u2-|-7000-|-a-|-m-|-1d-|-p-|-c|#MMSRV1#|hs-b', 'hs-b'],
+            ['2026-11-19-|-10:02-|-u3-|-3000-|-a-|-m-|-1d-|-p-|-c', ''],
+        ];
         foreach ($rows as $row) {
             $parsed = \Mikhmon\Support\RecordParser::parse($row[0]);
             $this->assertSame($row[1], $parsed['server_name']);
             $sales->insertParsed('s1', $row[0], $parsed, '', 'mikhmon');
         }
-        $this->assertSame(array('', 'hs-a', 'hs-b'), $sales->serverNames('s1'));
-        $this->assertSame(1, $sales->countFiltered('s1', array('server' => 'hs-a')));
-        $this->assertSame(3, $sales->countFiltered('s1', array('month_name' => '11', 'year' => '2026')));
-        $this->assertSame(0, $sales->countFiltered('s1', array('month_name' => '10')));
-        $this->assertSame(1, $sales->countFiltered('s1', array('server' => '__none__')));
+        $this->assertSame(['', 'hs-a', 'hs-b'], $sales->serverNames('s1'));
+        $this->assertSame(1, $sales->countFiltered('s1', ['server' => 'hs-a']));
+        $this->assertSame(3, $sales->countFiltered('s1', ['month_name' => '11', 'year' => '2026']));
+        $this->assertSame(0, $sales->countFiltered('s1', ['month_name' => '10']));
+        $this->assertSame(1, $sales->countFiltered('s1', ['server' => '__none__']));
         $stats = $sales->serverStats('s1');
         $this->assertCount(3, $stats);
-        $byName = array();
-        foreach ($stats as $stat) { $byName[$stat['server_name']] = $stat; }
+        $byName = [];
+        foreach ($stats as $stat) {
+            $byName[$stat['server_name']] = $stat;
+        }
         $this->assertSame(1, $byName['hs-a']['total_count']);
         $this->assertSame(1, $byName['__none__']['total_count']);
     }
@@ -152,12 +181,12 @@ final class SyncPipelineTest extends TestCase
         $records = new RouterRecordRepository($this->db);
         $sales = new SalesRepository($this->db);
         $runId = $runs->create('s1', 'full', 'web', 3);
-        $runs->update($runId, array('status' => 'done', 'complete' => 1, 'router_records' => 3, 'missing' => 1, 'invalid' => 0, 'extra' => 0));
+        $runs->update($runId, ['status' => 'done', 'complete' => 1, 'router_records' => 3, 'missing' => 1, 'invalid' => 0, 'extra' => 0]);
         $rows = $this->rows(3);
-        $snapshot = array();
+        $snapshot = [];
         foreach ($rows as $row) {
             $parsed = \Mikhmon\Support\RecordParser::parse($row['name']);
-            $snapshot[] = array('s1', $row['name'], $row['.id'], 'mikhmon', (string)($parsed['server_name'] ?? ''), 'pending', '');
+            $snapshot[] = ['s1', $row['name'], $row['.id'], 'mikhmon', (string)($parsed['server_name'] ?? ''), 'pending', ''];
         }
         $records->upsertMany($snapshot, $runId);
         foreach (array_slice($rows, 0, 2) as $row) {
@@ -181,11 +210,11 @@ final class SyncPipelineTest extends TestCase
     {
         $records = new RouterRecordRepository($this->db);
         $valid = $this->rows(1)[0]['name'];
-        $records->upsertMany(array(
-            array('s1', $valid, '*valid', 'mikhmon', 'hotspot1', 'imported', ''),
-            array('s1', 'system backup script', '*other', '', 'hotspot1', 'imported', ''),
-        ), 1);
-        $cleaner = new \Mikhmon\Sync\ImportedSalesCleaner($records, new FakeRouterClient(array()));
+        $records->upsertMany([
+            ['s1', $valid, '*valid', 'mikhmon', 'hotspot1', 'imported', ''],
+            ['s1', 'system backup script', '*other', '', 'hotspot1', 'imported', ''],
+        ], 1);
+        $cleaner = new \Mikhmon\Sync\ImportedSalesCleaner($records, new FakeRouterClient([]));
         $result = $cleaner->cleanup('s1');
         $this->assertSame(1, $result['deleted']);
         $this->assertNull($records->find('s1', $valid));
@@ -202,20 +231,20 @@ final class SyncPipelineTest extends TestCase
         // 1. Stale CLI run with old heartbeat must recover automatically so status() is not stuck.
         $staleId = $runs->create('s1', 'full', 'cli', 100);
         $old = date('Y-m-d H:i:s', time() - 300);
-        $runs->update($staleId, array('status' => 'scanning', 'phase' => 'scan', 'heartbeat_at' => $old, 'started_at' => $old));
+        $runs->update($staleId, ['status' => 'scanning', 'phase' => 'scan', 'heartbeat_at' => $old, 'started_at' => $old]);
         $status = $svc->status('s1');
         $this->assertSame('stalled', $status['run']['status']);
         $this->assertSame(0.0, (float)$status['progress']['percent']);
 
         // 2. Progress percentages reflect scanning (5..60), importing (60..95), done (100).
         $runId = $runs->create('s1', 'full', 'cli', 100);
-        $runs->update($runId, array('status' => 'scanning', 'phase' => 'scan', 'scanned_scripts' => 50, 'heartbeat_at' => date('Y-m-d H:i:s')));
+        $runs->update($runId, ['status' => 'scanning', 'phase' => 'scan', 'scanned_scripts' => 50, 'heartbeat_at' => date('Y-m-d H:i:s')]);
         $stScan = $svc->status('s1');
         $this->assertGreaterThan(30.0, (float)$stScan['progress']['percent']);
         $this->assertLessThan(60.0, (float)$stScan['progress']['percent']);
 
         $row = $this->rows(1)[0];
-        $records->upsertMany(array(array('s1', $row['name'], $row['.id'], 'mikhmon', 'hotspot1', 'imported', '')), $runId);
+        $records->upsertMany([['s1', $row['name'], $row['.id'], 'mikhmon', 'hotspot1', 'imported', '']], $runId);
         // Simulate missing from sales_records even though snapshot says 'imported'.
         $requeued = $records->requeueMissingInSales('s1');
         $this->assertSame(1, $requeued);
@@ -225,7 +254,7 @@ final class SyncPipelineTest extends TestCase
         $this->assertSame(1, $imp['inserted']);
         $this->assertSame(1, $sales->count('s1'));
 
-        $runs->update($runId, array('complete' => 1));
+        $runs->update($runId, ['complete' => 1]);
         $svc->verify('s1', $runId);
         $stDone = $svc->status('s1');
         $this->assertSame(100.0, (float)$stDone['progress']['percent']);
@@ -237,20 +266,43 @@ final class SyncPipelineTest extends TestCase
         $runs = new SyncRunRepository($this->db);
         $records = new RouterRecordRepository($this->db);
         $rows = $this->rows(3);
-        $fake = new class($rows) implements RouterClientInterface {
+        $fake = new class ($rows) implements RouterClientInterface {
             private $rows;
-            public function __construct(array $rows) { $this->rows = $rows; }
-            public function connect(): void {}
-            public function count(string $command, array $queries = array()): int { return -1; }
-            public function stream(string $command, array $attributes, callable $onRow, ?float $timeout = null): ScanResult {
+            public function __construct(array $rows)
+            {
+                $this->rows = $rows;
+            }
+            public function connect(): void
+            {
+            }
+            public function count(string $command, array $queries = []): int
+            {
+                return -1;
+            }
+            public function stream(string $command, array $attributes, callable $onRow, ?float $timeout = null): ScanResult
+            {
                 $r = new ScanResult();
-                foreach ($this->rows as $row) { $onRow($row); $r->seen++; }
+                foreach ($this->rows as $row) {
+                    $onRow($row);
+                    $r->seen++;
+                }
                 return $r;
             }
-            public function command(string $command, array $attributes = array()): array { return array(); }
-            public function close(): void {}
-            public function isConnected(): bool { return true; }
-            public function lastError(): string { return 'count timeout'; }
+            public function command(string $command, array $attributes = []): array
+            {
+                return [];
+            }
+            public function close(): void
+            {
+            }
+            public function isConnected(): bool
+            {
+                return true;
+            }
+            public function lastError(): string
+            {
+                return 'count timeout';
+            }
         };
         $runId = $runs->create('s1', 'full', 'cli', -1);
         $res = (new Scanner($fake, $records, $runs, 500))->scanFull('s1', $runId);
@@ -274,12 +326,12 @@ final class SyncPipelineTest extends TestCase
         $imp = $importer->run('s1', $runId);
         $this->assertSame(3, $imp['inserted']);
 
-        $s1Id = (int)$this->db->value('SELECT id FROM mikhmon_sessions WHERE name = ?', array('s1'));
+        $s1Id = (int)$this->db->value('SELECT id FROM mikhmon_sessions WHERE name = ?', ['s1']);
         $this->assertGreaterThan(0, $s1Id);
         $this->assertSame($s1Id, (int)$this->db->value('SELECT DISTINCT session_id FROM sales_records'));
 
         // Rename s1 -> s1-renamed while preserving its permanent id.
-        $this->db->execute('UPDATE mikhmon_sessions SET name = ? WHERE id = ?', array('s1-renamed', $s1Id));
+        $this->db->execute('UPDATE mikhmon_sessions SET name = ? WHERE id = ?', ['s1-renamed', $s1Id]);
 
         $this->assertSame(3, $sales->count('s1-renamed'));
         $this->assertSame(3, (int)$sales->stats('s1-renamed')['total_count']);
@@ -291,9 +343,9 @@ final class SyncPipelineTest extends TestCase
         // Creating a brand-new router with the recycled name 's1' starts empty and does not collide.
         $this->db->execute(
             'INSERT INTO mikhmon_sessions (name, ip_host, port_host, user_host, pass_host, hotspot_name) VALUES (?,?,?,?,?,?)',
-            array('s1', '127.0.0.2', 8728, 'admin', '', 'new-router')
+            ['s1', '127.0.0.2', 8728, 'admin', '', 'new-router'],
         );
-        $newS1Id = (int)$this->db->value('SELECT id FROM mikhmon_sessions WHERE name = ?', array('s1'));
+        $newS1Id = (int)$this->db->value('SELECT id FROM mikhmon_sessions WHERE name = ?', ['s1']);
         $this->assertNotSame($s1Id, $newS1Id);
         $this->assertSame(0, $sales->count('s1'));
         $this->assertSame(0, $records->count('s1'));
@@ -408,13 +460,13 @@ SQL);
             $migrator->migrate();
             $this->assertTrue($migrator->isCurrent());
 
-            $alphaId = (int)$v5Db->value('SELECT id FROM mikhmon_sessions WHERE name = ?', array('alpha'));
+            $alphaId = (int)$v5Db->value('SELECT id FROM mikhmon_sessions WHERE name = ?', ['alpha']);
             $this->assertGreaterThan(0, $alphaId);
-            $this->assertSame('tok-a', $v5Db->value('SELECT webhook_token FROM mikhmon_sessions WHERE id = ?', array($alphaId)));
-            $this->assertSame($alphaId, (int)$v5Db->value('SELECT session_id FROM sales_records WHERE session = ?', array('alpha')));
-            $this->assertSame(0, (int)$v5Db->value('SELECT session_id FROM sales_records WHERE session = ?', array('orphan-old')));
-            $this->assertSame($alphaId, (int)$v5Db->value('SELECT session_id FROM sales_router_records WHERE session = ?', array('alpha')));
-            $this->assertSame($alphaId, (int)$v5Db->value('SELECT session_id FROM sales_sync_runs WHERE session = ?', array('alpha')));
+            $this->assertSame('tok-a', $v5Db->value('SELECT webhook_token FROM mikhmon_sessions WHERE id = ?', [$alphaId]));
+            $this->assertSame($alphaId, (int)$v5Db->value('SELECT session_id FROM sales_records WHERE session = ?', ['alpha']));
+            $this->assertSame(0, (int)$v5Db->value('SELECT session_id FROM sales_records WHERE session = ?', ['orphan-old']));
+            $this->assertSame($alphaId, (int)$v5Db->value('SELECT session_id FROM sales_router_records WHERE session = ?', ['alpha']));
+            $this->assertSame($alphaId, (int)$v5Db->value('SELECT session_id FROM sales_sync_runs WHERE session = ?', ['alpha']));
 
             $sales = new SalesRepository($v5Db);
             $this->assertSame(1, $sales->count('alpha'));
@@ -429,44 +481,66 @@ SQL);
     public function testStreamSyncIsolatesInvalidScriptsWithoutBlockingInSyncOrCleanup(): void
     {
         $validRows = $this->rows(3, 'ok');
-        $routerRows = array_merge($validRows, array(
-            array('.id' => '*bad1', 'name' => 'broken-mikhmon-script', 'comment' => 'mikhmon'),
-            array('.id' => '*bad2', 'name' => 'invalid-date-|-10:00:00-|-u', 'comment' => 'mikhmon'),
-            array('.id' => '*sys1', 'name' => 'daily-backup', 'comment' => ''),
-        ));
+        $routerRows = array_merge($validRows, [
+            ['.id' => '*bad1', 'name' => 'broken-mikhmon-script', 'comment' => 'mikhmon'],
+            ['.id' => '*bad2', 'name' => 'invalid-date-|-10:00:00-|-u', 'comment' => 'mikhmon'],
+            ['.id' => '*sys1', 'name' => 'daily-backup', 'comment' => ''],
+        ]);
 
-        $fake = new class($routerRows) implements RouterClientInterface {
+        $fake = new class ($routerRows) implements RouterClientInterface {
             public $rows;
-            public $removed = array();
+            public $removed = [];
             public $countCalls = 0;
-            public function __construct(array $rows) { $this->rows = $rows; }
-            public function connect(): void {}
-            public function count(string $command, array $queries = array()): int { $this->countCalls++; return count($this->rows); }
-            public function stream(string $command, array $attributes, callable $onRow, ?float $timeout = null): ScanResult {
+            public function __construct(array $rows)
+            {
+                $this->rows = $rows;
+            }
+            public function connect(): void
+            {
+            }
+            public function count(string $command, array $queries = []): int
+            {
+                $this->countCalls++;
+                return count($this->rows);
+            }
+            public function stream(string $command, array $attributes, callable $onRow, ?float $timeout = null): ScanResult
+            {
                 $r = new ScanResult();
                 foreach ($this->rows as $row) {
                     $r->seen++;
-                    if ($onRow($row) === false) { $r->ok = false; break; }
+                    if ($onRow($row) === false) {
+                        $r->ok = false;
+                        break;
+                    }
                 }
                 return $r;
             }
-            public function command(string $command, array $attributes = array()): array {
+            public function command(string $command, array $attributes = []): array
+            {
                 if ($command === '/system/script/remove' && isset($attributes['.id'])) {
                     $this->removed[] = $attributes['.id'];
                     $this->rows = array_values(array_filter($this->rows, static function ($r) use ($attributes) {
                         return ($r['.id'] ?? '') !== $attributes['.id'];
                     }));
                 }
-                return array();
+                return [];
             }
-            public function close(): void {}
-            public function isConnected(): bool { return true; }
-            public function lastError(): string { return ''; }
+            public function close(): void
+            {
+            }
+            public function isConnected(): bool
+            {
+                return true;
+            }
+            public function lastError(): string
+            {
+                return '';
+            }
         };
 
         $svc = new \Mikhmon\Sync\SalesSyncService($this->db);
-        $events = array();
-        $st1 = $svc->streamSync('s1', array('delete_after_import' => false), static function (string $t, array $p) use (&$events) {
+        $events = [];
+        $st1 = $svc->streamSync('s1', ['delete_after_import' => false], static function (string $t, array $p) use (&$events) {
             $events[] = $t;
         }, $fake);
 
@@ -479,18 +553,18 @@ SQL);
         $this->assertSame(0, $st1['db']['missing']);
         $this->assertSame(2, $st1['db']['invalid']);
         $this->assertTrue($st1['in_sync'], 'invalid scripts must not block 100% in_sync for valid records');
-        $this->assertSame(array('broken-mikhmon-script', 'invalid-date-|-10:00:00-|-u'), $st1['invalid_samples']);
+        $this->assertSame(['broken-mikhmon-script', 'invalid-date-|-10:00:00-|-u'], $st1['invalid_samples']);
 
         // Now run with delete_after_import=true: only the 3 valid imported scripts should be deleted.
-        $st2 = $svc->streamSync('s1', array('delete_after_import' => true), null, $fake);
-        $this->assertSame(array('*0', '*1', '*2'), $fake->removed);
+        $st2 = $svc->streamSync('s1', ['delete_after_import' => true], null, $fake);
+        $this->assertSame(['*0', '*1', '*2'], $fake->removed);
         $this->assertSame(3, (int)$st2['run']['deleted_router']);
         $this->assertSame(2, $st2['db']['invalid']);
 
         // Explicit deleteInvalidScripts deletes only the 2 invalid sales scripts, preserving system script.
         $delInvalid = $svc->deleteInvalidScripts('s1', $fake);
         $this->assertSame(2, $delInvalid['deleted']);
-        $this->assertSame(array('*0', '*1', '*2', '*bad1', '*bad2'), $fake->removed);
+        $this->assertSame(['*0', '*1', '*2', '*bad1', '*bad2'], $fake->removed);
         $this->assertCount(1, $fake->rows);
         $this->assertSame('daily-backup', $fake->rows[0]['name']);
     }

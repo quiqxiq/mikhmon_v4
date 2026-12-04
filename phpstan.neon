@@ -1,0 +1,13 @@
+parameters:
+    level: 5
+    treatPhpDocTypesAsCertain: false
+    paths:
+        - src
+        - tools
+        - bin
+    excludePaths:
+        - tests/tmp/*
+        - vendor/*
+
+includes:
+    - phpstan-baseline.neon

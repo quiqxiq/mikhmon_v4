@@ -1,5 +1,7 @@
 <?php
+
 declare(strict_types=1);
+
 namespace Mikhmon\Tests;
 
 use PHPUnit\Framework\TestCase;
@@ -16,7 +18,7 @@ final class OnloginCompactTest extends TestCase
             'mikhmon-test6',
             ':local mmwhurl "http://example.test/hook"; :local mmwhtoken "token"; ',
             '',
-            'remove'
+            'remove',
         );
         $this->assertStringContainsString('#MMSRV1#', $onlogin);
         $this->assertStringContainsString('mmwhurl', $onlogin);
@@ -27,7 +29,7 @@ final class OnloginCompactTest extends TestCase
         $this->assertStringNotContainsString('where interface=$interface', $onlogin);
         $this->assertLessThan(
             strpos($onlogin, '/ip hotspot active find'),
-            strpos($onlogin, '/ip hotspot user find')
+            strpos($onlogin, '/ip hotspot user find'),
         );
         $this->assertStringContainsString(':local mc $"mac-address"', $onlogin);
         $this->assertStringContainsString('-|-$mc-|-', $onlogin);
@@ -47,7 +49,7 @@ final class OnloginCompactTest extends TestCase
             ':local mmwhurl "http://example.test/hook"; ',
             '',
             'remove',
-            'rem'
+            'rem',
         );
         $this->assertStringContainsString(':put (",rem,1000,1d,,,Disable,")', $onlogin);
         $this->assertStringNotContainsString('/system script add', $onlogin);
@@ -65,7 +67,7 @@ final class OnloginCompactTest extends TestCase
             'Disable',
             'remove',
             '; :local sname "x"; /system script add name=$sname;',
-            ''
+            '',
         );
         $this->assertStringContainsString('start-date=$date', $onlogin);
         $this->assertStringNotContainsString('start-date=$dt', $onlogin);

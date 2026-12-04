@@ -1,5 +1,7 @@
 <?php
+
 declare(strict_types=1);
+
 namespace Mikhmon\Tests;
 
 use PHPUnit\Framework\TestCase;
@@ -20,7 +22,7 @@ final class WebhookConfigTest extends TestCase
         $this->assertSame('https://mikhmon.example.com', \mikhmon_webhook_public_url());
         $this->assertSame(
             'https://mikhmon.example.com/process/sales_webhook.php?session=router%201',
-            \mikhmon_webhook_url('router 1')
+            \mikhmon_webhook_url('router 1'),
         );
     }
 
@@ -64,14 +66,14 @@ final class WebhookConfigTest extends TestCase
     {
         $db = \mikhmon_database();
         (new \Mikhmon\Storage\Migrator($db))->migrateIfNeeded();
-        \mikhmon_session_upsert(array(
+        \mikhmon_session_upsert([
             'name' => 'wh-id-orig',
             'ip_host' => '127.0.0.1',
             'port_host' => 8728,
             'user_host' => 'admin',
             'pass_host' => '',
             'webhook_token' => 'tok-stable',
-        ));
+        ]);
         try {
             $row = \mikhmon_session_get('wh-id-orig');
             $this->assertIsArray($row);
@@ -83,14 +85,14 @@ final class WebhookConfigTest extends TestCase
             $this->assertSame('https://mikhmon.example.com/process/sales_webhook.php?sid=' . $sid, $urlBefore);
 
             // Rename via mikhmon_session_upsert with explicit id keeps id and webhook_token intact.
-            \mikhmon_session_upsert(array(
+            \mikhmon_session_upsert([
                 'id' => $sid,
                 'name' => 'wh-id-renamed',
                 'ip_host' => '127.0.0.1',
                 'port_host' => 8728,
                 'user_host' => 'admin',
                 'pass_host' => '',
-            ));
+            ]);
             $renamed = \mikhmon_session_get_by_id($sid);
             $this->assertIsArray($renamed);
             $this->assertSame('wh-id-renamed', $renamed['name']);

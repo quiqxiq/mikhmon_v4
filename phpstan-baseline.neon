@@ -1,0 +1,565 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Function mikhmon_database not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: src/Cli/DbClearSalesCommand.php
+
+		-
+			message: '#^Function mikhmon_database not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: src/Cli/DbImportLegacyCommand.php
+
+		-
+			message: '#^Function mikhmon_database not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: src/Cli/DbMaintenanceCommand.php
+
+		-
+			message: '#^Function mikhmon_database not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: src/Cli/DbMigrateCommand.php
+
+		-
+			message: '#^Function mikhmon_database not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: src/Cli/OnloginRollbackCommand.php
+
+		-
+			message: '#^Function mikhmon_database not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: src/Cli/OnloginUpgradeCommand.php
+
+		-
+			message: '#^Function mikhmon_database not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: src/Cli/SyncRunCommand.php
+
+		-
+			message: '#^Function mikhmon_database not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: src/Cli/SyncStatusCommand.php
+
+		-
+			message: '#^Function mikhmon_database not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: src/Cli/SyncWorkerCommand.php
+
+		-
+			message: '#^Access to property \$debug on an unknown class RouterosAPI\.$#'
+			identifier: class.notFound
+			count: 2
+			path: src/Http/routes/admin.routes.php
+
+		-
+			message: '#^Call to method connect\(\) on an unknown class RouterosAPI\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Http/routes/admin.routes.php
+
+		-
+			message: '#^Function decrypt not found\.$#'
+			identifier: function.notFound
+			count: 2
+			path: src/Http/routes/admin.routes.php
+
+		-
+			message: '#^Function mikhmon_session_delete not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: src/Http/routes/admin.routes.php
+
+		-
+			message: '#^Instantiated class RouterosAPI not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Http/routes/admin.routes.php
+
+		-
+			message: '#^Parameter \#2 \$newvalue of function ini_set expects string, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Http/routes/admin.routes.php
+
+		-
+			message: '#^Variable \$c might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/admin.routes.php
+
+		-
+			message: '#^Variable \$cekindo might not be defined\.$#'
+			identifier: variable.undefined
+			count: 2
+			path: src/Http/routes/admin.routes.php
+
+		-
+			message: '#^Variable \$currency might not be defined\.$#'
+			identifier: variable.undefined
+			count: 4
+			path: src/Http/routes/admin.routes.php
+
+		-
+			message: '#^Variable \$id might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/admin.routes.php
+
+		-
+			message: '#^Variable \$ids might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/admin.routes.php
+
+		-
+			message: '#^Variable \$logo might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/admin.routes.php
+
+		-
+			message: '#^Variable \$passadm might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/admin.routes.php
+
+		-
+			message: '#^Variable \$passwdhost might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/admin.routes.php
+
+		-
+			message: '#^Variable \$session might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/admin.routes.php
+
+		-
+			message: '#^Variable \$url might not be defined\.$#'
+			identifier: variable.undefined
+			count: 3
+			path: src/Http/routes/admin.routes.php
+
+		-
+			message: '#^Variable \$useradm might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/admin.routes.php
+
+		-
+			message: '#^Path in include_once\(\) "\./hotspot/binding\.php" is not a file or it does not exist\.$#'
+			identifier: includeOnce.fileNotFound
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Path in include_once\(\) "\./process/makebinding\.php" is not a file or it does not exist\.$#'
+			identifier: includeOnce.fileNotFound
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Path in include_once\(\) "\./report/export\.php" is not a file or it does not exist\.$#'
+			identifier: includeOnce.fileNotFound
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$comm might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$disable_sci might not be defined\.$#'
+			identifier: variable.undefined
+			count: 2
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$disablehotspotuser might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$disableipbinding might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$disablesch might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$disablesecr might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$enablehotspotuser might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$enableipbinding might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$enablesch might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$enablesecr might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$hotspot might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$hotspotuser might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$macbinding might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$minterface might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$ppp might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$prof might not be defined\.$#'
+			identifier: variable.undefined
+			count: 2
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$removecookie might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$removeexpiredhotspotuser might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$removehost might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$removehotspotuser might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$removehotspotuserbycomment might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$removehotspotusers might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$removeipbinding might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$removepactive might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$removepprofile might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$removereport might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$removesch might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$removesecr might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$removeuseractive might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$removeuserprofile might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$report might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$resethotspotuser might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$secretbyname might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$session might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$sys might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$url might not be defined\.$#'
+			identifier: variable.undefined
+			count: 2
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Variable \$userprofile might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: src/Http/routes/index.routes.php
+
+		-
+			message: '#^Function mikhmon_safe_router_client not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: src/Router/HotspotServerResolver.php
+
+		-
+			message: '#^Access to property \$attempts on an unknown class RouterosAPI\.$#'
+			identifier: class.notFound
+			count: 2
+			path: src/Router/NativeRouterClient.php
+
+		-
+			message: '#^Access to property \$connected on an unknown class RouterosAPI\.$#'
+			identifier: class.notFound
+			count: 2
+			path: src/Router/NativeRouterClient.php
+
+		-
+			message: '#^Access to property \$debug on an unknown class RouterosAPI\.$#'
+			identifier: class.notFound
+			count: 2
+			path: src/Router/NativeRouterClient.php
+
+		-
+			message: '#^Access to property \$delay on an unknown class RouterosAPI\.$#'
+			identifier: class.notFound
+			count: 2
+			path: src/Router/NativeRouterClient.php
+
+		-
+			message: '#^Access to property \$last_error on an unknown class RouterosAPI\.$#'
+			identifier: class.notFound
+			count: 3
+			path: src/Router/NativeRouterClient.php
+
+		-
+			message: '#^Access to property \$port on an unknown class RouterosAPI\.$#'
+			identifier: class.notFound
+			count: 2
+			path: src/Router/NativeRouterClient.php
+
+		-
+			message: '#^Access to property \$read_timeout on an unknown class RouterosAPI\.$#'
+			identifier: class.notFound
+			count: 7
+			path: src/Router/NativeRouterClient.php
+
+		-
+			message: '#^Access to property \$ssl on an unknown class RouterosAPI\.$#'
+			identifier: class.notFound
+			count: 2
+			path: src/Router/NativeRouterClient.php
+
+		-
+			message: '#^Access to property \$timeout on an unknown class RouterosAPI\.$#'
+			identifier: class.notFound
+			count: 2
+			path: src/Router/NativeRouterClient.php
+
+		-
+			message: '#^Call to method comm\(\) on an unknown class RouterosAPI\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Router/NativeRouterClient.php
+
+		-
+			message: '#^Call to method commStream\(\) on an unknown class RouterosAPI\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Router/NativeRouterClient.php
+
+		-
+			message: '#^Call to method connect\(\) on an unknown class RouterosAPI\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Router/NativeRouterClient.php
+
+		-
+			message: '#^Call to method countOnly\(\) on an unknown class RouterosAPI\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Router/NativeRouterClient.php
+
+		-
+			message: '#^Call to method disconnect\(\) on an unknown class RouterosAPI\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Router/NativeRouterClient.php
+
+		-
+			message: '#^Instantiated class RouterosAPI not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Router/NativeRouterClient.php
+
+		-
+			message: '#^Property Mikhmon\\Router\\NativeRouterClient\:\:\$api has unknown class RouterosAPI as its type\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Router/NativeRouterClient.php
+
+		-
+			message: '#^Function decrypt not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: src/Router/RouterClientFactory.php
+
+		-
+			message: '#^Method Mikhmon\\Router\\RouterClientFactory\:\:forSession\(\) should return Mikhmon\\Router\\RouterClientInterface but returns Mikhmon\\Router\\Pear2RouterClient\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Router/RouterClientFactory.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between numeric\-string and '''' will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/Router/RouterTarget.php
+
+		-
+			message: '#^Comparison operation "\<" between int\<min, 5\> and 6 is always true\.$#'
+			identifier: smaller.alwaysTrue
+			count: 1
+			path: src/Storage/Migrator.php
+
+		-
+			message: '#^Static property Mikhmon\\Storage\\SalesRepository\:\:\$sortColumns \(array\<int, string\>\) does not accept default value of type array\<string, string\>\.$#'
+			identifier: property.defaultValue
+			count: 1
+			path: src/Storage/SalesRepository.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Support/Config.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/Support/SalesFilter.php
+
+		-
+			message: '#^Anonymous function has an unused use \$session\.$#'
+			identifier: closure.unusedUse
+			count: 1
+			path: src/Sync/SalesSyncService.php
+
+		-
+			message: '#^Variable \$salesBuffer in empty\(\) always exists and is always falsy\.$#'
+			identifier: empty.variable
+			count: 1
+			path: src/Sync/SalesSyncService.php
+
+		-
+			message: '#^Variable \$snapshotBuffer in empty\(\) always exists and is always falsy\.$#'
+			identifier: empty.variable
+			count: 1
+			path: src/Sync/SalesSyncService.php
+
+		-
+			message: '#^Variable \$batch in empty\(\) always exists and is always falsy\.$#'
+			identifier: empty.variable
+			count: 1
+			path: src/Sync/Scanner.php

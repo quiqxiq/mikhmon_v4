@@ -1,5 +1,7 @@
 <?php
+
 declare(strict_types=1);
+
 namespace Mikhmon\Tests;
 
 use Mikhmon\Router\HotspotServerResolver;
@@ -14,32 +16,32 @@ final class HotspotServerResolverTest extends TestCase
 {
     public function testExtractNamesExcludesEmptyAndAll(): void
     {
-        $rows = array(
-            array('name' => 'all'),
-            array('name' => 'camPor'),
-            array('name' => ' srLawas '),
-            array('name' => ''),
-            array('name' => 'ALL'),
-            array('name' => 'camPor'),
-            array('name' => 'ubaiDa'),
-        );
-        $this->assertSame(array('camPor', 'srLawas', 'ubaiDa'), HotspotServerResolver::extractNames($rows));
+        $rows = [
+            ['name' => 'all'],
+            ['name' => 'camPor'],
+            ['name' => ' srLawas '],
+            ['name' => ''],
+            ['name' => 'ALL'],
+            ['name' => 'camPor'],
+            ['name' => 'ubaiDa'],
+        ];
+        $this->assertSame(['camPor', 'srLawas', 'ubaiDa'], HotspotServerResolver::extractNames($rows));
     }
 
     public function testFromCacheReadsSharedHotspotCacheKey(): void
     {
         $session = 'test_hotspot_cache_' . bin2hex(random_bytes(4));
-        ResultCache::put($session, HotspotServerResolver::cacheKey(), array(
-            array('name' => 'hotspot1'),
-            array('name' => 'hs-ether2'),
-            array('name' => 'all'),
-        ), 60);
+        ResultCache::put($session, HotspotServerResolver::cacheKey(), [
+            ['name' => 'hotspot1'],
+            ['name' => 'hs-ether2'],
+            ['name' => 'all'],
+        ], 60);
 
         try {
             $res = HotspotServerResolver::fromCache($session, true);
             $this->assertTrue($res['fresh']);
             $this->assertFalse($res['stale']);
-            $this->assertSame(array('hotspot1', 'hs-ether2'), $res['names']);
+            $this->assertSame(['hotspot1', 'hs-ether2'], $res['names']);
         } finally {
             ResultCache::flushSession($session);
         }
@@ -48,12 +50,14 @@ final class HotspotServerResolverTest extends TestCase
     public function testFilterOptionsIncludeAllAndPreserveActiveFilter(): void
     {
         $options = HotspotServerResolver::filterOptions(
-            array('camPor', 'srLawas', 'ubaiDa'),
-            array('', 'oldServer'),
-            'customSrv'
+            ['camPor', 'srLawas', 'ubaiDa'],
+            ['', 'oldServer'],
+            'customSrv',
         );
-        $values = array_map(static function (array $o): string { return $o['value']; }, $options);
-        $this->assertSame(array('camPor', 'srLawas', 'ubaiDa', 'all', 'oldServer', 'customSrv', '__none__'), $values);
+        $values = array_map(static function (array $o): string {
+            return $o['value'];
+        }, $options);
+        $this->assertSame(['camPor', 'srLawas', 'ubaiDa', 'all', 'oldServer', 'customSrv', '__none__'], $values);
     }
 
     public function testDailyRepositoryFiltersByServerAndNone(): void
@@ -64,11 +68,11 @@ final class HotspotServerResolverTest extends TestCase
         $repo = new SalesRepository($db);
 
         try {
-            $records = array(
+            $records = [
                 'nov/28/2026-|-10:00:00-|-u1-|-5000-|-1.1.1.1-|-AA:BB:CC:DD:EE:01-|-1d-|-p1-|-vc-1|#MMSRV1#|camPor',
                 'nov/28/2026-|-10:01:00-|-u2-|-3000-|-1.1.1.2-|-AA:BB:CC:DD:EE:02-|-1d-|-p1-|-vc-2|#MMSRV1#|srLawas',
                 'nov/28/2026-|-10:02:00-|-u3-|-2000-|-1.1.1.3-|-AA:BB:CC:DD:EE:03-|-1d-|-p1-|-vc-3',
-            );
+            ];
             foreach ($records as $name) {
                 $parsed = RecordParser::parse($name);
                 $this->assertNotNull($parsed);
@@ -96,21 +100,21 @@ final class HotspotServerResolverTest extends TestCase
     public function testServerCardsComponentRendersOnlyTodayAndMonthFromDb(): void
     {
         ob_start();
-        \Mikhmon\Http\View::render('components/server-cards', array(
-            'rows' => array(
-                array(
+        \Mikhmon\Http\View::render('components/server-cards', [
+            'rows' => [
+                [
                     'name' => 'camPor',
                     'today_count' => 2,
                     'today_sum' => 8000.0,
                     'month_count' => 10,
                     'month_sum' => 45000.0,
-                ),
-            ),
+                ],
+            ],
             'formatMoney' => static function ($v): string {
                 return 'Rp ' . number_format((float)$v, 0, ',', '.');
             },
             'session' => 'parto',
-        ));
+        ]);
         $html = (string)ob_get_clean();
 
         $this->assertStringContainsString('Penjualan Voucher Per-Server', $html);
