@@ -14,7 +14,7 @@ use App\Services\Router\RouterTarget;
  */
 final class Migrator
 {
-    public const VERSION = 6;
+    public const VERSION = 7;
 
     /** @var Database */
     private $db;
@@ -156,6 +156,12 @@ final class Migrator
             foreach ($this->migrateV6() as $note) {
                 $notes[] = $note;
             }
+        }
+
+        // 8. Database-backed queue (jobs + failed_jobs).
+        if ($version < 7) {
+            $pdo->exec($this->readSql('007_jobs.sql'));
+            $notes[] = 'applied 007_jobs.sql';
         }
 
         $pdo->prepare('INSERT OR REPLACE INTO schema_migrations (version, applied_at) VALUES (?, ?)')
