@@ -35,7 +35,7 @@ return array(
         // --- index.php: session-scoped UI -------------------------------
         array('script' => 'index', 'param' => 'hotspot', 'value' => 'logout', 'handler' => 'index.php'),
         array('script' => 'index', 'param' => 'hotspot', 'value' => 'dashboard', 'handler' => 'dashboard/home.php'),
-        array('script' => 'index', 'param' => 'hotspot', 'value' => 'log', 'handler' => 'hotspot/log.php'),
+        array('script' => 'index', 'param' => 'hotspot', 'value' => 'log', 'handler' => 'app/Http/Controllers/HotspotController.php'),
         array('script' => 'index', 'param' => 'report', 'value' => 'userlog', 'handler' => 'report/userlog.php'),
         array('script' => 'index', 'param' => 'hotspot', 'value' => 'about', 'handler' => 'app/Http/Controllers/AboutController.php'),
         array('script' => 'index', 'param' => 'hotspot', 'value' => 'add-user', 'handler' => 'hotspot/adduser.php'),
@@ -59,7 +59,7 @@ return array(
         array('script' => 'index', 'param' => 'user-profile', 'value' => null, 'handler' => 'hotspot/userprofilebyname.php'),
         array('script' => 'index', 'param' => 'remove-user-profile', 'value' => null, 'handler' => 'process/removeuserprofile.php'),
         array('script' => 'index', 'param' => 'hotspot', 'value' => 'active', 'handler' => 'hotspot/hotspotactive.php'),
-        array('script' => 'index', 'param' => 'hotspot', 'value' => 'dhcp-leases', 'handler' => 'dhcp/dhcpleases.php'),
+        array('script' => 'index', 'param' => 'hotspot', 'value' => 'dhcp-leases', 'handler' => 'app/Http/Controllers/DhcpController.php'),
         array('script' => 'index', 'param' => 'interface', 'value' => 'traffic-monitor', 'handler' => 'traffic/trafficmonitor.php'),
         array('script' => 'index', 'param' => 'hotspot', 'value' => 'hosts', 'handler' => 'hotspot/hosts.php'),
         // Known pre-existing broken route: the route table includes hotspot/binding.php,

@@ -15,7 +15,6 @@ $directories = array_values(array_filter(
         __DIR__ . '/app',
         __DIR__ . '/bootstrap',
         __DIR__ . '/config',
-        __DIR__ . '/routes',
         __DIR__ . '/tests',
         __DIR__ . '/tools',
     ),

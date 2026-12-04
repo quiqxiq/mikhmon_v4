@@ -1,6 +1,12 @@
 <?php
 
 declare(strict_types=1);
+
+use App\Http\Controllers\AboutController;
+use App\Http\Controllers\DhcpController;
+use App\Http\Controllers\HotspotController;
+use App\Http\Controllers\SystemController;
+
 /* Legacy index route table (transitional). Included in index.php scope. */
 // logout
 if ($hotspot == 'logout') {
