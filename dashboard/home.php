@@ -78,6 +78,10 @@ if (!isset($_SESSION["mikhmon"])) {
   $uunit = ($countallusers > 1) ? "items" : "item";
   $hunit = ($counthotspotactive > 1) ? "items" : "item";
 
+  // Per-server overview: DB sales + live hotspot active/user counts.
+  require_once(__DIR__ . '/../include/bootstrap.php');
+  mikhmon_require_schema();
+
 // get & counting ppp profiles, secrets, active, non-active
   if (!class_exists('\\Mikhmon\\Support\\PppStatus')) {
     require_once(__DIR__ . '/../include/bootstrap.php');
