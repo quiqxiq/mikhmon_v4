@@ -13,7 +13,11 @@ Original Mikhmon by Laksamadi Guko (GPLv2).
 - `app/Http` handles request/response, routing, views, auth and CSRF.
 - `app/Http/Controllers` contains one controller per page/action (added page by
   page from Phase 5; `routes/web.php` + `routes/admin.php` are the route tables).
-- `resources/views` contains layouts, partials and reusable components.
+- `resources/views` contains Blade templates. Blade runs standalone through
+  `illuminate/view` (`App\Providers\ViewServiceProvider`); `view()` and
+  `t()` are available from `bootstrap/app.php`. Pages are converted from the
+  legacy `include/` files one by one; until then `LegacyPageController`-style
+  includes keep the old URLs working.
 - `app/Database` owns SQLite access (PDO, migrations, migration runner).
 - `app/Repositories` owns the SQL queries and row mapping.
 - `app/Services/Sync` owns the streamed router -> snapshot -> sales pipeline.

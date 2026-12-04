@@ -17,6 +17,15 @@ final class Csrf
         return $_SESSION['mikhmon_csrf'];
     }
 
+    /**
+     * Hidden CSRF input for Blade forms (`@csrf`).
+     */
+    public static function field(): string
+    {
+        return '<input type="hidden" name="csrf" value="'
+            . htmlspecialchars(self::token(), ENT_QUOTES, 'UTF-8') . '">';
+    }
+
     public static function check(?string $token): bool
     {
         if (session_status() === PHP_SESSION_NONE) {

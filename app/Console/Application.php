@@ -14,6 +14,7 @@ use App\Console\Commands\StorageUpgradeCommand;
 use App\Console\Commands\SyncRunCommand;
 use App\Console\Commands\SyncStatusCommand;
 use App\Console\Commands\SyncWorkerCommand;
+use App\Console\Commands\ViewClearCommand;
 use Symfony\Component\Console\Application as BaseApplication;
 
 final class Application extends BaseApplication
@@ -28,6 +29,7 @@ final class Application extends BaseApplication
         $this->add(new SyncRunCommand());
         $this->add(new SyncWorkerCommand());
         $this->add(new StorageUpgradeCommand());
+        $this->add(new ViewClearCommand());
         $this->add(new SyncStatusCommand());
         $this->add(new OnloginUpgradeCommand());
         $this->add(new OnloginRollbackCommand());
