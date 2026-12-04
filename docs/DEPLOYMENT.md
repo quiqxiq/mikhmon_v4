@@ -98,11 +98,17 @@ Do **not** upload another branch's checkout, `database/mikhmon.db`,
 
 ## 4. Document root
 
-Recommended: a subdomain such as `mikhmon.example.com` with document root:
+Recommended: a subdomain such as `mikhmon.example.com` with document root
+pointing at the **`public/`** directory:
 
 ```text
-/home/USER/mikhmon
+/home/USER/mikhmon/public
 ```
+
+Only `public/` is exposed (`index.php`, `admin.php`, `process/`, `report/`,
+`status/`, `traffic/`, `dashboard/`, `hotspot/`, `ppp/`, `voucher/`, `css/`,
+`js/`, `img/`). Everything else (`app/`, `include/`, `lib/`, `config/`,
+`database/`, `storage/`, `vendor/`) lives one level above the document root.
 
 If cPanel only allows `public_html`, install under:
 
@@ -112,9 +118,14 @@ If cPanel only allows `public_html`, install under:
 
 and open `https://example.com/mikhmon/`.
 
-The root `.htaccess` protects `app/`, `bootstrap/`, `config/`, `database/`,
-`routes/`, `storage/`, `data/`, `vendor/`, `tests/`, `bin/`, and `resources/`
-from HTTP access.
+If the document root cannot be changed, keep it at the project folder: the
+provided root `.htaccess` transparently rewrites requests into `public/`.
+Nginx users should use the provided `nginx.conf` (or mirror the `root
+/var/www/public;` line).
+
+The root `.htaccess` still denies `app/`, `bootstrap/`, `config/`,
+`database/`, `routes/`, `storage/`, `data/`, `vendor/`, `tests/`, `bin/`,
+`resources/`, `include/`, `lib/`, and `lang/` as defence in depth.
 
 ## 5. Install dependencies
 
@@ -213,9 +224,13 @@ Open:
 ```text
 https://your-domain/database/mikhmon.db
 https://your-domain/.env
+https://your-domain/app/Http/Controllers/SellingController.php
 ```
 
-Both must return **403 Forbidden** or **404**.
+All must return **403 Forbidden** or **404**. With the recommended
+`public/` document root they are outside the web root and can never be
+served. When using the root `.htaccess` fallback, verify the same URLs are
+blocked by the rewrite rules.
 
 If they download the file, the web server ignores `.htaccess` (for example
 plain Nginx). Move the database outside the document root immediately:

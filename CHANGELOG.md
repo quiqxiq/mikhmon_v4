@@ -1,8 +1,52 @@
-# Changelog — MIKHMON v4 GHAIB.NET Edition
+# Changelog — MIKHMON v5 GHAIB.NET Edition
 
 All notable changes to this edition. This project is based on Mikhmon v3 by
 Laksamadi Guko and is maintained by **GHAIB.NET**.
 Developer: **quiqxiq**.
+
+## [5.0.0] — 2026-12-05
+
+### Structural refactor (native PHP, Laravel-style layout, no framework)
+
+- Application moved to `App\` classes: `app/Http/Controllers`,
+  `app/Services`, `app/Repositories`, `app/Queue`, `app/Jobs`, `app/Providers`,
+  `app/Support`, plus `bootstrap/`, `config/`, `routes/`, `database/migrations/`.
+- All legacy pages converted to controller + service + Blade views
+  (dashboard, selling/user-log/resume/print reports, hotspot users/profiles/
+  quick/generate/active/hosts/cookies, PPP secrets/profiles/active, settings,
+  traffic, status, voucher print/preview). Shared shell (menu/topbar/sidenav)
+  is a Blade partial driven by `App\Support\MenuBuilder`.
+- Legacy helpers (`include/ui.php`, `report_fallback.php`,
+  `mikhmon_records.php`, `mikhmon_scripts.php`, `userlog.php`,
+  `lib/sessions_store.php`) reduced to byte-compatible shims over classes;
+  `process/*.php` endpoints are thin entries over endpoint controllers.
+- Inventory of features from `parto`, `99barokah` and
+  `feat/report-sqlite-ui` retained on `main` (PPP/auto-isolir, voucher
+  templates, SQLite sales report, per-server cards).
+
+### Deployment / security
+
+- **New `public/` document root**: `index.php`, `admin.php`, `process/`,
+  `report/`, `status/`, `traffic/`, `dashboard/`, `hotspot/`, `ppp/`,
+  `voucher/`, `css/`, `js/`, `img/` now live under `public/`.
+- Root `.htaccess` fallback rewrites to `public/` when the cPanel document
+  root cannot be changed; `public/.htaccess` adds security headers, dotfile
+  and database-artifact blocks, and static-asset caching.
+- nginx example and Docker test lab updated to PHP 8.3 + `public/` docroot.
+- Minimum PHP raised to **8.1** (cPanel 8.3/8.5 recommended).
+- Print report and live-fallback paths degrade gracefully when the router is
+  offline (no fatal error).
+- URL contract, file-size gate, PHPStan and PHPUnit remain part of
+  `composer qa` (219 tests, 1459 assertions at release).
+
+### Upgrade notes
+
+- Upload/keep the project folder, then point the domain document root at
+  `public/` (or keep the root and rely on `.htaccess`).
+- Run `bash setup.sh` (or the documented `composer install`, `db:migrate`,
+  `view:clear` steps) after upgrading.
+- Database location and schema are unchanged; existing sessions, vouchers,
+  reports and URL parameters keep working.
 
 ## [4.1.0] — 2026-12-04
 

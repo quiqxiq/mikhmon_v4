@@ -23,6 +23,24 @@ if (!defined('MIKHMON_URL_CONTRACT_TOOL')) {
  * Read a file for the contract checker, returning an empty string when the
  * file cannot be read.
  */
+/**
+ * Resolve a contract path that may now live under public/ (Phase 6).
+ */
+function mikhmon_url_contract_path(string $root, string $relative): string
+{
+    $relative = ltrim($relative, '/');
+    $candidates = [
+        $root . '/' . $relative,
+        $root . '/public/' . $relative,
+    ];
+    foreach ($candidates as $candidate) {
+        if (is_file($candidate)) {
+            return $candidate;
+        }
+    }
+    return $candidates[0];
+}
+
 function mikhmon_url_contract_read(string $path): string
 {
     if (!is_file($path)) {
@@ -68,7 +86,7 @@ function mikhmon_url_contract_errors(string $root): array
 
     $entryText = [];
     foreach ($entryScripts as $name => $relative) {
-        $absolute = $root . '/' . $relative;
+        $absolute = mikhmon_url_contract_path($root, (string)$relative);
         if (!is_file($absolute)) {
             $errors[] = sprintf('entry script [%s] is missing: %s', (string)$name, (string)$relative);
             continue;
@@ -80,7 +98,7 @@ function mikhmon_url_contract_errors(string $root): array
     foreach ($routeTables as $name => $candidates) {
         $routeText[(string)$name] = [];
         foreach ((array)$candidates as $candidate) {
-            $text = mikhmon_url_contract_read($root . '/' . (string)$candidate);
+            $text = mikhmon_url_contract_read(mikhmon_url_contract_path($root, (string)$candidate));
             if ($text !== '') {
                 $routeText[(string)$name][] = ['file' => (string)$candidate, 'text' => $text];
             }
@@ -116,7 +134,7 @@ function mikhmon_url_contract_errors(string $root): array
         ) {
             $errors[] = sprintf('%s: entry script does not read $_GET[%s]', $label, $param);
         }
-        if ($handler === '' || !is_file($root . '/' . $handler)) {
+        if ($handler === '' || !is_file(mikhmon_url_contract_path($root, $handler))) {
             if (empty($page['knownBroken'])) {
                 $errors[] = sprintf('%s: handler is missing: %s', $label, $handler);
             }
@@ -137,7 +155,7 @@ function mikhmon_url_contract_errors(string $root): array
     }
 
     foreach ($endpoints as $endpoint) {
-        if (!is_file($root . '/' . (string)$endpoint)) {
+        if (!is_file(mikhmon_url_contract_path($root, (string)$endpoint))) {
             $errors[] = sprintf('endpoint is missing: %s', (string)$endpoint);
         }
     }

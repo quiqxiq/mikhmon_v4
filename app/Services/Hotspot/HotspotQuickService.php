@@ -199,7 +199,7 @@ final class HotspotQuickService
      */
     private function printScript(array $variables): string
     {
-        $path = Config::baseDir() . '/voucher/printbt.php';
+        $path = Config::baseDir() . '/public/voucher/printbt.php';
         if (!is_file($path)) {
             return '';
         }

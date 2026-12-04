@@ -116,7 +116,7 @@ final class VoucherPreviewService
      */
     private function logo(string $session): string
     {
-        if (is_file(Config::baseDir() . '/img/logo-' . $session . '.png')) {
+        if (is_file(Config::baseDir() . '/public/img/logo-' . $session . '.png')) {
             return '../img/logo-' . $session . '.png';
         }
 

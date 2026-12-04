@@ -55,7 +55,7 @@ final class LogoService
             return $data;
         }
 
-        $target = Config::baseDir() . '/img/' . basename($name);
+        $target = Config::baseDir() . '/public/img/' . basename($name);
         if (@move_uploaded_file($tmpName, $target)) {
             $data['notice'] = [
                 'type' => 'success',
@@ -81,7 +81,7 @@ final class LogoService
         $session = isset($ctx['session']) && is_scalar($ctx['session']) ? (string)$ctx['session'] : '';
         $logo = isset($ctx['logo']) && is_scalar($ctx['logo']) ? basename((string)$ctx['logo']) : '';
         if ($logo !== '' && strpos($logo, 'logo-') === 0) {
-            $path = Config::baseDir() . '/img/' . $logo;
+            $path = Config::baseDir() . '/public/img/' . $logo;
             if (is_file($path)) {
                 @unlink($path);
             }
@@ -109,7 +109,7 @@ final class LogoService
      */
     private function logos(): array
     {
-        $dir = Config::baseDir() . '/img';
+        $dir = Config::baseDir() . '/public/img';
         if (!is_dir($dir)) {
             return [];
         }

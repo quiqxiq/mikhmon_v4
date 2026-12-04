@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# MIKHMON v4 — GHAIB.NET Edition
+# MIKHMON v5 — GHAIB.NET Edition
 # One-command setup for cPanel / Linux.
 #
 # Usage:
@@ -57,7 +57,7 @@ fail()  { printf '\033[1;31m[error]\033[0m %s\n' "$*" >&2; exit 1; }
 
 info "Checking PHP CLI..."
 command -v "$PHP_BIN" >/dev/null 2>&1 || fail "PHP CLI not found: $PHP_BIN (set PHP_BIN=/path/to/php)"
-"$PHP_BIN" -r 'exit(PHP_VERSION_ID >= 70400 ? 0 : 1);' || fail "PHP 7.4+ is required"
+"$PHP_BIN" -r 'exit(PHP_VERSION_ID >= 80100 ? 0 : 1);' || fail "PHP 8.1+ is required"
 PHP_VERSION="$("$PHP_BIN" -r 'echo PHP_VERSION;')"
 ok "PHP $PHP_VERSION"
 
@@ -156,6 +156,7 @@ echo "  URL        : https://your-domain/"
 echo "  Login      : mikhmon / 1234  (change it immediately)"
 echo "  Data       : $ROOT/database/mikhmon.db"
 echo "  Webhook    : set MIKHMON_PUBLIC_URL in .env, then save a hotspot profile once."
-echo "  Next       : set document root to $ROOT, enable HTTPS, add router, test Report/Users."
+echo "  Next       : set document root to $ROOT/public, enable HTTPS, add router, test Report/Users."
+echo "  Fallback   : if the docroot cannot change, keep $ROOT (root .htaccess rewrites to public/)."
 echo "  Security   : verify /database/mikhmon.db returns 403/404."
 echo "  Docs       : docs/DEPLOYMENT.md"

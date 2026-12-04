@@ -242,7 +242,7 @@ final class VoucherPrintService
     private function logo(string $session): string
     {
         $cacheBuster = '?t=' . str_replace(' ', '_', date('Y-m-d H:i:s'));
-        if (is_file(Config::baseDir() . '/img/logo-' . $session . '.png')) {
+        if (is_file(Config::baseDir() . '/public/img/logo-' . $session . '.png')) {
             return '../img/logo-' . $session . '.png' . $cacheBuster;
         }
 
