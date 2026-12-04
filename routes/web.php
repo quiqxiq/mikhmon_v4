@@ -36,7 +36,7 @@ elseif ($report == 'userlog') {
 
 // about
 elseif ($hotspot == 'about') {
-    include_once('./include/about.php');
+    echo (new AboutController())->show();
 }
 
 // bad request
@@ -365,7 +365,7 @@ elseif ($removepactive != '') {
 
 // sys scheduler
 elseif ($sys == 'scheduler') {
-    include_once('./system/scheduler.php');
+    echo (new SystemController())->scheduler($API, (string)$session);
 }
 // remove enable disable scheduler
 elseif ($removesch != '' || $enablesch != '' || $disablesch != '') {

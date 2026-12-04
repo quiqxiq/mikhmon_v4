@@ -1,6 +1,10 @@
 <?php
 
 declare(strict_types=1);
+
+use App\Http\Controllers\AboutController;
+use App\Http\Controllers\AuthController;
+
 /* Legacy admin route table (transitional). Included in admin.php scope. */
 if ($id == 'login' || substr($url, -1) == 'p') {
 
@@ -18,7 +22,7 @@ if ($id == 'login' || substr($url, -1) == 'p') {
     }
 
 
-    include_once('./include/login.php');
+    echo (new AuthController())->showLogin(isset($error) ? (string)$error : '');
 } elseif (!isset($_SESSION['mikhmon'])) {
     echo "<script>window.location='./admin.php?id=login'</script>";
 } elseif (substr($url, -1) == '/' || substr($url, -4) == '.php') {
@@ -95,7 +99,7 @@ if ($id == 'login' || substr($url, -1) == 'p') {
     echo "<script>window.location='./admin.php?id=sessions'</script>";
 } elseif ($id == 'about') {
     include_once('./include/menu.php');
-    include_once('./include/about.php');
+    echo (new AboutController())->show();
 } elseif ($id == 'logout') {
     include_once('./include/menu.php');
     echo "<b class='cl-w'><i class='fa fa-circle-o-notch fa-spin' style='font-size:24px'></i> Logout...</b>";
