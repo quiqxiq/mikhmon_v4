@@ -46,9 +46,13 @@ include('./lang/'.$langid.'.php');
 include('./include/quickbt.php');
 
 // theme
+require_once(__DIR__ . '/include/bootstrap.php');
+$mmPrefs = new \App\Http\Controllers\PreferencesController();
+$mmPrefsOut = $mmPrefs->theme(get_defined_vars());
+if ($mmPrefsOut !== '') { while (ob_get_level() > 0) { ob_end_clean(); } echo $mmPrefsOut; exit; }
+$mmPrefsOut = $mmPrefs->lang(get_defined_vars());
+if ($mmPrefsOut !== '') { while (ob_get_level() > 0) { ob_end_clean(); } echo $mmPrefsOut; exit; }
 include('./include/theme.php');
-include('./settings/settheme.php');
-include('./settings/setlang.php');
 if (empty($_SESSION['theme'])) {
     $theme = isset($theme) ? $theme : 'dark';
     $themecolor = isset($themecolor) ? $themecolor : '#3a4149';

@@ -16,8 +16,14 @@ use App\Http\Controllers\HotspotProfilesController;
 use App\Http\Controllers\HotspotQuickPrintController;
 use App\Http\Controllers\HotspotUsersController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\PppActiveController;
+use App\Http\Controllers\PppProfileController;
+use App\Http\Controllers\PppSecretController;
+use App\Http\Controllers\LogoController;
+use App\Http\Controllers\VoucherEditorController;
 use App\Http\Controllers\SellingController;
 use App\Http\Controllers\SystemController;
+use App\Http\Controllers\TrafficController;
 
 /* Legacy index route table (transitional). Included in index.php scope. */
 // logout
@@ -225,7 +231,7 @@ elseif ($hotspot == 'dhcp-leases') {
 
 // traffic monitor
 elseif ($minterface == 'traffic-monitor') {
-    include_once('./traffic/trafficmonitor.php');
+    echo (new TrafficController())->monitor($mmPageContext);
 }
 
 // hotspot hosts
@@ -240,12 +246,12 @@ elseif ($hotspot == 'binding') {
 
 // template editor
 elseif ($hotspot == 'template-editor') {
-    include_once('./settings/vouchereditor.php');
+    echo (new VoucherEditorController())->index($mmPageContext);
 }
 
 // upload logo
 elseif ($hotspot == 'uplogo') {
-    include_once('./settings/uplogo.php');
+    echo (new LogoController())->index($mmPageContext);
 }
 
 // hotspot Cookies
@@ -326,57 +332,57 @@ elseif ($removereport != '') {
 
 // ppp secret
 elseif ($ppp == 'secrets') {
-    include_once('./ppp/pppsecrets.php');
+    echo (new PppSecretController())->index($mmPageContext);
 }
 
 // ppp addsecret
 elseif ($ppp == 'addsecret') {
-    include_once('./ppp/addsecret.php');
+    echo (new PppSecretController())->add($mmPageContext);
 }
 
 // ppp secretbyname
 elseif ($secretbyname != '') {
-    include_once('./ppp/secretbyname.php');
+    echo (new PppSecretController())->show($mmPageContext);
 }
 
 // remove enable disable secret
 elseif ($removesecr != '' || $enablesecr != '' || $disablesecr != '') {
     echo "<b class='cl-w'><i class='fa fa-circle-o-notch fa-spin' style='font-size:24px'></i> Processing...</b>";
 
-    include_once('./process/psecret.php');
+    echo (new PppSecretController())->mutate($mmPageContext);
 }
 
 
 // ppp profile
 elseif ($ppp == 'profiles') {
-    include_once('./ppp/pppprofile.php');
+    echo (new PppProfileController())->index($mmPageContext);
 }
 
 // add ppp profile
 elseif ($ppp == 'add-profile') {
-    include_once('./ppp/addpppprofile.php');
+    echo (new PppProfileController())->add($mmPageContext);
 }
 
 // add ppp profile
 elseif ($ppp == 'edit-profile') {
-    include_once('./ppp/profilebyname.php');
+    echo (new PppProfileController())->show($mmPageContext);
 }
 // remove enable disable profile
 elseif ($removepprofile != '') {
     echo "<b class='cl-w'><i class='fa fa-circle-o-notch fa-spin' style='font-size:24px'></i> Processing...</b>";
 
-    include_once('./process/removepprofile.php');
+    echo (new PppProfileController())->remove($mmPageContext);
 }
 
 // ppp active connection
 elseif ($ppp == 'active') {
-    include_once('./ppp/pppactive.php');
+    echo (new PppActiveController())->index($mmPageContext);
 }
 
 // ppp non-active connection
 elseif ($ppp == 'nonactive') {
     echo '<div id="reloadPppNonActive">';
-    include_once('./ppp/pppnonactive.php');
+    echo (new PppActiveController())->nonActive($mmPageContext);
     echo '</div>';
 }
 

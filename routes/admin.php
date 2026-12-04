@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 use App\Http\Controllers\AboutController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\LogoController;
+use App\Http\Controllers\SessionSettingsController;
+use App\Http\Controllers\VoucherEditorController;
 
 /* Legacy admin route table (transitional). Included in admin.php scope. */
 if ($id == 'login' || substr($url, -1) == 'p') {
@@ -31,7 +34,7 @@ if ($id == 'login' || substr($url, -1) == 'p') {
 } elseif ($id == 'sessions') {
     $_SESSION['connect'] = '';
     include_once('./include/menu.php');
-    include_once('./settings/sessions.php');
+    echo (new SessionSettingsController())->index($mmAdminContext);
     /*echo '
     <script type="text/javascript">
       document.getElementById("sessname").onkeypress = function(e) {
@@ -42,7 +45,7 @@ if ($id == 'login' || substr($url, -1) == 'p') {
       </script>';*/
 } elseif (($id == 'settings' && !empty($session)) || ($id == 'settings' && !empty($router))) {
     include_once('./include/menu.php');
-    include_once('./settings/settings.php');
+    echo (new SessionSettingsController())->router($mmAdminContext);
     echo '
   <script type="text/javascript">
     document.getElementById("sessname").onkeypress = function(e) {
@@ -86,7 +89,9 @@ if ($id == 'login' || substr($url, -1) == 'p') {
     }
 } elseif ($id == 'uplogo' && !empty($session)) {
     include_once('./include/menu.php');
-    include_once('./settings/uplogo.php');
+    echo isset($_POST['submit'])
+        ? (new LogoController())->upload($mmAdminContext)
+        : (new LogoController())->index($mmAdminContext);
 } elseif ($id == 'reboot' && !empty($session)) {
     include_once('./process/reboot.php');
 } elseif ($id == 'shutdown' && !empty($session)) {
@@ -107,13 +112,10 @@ if ($id == 'login' || substr($url, -1) == 'p') {
     echo "<script>window.location='./admin.php?id=login'</script>";
 } elseif ($id == 'remove-logo' && $logo != '' && !empty($session)) {
     include_once('./include/menu.php');
-    $logopath = './img/';
-    $remlogo = $logopath . $logo;
-    unlink("$remlogo");
-    echo "<script>window.location='./admin.php?id=uplogo&session=" . $session . "'</script>";
+    echo (new LogoController())->remove($mmAdminContext);
 } elseif ($id == 'editor' && !empty($session)) {
     include_once('./include/menu.php');
-    include_once('./settings/vouchereditor.php');
+    echo (new VoucherEditorController())->index($mmAdminContext);
 } elseif (empty($id)) {
     echo "<script>window.location='./admin.php?id=sessions'</script>";
 } elseif (in_array($id, $ids) && empty($session)) {
