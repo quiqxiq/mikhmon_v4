@@ -347,6 +347,13 @@ elseif ($ppp == "edit-profile") {
     include_once('./ppp/pppactive.php');
   }
 
+// ppp non-active connection
+  elseif ($ppp == "nonactive") {
+    echo '<div id="reloadPppNonActive">';
+    include_once('./ppp/pppnonactive.php');
+    echo '</div>';
+  }
+
 // remove ppp active connection
   elseif ($removepactive != "") {
     echo "<b class='cl-w'><i class='fa fa-circle-o-notch fa-spin' style='font-size:24px'></i> Processing...</b>";

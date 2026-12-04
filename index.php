@@ -152,6 +152,10 @@ if (!isset($_SESSION["mikhmon"])) {
   $macbinding = $_GET['mac'];
   $ipbinding = $_GET['addr'];
   $ppp = $_GET['ppp'];
+  $page = isset($page) ? $page : (isset($_GET['page']) ? (int)$_GET['page'] : 1);
+  if ($page < 1) {
+    $page = 1;
+  }
   $secretbyname = $_GET['secret'];
   $enablesecr = $_GET['enable-pppsecret'];
   $disablesecr = $_GET['disable-pppsecret'];
@@ -168,7 +172,7 @@ if (!isset($_SESSION["mikhmon"])) {
 
 
   $pagehotspot = array('users','hosts','ipbinding','cookies','log','dhcp-leases');
-  $pageppp = array('secrets','profiles','active',);
+  $pageppp = array('secrets','profiles','active','nonactive');
   $pagereport = array('userlog','selling');
 
   include_once('./include/headhtml.php');
@@ -231,13 +235,22 @@ if ($hotspot == "dashboard" || substr($last_url_part, 0, 8) == "?session") {
       mmLoadDashSection("r_3", "logs");
     }, 1200);
     var interval1 = "' . $reload_interval . '";
-    var mmDashSections = [["r_1", "sysresource"], ["r_2", "hotspot"], ["r_3", "logs"]];
+    var mmDashSections = [["r_1", "sysresource"], ["r_2", "hotspot"], ["r_3", "logs"]].filter(function (s) {
+      return !!document.getElementById(s[0]);
+    });
     var mmDashIndex = 0;
     var dashboard = setInterval(function() {
-      if (document.hidden || mmDashInFlight) { return; }
+      if (document.hidden || mmDashInFlight || !mmDashSections.length) { return; }
       var section = mmDashSections[mmDashIndex++ % mmDashSections.length];
       mmLoadDashSection(section[0], section[1]);
     }, interval1);
+    var mmPppTimer = 0;
+    if (document.getElementById("r_ppp")) {
+      mmPppTimer = setInterval(function () {
+        if (document.hidden) { return; }
+        $("#r_ppp").load("./dashboard/aload.php?session=' . $session . '&load=ppp #r_ppp");
+      }, interval1);
+    }
 
 ';
 if ($livereport == "enable" || $livereport == "") {
@@ -268,6 +281,7 @@ if ($livereport == "enable" || $livereport == "") {
   function cancelPage(){
     window.stop();
     clearInterval(dashboard);
+    if (mmPppTimer) { clearInterval(mmPppTimer); }
     if (window.mmServerCardsTimer) { clearInterval(window.mmServerCardsTimer); }
     if (window.mmTrafficTimer) { clearInterval(window.mmTrafficTimer); }';
     if ($livereport == "enable" || $livereport == "") {
@@ -326,6 +340,103 @@ if ($livereport == "enable" || $livereport == "") {
         location.assign(href);
       }
     });
+    window.addEventListener("popstate", function () { reload(); });
+    setInterval(reload, interval);
+  })();
+  </script>';
+} elseif ($ppp == "nonactive") {
+  echo '<style>#mmPppNonActiveError{display:none;margin:8px 0;}</style>
+  <div id="mmPppNonActiveError" class="alert bg-danger text-white"></div>
+  <script>
+  (function () {
+    var wrap = document.getElementById("reloadPppNonActive");
+    if (!wrap) { return; }
+    var loading = false;
+    var interval = ' . (int)$reload_interval . ';
+    function currentQuery() {
+      var qs = location.search || "";
+      if (qs.indexOf("ppp=nonactive") === -1) {
+        return "?ppp=nonactive&session=" + encodeURIComponent(' . json_encode((string)$session) . ');
+      }
+      return qs;
+    }
+    function applyFilterAndSort() {
+      if (typeof makeAllSortable === "function") { try { makeAllSortable(); } catch (e) {} }
+      var input = document.getElementById("filterTable");
+      if (!input) { return; }
+      var val = String(input.value || "").toLowerCase();
+      var rows = wrap.querySelectorAll("#dataTable tbody tr");
+      rows.forEach(function (tr) {
+        tr.style.display = (val === "" || tr.textContent.toLowerCase().indexOf(val) > -1) ? "" : "none";
+      });
+    }
+    function bindSearchInput(savedValue) {
+      var input = document.getElementById("filterTable");
+      if (!input) { return; }
+      if (typeof savedValue === "string") { input.value = savedValue; }
+      input.onkeyup = applyFilterAndSort;
+      input.oninput = applyFilterAndSort;
+      applyFilterAndSort();
+    }
+    function showError(message) {
+      var el = document.getElementById("mmPppNonActiveError");
+      if (el) { el.style.display = ""; el.innerHTML = "<b><i class=\"fa fa-exclamation-triangle\"></i> Gagal memperbarui PPP Non-Aktif.</b> " + String(message || "Data terakhir dipertahankan."); }
+    }
+    function reload() {
+      if (loading || document.hidden) { return; }
+      loading = true;
+      var input = document.getElementById("filterTable");
+      var savedSearch = input ? String(input.value || "") : "";
+      fetch("./ppp/pppnonactive.php" + currentQuery(), {credentials: "same-origin", headers: {"Accept": "text/html"}})
+        .then(function (response) {
+          if (!response.ok) { throw new Error("HTTP " + response.status); }
+          return response.text();
+        })
+        .then(function (html) {
+          if (html.indexOf("data-ppp-nonactive-ok=\"1\"") === -1) { throw new Error("Router tidak terhubung"); }
+          wrap.innerHTML = html;
+          bindSearchInput(savedSearch);
+          try { sessionStorage.setItem("mm_live_ppp_nonactive:" + currentQuery(), html); } catch (e) {}
+          var el = document.getElementById("mmPppNonActiveError");
+          if (el) { el.style.display = "none"; el.innerHTML = ""; }
+        })
+        .catch(function (err) { showError(err.message); })
+        .finally(function () { loading = false; });
+    }
+    wrap.addEventListener("click", function (e) {
+      var a = e.target instanceof Element ? e.target.closest("a[href]") : null;
+      if (!a) { return; }
+      var href = a.getAttribute("href") || "";
+      if (href.indexOf("ppp=nonactive") === -1) { return; }
+      e.preventDefault();
+      if (window.history && window.history.pushState) {
+        window.history.pushState(null, "", href);
+        try {
+          var cachedHtml = sessionStorage.getItem("mm_live_ppp_nonactive:" + currentQuery());
+          if (cachedHtml && cachedHtml.indexOf("data-ppp-nonactive-ok=\"1\"") !== -1) {
+            var input = document.getElementById("filterTable");
+            var savedSearch = input ? String(input.value || "") : "";
+            wrap.innerHTML = cachedHtml;
+            bindSearchInput(savedSearch);
+          }
+        } catch (err) {}
+        reload();
+      } else {
+        location.assign(href);
+      }
+    });
+    wrap.addEventListener("change", function (e) {
+      var sel = e.target instanceof Element ? e.target.closest("select[data-ppp-nav]") : null;
+      if (!sel || !sel.value) { return; }
+      var href = sel.value;
+      if (window.history && window.history.pushState) {
+        window.history.pushState(null, "", href);
+        reload();
+      } else {
+        location.assign(href);
+      }
+    });
+    bindSearchInput();
     window.addEventListener("popstate", function () { reload(); });
     setInterval(reload, interval);
   })();

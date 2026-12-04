@@ -77,6 +77,7 @@ $_package = "Paket";
 $_password = "Password";
 $_please_login = "Silakan Login";
 $_ppp_active = "PPP Aktif";
+$_ppp_nonactive = "PPP Non-Aktif";
 $_ppp_profiles = "Profil PPP";
 $_ppp_secrets = "User PPP";
 $_prefix = "Awalan";

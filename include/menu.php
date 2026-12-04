@@ -64,7 +64,7 @@ if (!isset($_SESSION["mikhmon"])) {
   $susers = $susersl = $sadduser = $sgenuser = $suserprof = $suserprofiles = $sadduserprof = "";
   $sactive = $shosts = $sipbind = $scookies = $susersbp = $log = $slog = $sulog = "";
   $sysmenu = $ssch = $slease = $strafficmonitor = $sselling = $ssett = $uplogo = $teditor = "";
-  $mppp = $ssecrets = $spprofile = $spactive = $umenu = $upmenu = $hamenu = $hmenu = $ibmenu = $cmenu = $lmenu = $schmenu = $settmenu = $pppmenu = "";
+  $mppp = $ssecrets = $spprofile = $spactive = $spnonactive = $umenu = $upmenu = $hamenu = $hmenu = $ibmenu = $cmenu = $lmenu = $schmenu = $settmenu = $pppmenu = "";
   $mpage = "";
   $squick = "";
 
@@ -158,6 +158,11 @@ if (!isset($_SESSION["mikhmon"])) {
     $mppp = "active";
     $spactive = "active";
     $mpage = $_ppp_active;
+    $pppmenu = "menu-open";
+  } elseif ($ppp == "nonactive") {
+    $mppp = "active";
+    $spnonactive = "active";
+    $mpage = $_ppp_nonactive;
     $pppmenu = "menu-open";
   } elseif ($sys == "scheduler" || $enablesch != "" || $disablesch != "" || $removesch != "") {
     $sysmenu = "active";
@@ -369,6 +374,18 @@ if (file_exists('./info.php')) { include('./info.php'); }
   <a href="./?hotspot=ipbinding&session=<?= $session; ?>" class="menu <?= $sipbind; ?>"><i class=" fa fa-address-book"></i> <?= $_ip_bindings ?></a>
   <!--cookies-->
    <a href="./?hotspot=cookies&session=<?= $session; ?>" class="menu <?= $scookies; ?>"><i class=" fa fa-hourglass"></i> <?= $_hotspot_cookies ?></a>
+  </div>
+  <!--secrets--> 
+  <div class="dropdown-btn <?= $mppp; ?>"><i class="fa fa-users"></i> PPPOE Server
+    <i class="fa fa-caret-down"></i>
+  </div>
+  <div class="dropdown-container <?= $pppmenu; ?>">
+    <a href="./?ppp=secrets&profile=all&session=<?= $session; ?>" class="<?= $ssecrets; ?>"> &nbsp;&nbsp;&nbsp;<i class="fa fa-list "></i> <?= $_ppp_secrets ?> </a>
+    <a href="./?ppp=addsecret&session=<?= $session; ?>" class="<?= $ssecrets; ?>"> &nbsp;&nbsp;&nbsp;<i class="fa fa-user-plus "></i> Add Secrets</a>
+    <a href="./?ppp=active&session=<?= $session; ?>" class="<?= $spactive; ?>"> &nbsp;&nbsp;&nbsp;<i class="fa fa-wifi"></i> <?= $_ppp_active ?></a>
+    <a href="./?ppp=nonactive&session=<?= $session; ?>" class="<?= $spnonactive; ?>"> &nbsp;&nbsp;&nbsp;<i class="fa fa-user-times"></i> <?= $_ppp_nonactive ?></a>
+    <a href="./?ppp=profiles&session=<?= $session; ?>" class="<?= $spprofile; ?>"> &nbsp;&nbsp;&nbsp;<i class="fa fa-list "></i> <?= $_ppp_profiles ?> </a>
+    <a href="./?ppp=add-profile&session=<?= $session; ?>"> &nbsp;&nbsp;&nbsp;<i class="fa fa-user-plus "></i> Add PPP Profile</a>
   </div>
   <!--quick print-->
   <a href="./?hotspot=quick-print&session=<?= $session; ?>" class="menu <?= $squick; ?>"> <i class="fa fa-print"></i> <?= $_quick_print ?> </a>

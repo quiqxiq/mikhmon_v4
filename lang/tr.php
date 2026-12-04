@@ -77,6 +77,7 @@ $_package = "Paket";
 $_password = "Parola";
 $_please_login = "Lütfen Giriş Yapın";
 $_ppp_active = "PPP Aktif";
+$_ppp_nonactive = "PPP Pasif";
 $_ppp_profiles = "PPP Profilleri";
 $_ppp_secrets = "PPP Sırları";
 $_prefix = "Önek";

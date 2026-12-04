@@ -10,14 +10,14 @@
 > installation, fiber-optic cabling, and web development.
 > Website: https://www.ghaib.net/
 
-This branch: **parto**  
-Version: **4.0.0** — updated 2026-11-26  
+This branch: **main** — consolidated edition (all features)  
+Version: **4.1.0** — updated 2026-12-04  
 License: **GPLv2** (original Mikhmon by Laksamadi Guko)
 
 ## Quick start (cPanel / Linux)
 
 ```bash
-git clone -b parto https://github.com/quiqxiq/mikhmon_v4.git mikhmon
+git clone -b main https://github.com/quiqxiq/mikhmon_v4.git mikhmon
 cd mikhmon
 bash setup.sh
 ```
@@ -26,12 +26,21 @@ Gunakan `--import-db /path/backup.db` untuk memindahkan data lama dan
 `--sync <session>` untuk sinkronisasi awal. Panduan lengkap:
 [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
-## Fitur branch parto
+## Fitur branch main (konsolidasi)
 
-- Template voucher small dengan informasi server.
-- Template voucher baru (`default-new.php`, `template-new.php`).
-- Button **Print New / Baru** dengan label mengikuti bahasa.
-- Laporan penjualan per-server dan dashboard server.
+`main` menggabungkan seluruh fitur dari branch `parto`, `99barokah`, dan
+`feat/report-sqlite-ui`:
+
+- **Modul PPP/PPPoE**: secrets, profiles, active/non-active, dan form
+  tambah/edit.
+- **Auto-isolir** berbasis komentar `ISOLIR:<profile>:<interval>` dan
+  scheduler.
+- **Kartu dashboard PPP** (Active, Non-Aktif, Profiles, Secrets) dengan
+  refresh realtime, berdampingan dengan kartu penjualan per-server.
+- **Voucher**: template small dengan informasi server, template baru
+  (`default-new.php`, `template-new.php`), dan tombol **Print New / Baru**
+  dengan label mengikuti bahasa.
+- **Penjualan per-server** dan dashboard server.
 
 ## Fitur utama edisi ini
 

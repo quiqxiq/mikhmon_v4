@@ -77,6 +77,7 @@ $_package = "Package";
 $_password = "Password";
 $_please_login = "Pakiusap pumasok";
 $_ppp_active = "Actibong PPP";
+$_ppp_nonactive = "Di-aktibong PPP";
 $_ppp_profiles = "PPP Profiles";
 $_ppp_secrets = "Mga sekretong PPP";
 $_prefix = "Panugpong";
