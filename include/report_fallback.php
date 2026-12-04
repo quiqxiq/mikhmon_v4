@@ -3,6 +3,25 @@
 declare(strict_types=1);
 
 /**
+ * Cache directory resolver for legacy pages. Uses the storage/ location when
+ * the application bootstrap is loaded, with a safe fallback for isolated
+ * includes (tests).
+ */
+if (!function_exists('mikhmon_cache_dir')) {
+    function mikhmon_cache_dir(): string
+    {
+        if (class_exists('\\App\\Support\\Config')) {
+            return \App\Support\Config::cacheDir();
+        }
+        $dir = dirname(__DIR__) . '/storage/framework/cache';
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0775, true);
+        }
+        return $dir;
+    }
+}
+
+/**
  * Resilient session lookup and router client construction with legacy
  * include/config.php fallback when SQLite is unavailable or corrupted.
  */
@@ -102,7 +121,7 @@ if (!function_exists('mikhmon_session_cache_scope')) {
 if (!function_exists('mikhmon_live_compare_cache_file')) {
     function mikhmon_live_compare_cache_file(string $session): string
     {
-        return dirname(__DIR__) . '/data/cache/live-compare-' . hash('sha256', mikhmon_session_cache_scope($session)) . '.json';
+        return mikhmon_cache_dir() . '/live-compare-' . hash('sha256', mikhmon_session_cache_scope($session)) . '.json';
     }
 }
 
@@ -112,7 +131,7 @@ if (!function_exists('mikhmon_write_live_compare_cache')) {
      */
     function mikhmon_write_live_compare_cache(string $session, array $compare): void
     {
-        $cacheDir = dirname(__DIR__) . '/data/cache';
+        $cacheDir = mikhmon_cache_dir();
         if (!is_dir($cacheDir)) {
             @mkdir($cacheDir, 0775, true);
         }
@@ -130,7 +149,7 @@ if (!function_exists('mikhmon_clear_live_compare_cache')) {
         if (is_file($file)) {
             @unlink($file);
         }
-        $legacy = dirname(__DIR__) . '/data/cache/live-compare-' . hash('sha256', $session) . '.json';
+        $legacy = mikhmon_cache_dir() . '/live-compare-' . hash('sha256', $session) . '.json';
         if ($legacy !== $file && is_file($legacy)) {
             @unlink($legacy);
         }
@@ -147,7 +166,7 @@ if (!function_exists('mikhmon_live_cache_read')) {
             return null;
         }
         $safeBucket = preg_replace('/[^A-Za-z0-9_-]+/', '-', $bucket);
-        $file = dirname(__DIR__) . '/data/cache/' . $safeBucket . '-' . hash('sha256', $key) . '.json';
+        $file = mikhmon_cache_dir() . '/' . $safeBucket . '-' . hash('sha256', $key) . '.json';
         if (!is_file($file)) {
             return null;
         }
@@ -170,7 +189,7 @@ if (!function_exists('mikhmon_live_cache_write')) {
      */
     function mikhmon_live_cache_write(string $bucket, string $key, array $payload): void
     {
-        $cacheDir = dirname(__DIR__) . '/data/cache';
+        $cacheDir = mikhmon_cache_dir();
         if (!is_dir($cacheDir)) {
             @mkdir($cacheDir, 0775, true);
         }

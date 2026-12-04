@@ -13,7 +13,7 @@ if ($session === '' || preg_match('/^[A-Za-z0-9_.-]+$/', $session) !== 1) {
 }
 $file = mikhmon_live_compare_cache_file($session);
 if (!is_file($file)) {
-    $legacy = dirname(__DIR__) . '/data/cache/live-compare-' . hash('sha256', $session) . '.json';
+    $legacy = mikhmon_cache_dir() . '/live-compare-' . hash('sha256', $session) . '.json';
     if (is_file($legacy)) {
         $file = $legacy;
     }

@@ -14,7 +14,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Import the archived v1 sales_records table (e.g. data/mikhmon.db.backup)
+ * Import the archived v1 sales_records table (e.g. storage/backups/mikhmon.db.backup)
  * into the new schema. Only sales_records is touched; the router snapshot and
  * sync runs are left alone.
  */
@@ -25,7 +25,7 @@ final class DbImportLegacyCommand extends Command
     protected function configure(): void
     {
         $this->setDescription('Import sales rows from an old Mikhmon database/backup into the new schema')
-            ->addOption('from', null, InputOption::VALUE_REQUIRED, 'Old SQLite file', 'data/mikhmon.db.backup')
+            ->addOption('from', null, InputOption::VALUE_REQUIRED, 'Old SQLite file', 'storage/backups/mikhmon.db.backup')
             ->addOption('session', null, InputOption::VALUE_REQUIRED, 'Target session override')
             ->addOption('batch', null, InputOption::VALUE_REQUIRED, 'Batch size', '1000')
             ->addOption('limit', null, InputOption::VALUE_REQUIRED, 'Stop after N source rows (testing)')

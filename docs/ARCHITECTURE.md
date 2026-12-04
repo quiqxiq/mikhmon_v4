@@ -19,7 +19,10 @@ Original Mikhmon by Laksamadi Guko (GPLv2).
 - `app/Services/Sync` owns the streamed router -> snapshot -> sales pipeline.
 - `app/Services/Router` owns RouterOS transport and connection policy.
 - `app/Support` contains small, framework-free helpers.
-- `database/migrations` contains the SQL migrations.
+- `database/` contains `migrations/` and the SQLite database (`mikhmon.db` by
+  default, `MIKHMON_DB_PATH` override).
+- `storage/` contains runtime files: compiled views, cache, locks, logs and
+  database backups. Both directories are denied to HTTP.
 - `bin/mikhmon` is the CLI (migrate, maintenance, sync, import, queue, cron).
 
 ## Data flow

@@ -1,13 +1,36 @@
 *.log
 .DS_Store
-data/mikhmon.db
-data/mikhmon.db-shm
-data/mikhmon.db-wal
-data/config.php.bak
 
-# Composer / tooling
-/vendor/
-/.env
+# Runtime database (SQLite). Never commit the database or its WAL files.
+/database/*.db
+/database/*.db-shm
+/database/*.db-wal
+/database/*.bak
+/database/*.backup
+
+# Runtime storage directory.
+/storage/app/*
+!/storage/app/.gitkeep
+/storage/framework/cache/*
+!/storage/framework/cache/.gitkeep
+!/storage/framework/cache/.htaccess
+/storage/framework/locks/*
+!/storage/framework/locks/.gitkeep
+!/storage/framework/locks/.htaccess
+/storage/framework/views/*
+!/storage/framework/views/.gitkeep
+/storage/logs/*
+!/storage/logs/.gitkeep
+!/storage/logs/.htaccess
+/storage/backups/*
+!/storage/backups/.gitkeep
+!/storage/backups/.htaccess
+
+# Legacy v4.x data/ directory (upgrade with: bin/mikhmon storage:upgrade).
+/data/mikhmon.db
+/data/mikhmon.db-shm
+/data/mikhmon.db-wal
+/data/config.php.bak
 /data/logs/*
 !/data/logs/.htaccess
 !/data/logs/.gitkeep
@@ -17,11 +40,14 @@ data/config.php.bak
 /data/backups/*
 !/data/backups/.htaccess
 !/data/backups/.gitkeep
+/data/cache/*
+!/data/cache/.htaccess
+!/data/cache/.gitkeep
+
+# Composer / tooling
+/vendor/
+/.env
 /tests/tmp/
 /data/*.bak-*
 /data/*.db.backup
 /data/*.backup
-
-data/cache/*
-!data/cache/.htaccess
-!data/cache/.gitkeep

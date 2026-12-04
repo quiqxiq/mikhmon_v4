@@ -4,7 +4,7 @@
 Maintained by GHAIB.NET · Developer: quiqxiq.
 
 This guide deploys the application with its runtime data **inside the project
-directory** (`data/mikhmon.db`), which is the default configuration. An
+directory** (`database/mikhmon.db`), which is the default configuration. An
 optional external-data layout is described at the end.
 
 ## 1. Requirements
@@ -36,7 +36,7 @@ After cloning/uploading the project, run from the project root:
 bash setup.sh
 ```
 
-The script checks PHP/extensions, creates `data/` subdirectories, creates
+The script checks PHP/extensions, creates `storage/` and `database/` directories, creates
 `.env` from `.env.example` if missing, installs Composer dependencies, runs
 the database migration with backup, and prints the next steps.
 
@@ -69,7 +69,7 @@ php bin/mikhmon db:migrate --backup
 ```
 
 Then set the subdomain document root to `~/mikhmon`, open the site, and verify
-`/data/mikhmon.db` returns 403/404.
+`/database/mikhmon.db` and `/storage/` return 403/404.
 
 ## 3. Upload the code
 
@@ -93,8 +93,8 @@ cd mikhmon
 Without Git: upload the branch ZIP via File Manager and extract to
 `~/mikhmon`.
 
-Do **not** upload another branch's checkout, `data/mikhmon.db`,
-`data/backups/`, `data/logs/`, or `.env`.
+Do **not** upload another branch's checkout, `database/mikhmon.db`,
+`storage/backups/`, `storage/logs/`, or `.env`.
 
 ## 4. Document root
 
@@ -141,7 +141,7 @@ nano .env
 ```
 
 ```ini
-MIKHMON_DB_PATH=data/mikhmon.db
+MIKHMON_DB_PATH=database/mikhmon.db
 MIKHMON_TIMEZONE=Asia/Jakarta
 MIKHMON_SYNC_WORKER=cli
 MIKHMON_PHP_CLI=/usr/local/bin/php
@@ -157,13 +157,13 @@ embedded in on-login; the `/system/script` fallback remains active.
 Save the hotspot profile after changing this value so the on-login snippet is
 regenerated.
 
-`data/mikhmon.db` is resolved relative to the project root, so it also works
+`database/mikhmon.db` is resolved relative to the project root, so it also works
 from cron or CLI.
 
 Create the runtime folders and permissions:
 
 ```bash
-mkdir -p data/backups data/cache data/locks data/logs
+mkdir -p storage/backups storage/framework/cache storage/framework/locks storage/logs
 chmod 750 data
 chmod -R u+rwX data
 chmod 600 .env
@@ -174,11 +174,11 @@ chmod 600 .env
 Create a clean backup locally; do not copy an open `-wal`/`-shm` pair:
 
 ```bash
-sqlite3 data/mikhmon.db ".backup '/tmp/mikhmon-deploy.db'"
+sqlite3 database/mikhmon.db ".backup '/tmp/mikhmon-deploy.db'"
 gzip -9 /tmp/mikhmon-deploy.db
 ```
 
-Upload `mikhmon-deploy.db.gz` via File Manager to `~/mikhmon/data/`, then:
+Upload `mikhmon-deploy.db.gz` via File Manager to `~/mikhmon/database/`, then:
 
 ```bash
 cd ~/mikhmon/data
@@ -204,14 +204,14 @@ If the database is new:
 php bin/mikhmon sync:run --session=livebarokah
 ```
 
-Backups are written to `data/backups/`.
+Backups are written to `storage/backups/`.
 
 ## 9. Web security check
 
 Open:
 
 ```text
-https://your-domain/data/mikhmon.db
+https://your-domain/database/mikhmon.db
 https://your-domain/.env
 ```
 
@@ -223,13 +223,14 @@ plain Nginx). Move the database outside the document root immediately:
 ```bash
 mkdir -p /home/USER/mikhmon-data
 # edit .env:
-# MIKHMON_DB_PATH=/home/USER/mikhmon-data/mikhmon.db
+# MIKHMON_DB_PATH=/home/USER/mikhmon-database/mikhmon.db
 ```
 
 Add the Nginx equivalent:
 
 ```nginx
-location ^~ /data/ { deny all; }
+location ^~ /database/ { deny all; }
+location ^~ /storage/ { deny all; }
 location ^~ /migrations/ { deny all; }
 location ~ /\.(?!well-known) { deny all; }
 ```
@@ -243,7 +244,7 @@ the manual Sync button.
 Use cPanel → Cron Jobs, or `crontab -e`:
 
 ```cron
-0 * * * * /usr/local/bin/php /home/USER/mikhmon/bin/mikhmon sync:run --session=livebarokah >> /home/USER/mikhmon/data/logs/sync.log 2>&1
+0 * * * * /usr/local/bin/php /home/USER/mikhmon/bin/mikhmon sync:run --session=livebarokah >> /home/USER/mikhmon/storage/logs/sync.log 2>&1
 ```
 
 Use the same PHP binary as `MIKHMON_PHP_CLI`. If `exec` is disabled, the UI
@@ -267,25 +268,25 @@ composer install --no-dev --optimize-autoloader
 php bin/mikhmon db:migrate --backup
 ```
 
-Never overwrite `.env` or `data/mikhmon.db` during an update.
+Never overwrite `.env` or `database/mikhmon.db` during an update.
 
 ## 13. Optional: data outside the document root
 
 ```bash
 mkdir -p /home/USER/mikhmon-data/{backups,cache,logs,locks}
 # .env:
-# MIKHMON_DB_PATH=/home/USER/mikhmon-data/mikhmon.db
+# MIKHMON_DB_PATH=/home/USER/mikhmon-database/mikhmon.db
 ```
 
-Keep `data/` for application-created backups/logs/cache when needed, and make
+Keep `storage/` and `database/` for application-created backups/logs/cache when needed, and make
 sure both locations are writable by the cPanel user.
 
 ## Troubleshooting
 
 - **500 / blank page**: check `error_log`, PHP version, and `pdo_sqlite`.
-- **Database is read-only**: fix ownership/permissions of `data/`.
+- **Database is read-only**: fix ownership/permissions of `database/` and `storage/`.
 - **Data URL downloads**: `.htaccess` is ignored; move data outside webroot.
 - **Composer platform error**: select a supported PHP version or run
   `composer install --ignore-platform-req=php` only after checking extensions.
-- **Sync never finishes**: use cron, check `data/logs/sync-*.log`, and ensure
+- **Sync never finishes**: use cron, check `storage/logs/sync-*.log`, and ensure
   RouterOS API port is reachable.

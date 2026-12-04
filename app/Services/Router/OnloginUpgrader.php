@@ -156,7 +156,7 @@ final class OnloginUpgrader
             }
 
             if ($apply && $backup) {
-                $dir = Config::baseDir() . '/data/backups';
+                $dir = Config::backupDir();
                 if (!is_dir($dir)) {
                     @mkdir($dir, 0775, true);
                 }

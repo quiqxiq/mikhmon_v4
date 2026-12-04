@@ -10,6 +10,7 @@ use App\Console\Commands\DbMaintenanceCommand;
 use App\Console\Commands\DbMigrateCommand;
 use App\Console\Commands\OnloginRollbackCommand;
 use App\Console\Commands\OnloginUpgradeCommand;
+use App\Console\Commands\StorageUpgradeCommand;
 use App\Console\Commands\SyncRunCommand;
 use App\Console\Commands\SyncStatusCommand;
 use App\Console\Commands\SyncWorkerCommand;
@@ -26,6 +27,7 @@ final class Application extends BaseApplication
         $this->add(new DbClearSalesCommand());
         $this->add(new SyncRunCommand());
         $this->add(new SyncWorkerCommand());
+        $this->add(new StorageUpgradeCommand());
         $this->add(new SyncStatusCommand());
         $this->add(new OnloginUpgradeCommand());
         $this->add(new OnloginRollbackCommand());
