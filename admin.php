@@ -59,7 +59,6 @@ if (empty($_SESSION['theme'])) {
 
 
 // load config
-include_once('./include/headhtml.php');
 include('./include/config.php');
 include('./include/readcfg.php');
 require_once(__DIR__ . '/include/bootstrap.php');
@@ -67,24 +66,28 @@ require_once(__DIR__ . '/include/ui.php');
 
 include_once('./lib/routeros_api.class.php');
 include_once('./lib/formatbytesbites.php');
-?>
-    
-<?php
+ob_start();
 require __DIR__ . '/routes/admin.php';
+$contentHtml = ob_get_clean();
 
 $is_login_screen = ($id === 'login' || substr((string)$url, -1) === 'p');
 $has_auth_session = !empty($_SESSION['mikhmon']);
-if (!$is_login_screen) {
-  if ($has_auth_session) {
-?>
+$scriptsHtml = '';
+if (!$is_login_screen && $has_auth_session) {
+    ob_start();
+    ?>
 <script src="js/mikhmon-ui.<?= $theme; ?>.min.js?t=<?= file_exists("js/mikhmon-ui." . $theme . ".min.js") ? filemtime("js/mikhmon-ui." . $theme . ".min.js") : "1"; ?>"></script>
 <script src="js/app.js?t=<?= file_exists("js/app.js") ? filemtime("js/app.js") : "1"; ?>"></script>
 <script src="js/mikhmon.js?t=<?= file_exists("js/mikhmon.js") ? filemtime("js/mikhmon.js") : "1"; ?>"></script>
 <?php if (file_exists('./include/info.php')) { include('./include/info.php'); } ?>
-<?php
-  }
+    <?php
+    $scriptsHtml = ob_get_clean();
 }
-?>
-</body>
-</html>
 
+echo view('layouts.app', array(
+    'theme' => isset($theme) ? $theme : 'dark',
+    'themecolor' => isset($themecolor) ? $themecolor : '#3a4149',
+    'hotspotname' => isset($hotspotname) ? $hotspotname : '',
+    'content' => $contentHtml,
+    'scripts' => $scriptsHtml,
+))->render();

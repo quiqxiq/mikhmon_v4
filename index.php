@@ -175,16 +175,12 @@ if (!isset($_SESSION["mikhmon"])) {
   $pageppp = array('secrets','profiles','active','nonactive');
   $pagereport = array('userlog','selling');
 
-  include_once('./include/headhtml.php');
+  ob_start();
 
   include_once('./include/menu.php');
 
   if (!empty($router_offline)) {
-    echo '<div class="bg-danger pd-10 mr-b-10 radius-3">'
-      . '<b><i class="fa fa-exclamation-triangle"></i> MikroTik tidak terhubung.</b> '
-      . 'Halaman tetap ditampilkan dari data lokal. Periksa IP/port, user/password, service API, dan jaringan. '
-      . '<a href="./admin.php?id=settings&session=' . urlencode((string)$session) . '" style="color:#fff;text-decoration:underline;">Buka pengaturan</a>'
-      . '</div>';
+    echo view('partials.router-offline', array('session' => $session))->render();
   }
 
   $disable_sci = '<script>
@@ -197,6 +193,10 @@ if (!isset($_SESSION["mikhmon"])) {
 
 
   require __DIR__ . '/routes/web.php';
+
+  $contentHtml = ob_get_clean();
+
+  ob_start();
 
   ?>
 
@@ -480,7 +480,17 @@ $(document).ready(function(){
 ';
 }
 }
-?>
-</body>
-</html>
+if (isset($contentHtml)) {
+  $scriptsHtml = ob_get_clean();
+
+  echo view('layouts.app', array(
+      'theme' => isset($theme) ? $theme : 'dark',
+      'themecolor' => isset($themecolor) ? $themecolor : '#3a4149',
+      'hotspotname' => isset($hotspotname) ? $hotspotname : '',
+      'content' => $contentHtml,
+      'scripts' => $scriptsHtml,
+  ))->render();
+} else {
+  echo "</body>\n</html>";
+}
 
