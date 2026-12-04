@@ -83,9 +83,8 @@ if (!$is_login_screen) {
 <?php if (file_exists('./include/info.php')) { include('./include/info.php'); } ?>
 <?php
   }
+}
 ?>
 </body>
 </html>
-<?php
-}
 
