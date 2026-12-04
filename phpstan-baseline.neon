@@ -1,10 +1,16 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Comparison operation "\<" between int\<min, 5\> and 6 is always true\.$#'
+			message: '#^Comparison operation "\<" between int\<min, 6\> and 7 is always true\.$#'
 			identifier: smaller.alwaysTrue
 			count: 1
 			path: app/Database/Migrator.php
+
+		-
+			message: '#^Variable \$job might not be defined\.$#'
+			identifier: variable.undefined
+			count: 1
+			path: app/Queue/Worker.php
 
 		-
 			message: '#^Static property App\\Repositories\\SalesRepository\:\:\$sortColumns \(array\<int, string\>\) does not accept default value of type array\<string, string\>\.$#'

@@ -235,20 +235,28 @@ location ^~ /migrations/ { deny all; }
 location ~ /\.(?!well-known) { deny all; }
 ```
 
-## 10. Cron sync (optional)
+## 10. Cron: queue, schedule, and sync (recommended)
 
-The application does **not** start automatic sync by default. Add a cron only
-if you intentionally want scheduled sync; otherwise skip this section and use
-the manual Sync button.
+One cron entry per minute drives the database queue and the scheduled jobs
+(daily maintenance at 02:00, weekly backup Sunday 03:00, failed-job pruning at
+04:00):
 
-Use cPanel → Cron Jobs, or `crontab -e`:
+```cron
+* * * * * /usr/local/bin/php /home/USER/mikhmon/bin/mikhmon cron:run >> /home/USER/mikhmon/storage/logs/cron.log 2>&1
+```
+
+Set `MIKHMON_SYNC_WORKER=queue` in `.env` so the Sync button queues a
+`SyncSalesJob` instead of spawning a process from the web request. Without
+cron or with `exec` disabled, keep `auto`/`web`: the UI then falls back to the
+streamed web worker, as before.
+
+Optional hourly full sync (only if you want automatic sales sync):
 
 ```cron
 0 * * * * /usr/local/bin/php /home/USER/mikhmon/bin/mikhmon sync:run --session=livebarokah >> /home/USER/mikhmon/storage/logs/sync.log 2>&1
 ```
 
-Use the same PHP binary as `MIKHMON_PHP_CLI`. If `exec` is disabled, the UI
-falls back to a web worker; cron is still more reliable for large archives.
+Use the same PHP binary as `MIKHMON_PHP_CLI`.
 
 ## 11. First login and hardening
 

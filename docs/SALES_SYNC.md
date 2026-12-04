@@ -35,6 +35,26 @@ bin/mikhmon db:import-legacy --from=storage/backups/mikhmon.db.backup
 bin/mikhmon db:clear-sales --session=<router> --yes   # local DB only, router untouched
 ```
 
+## Queue (v5)
+
+Heavy work runs through a SQLite-backed queue (`jobs` / `failed_jobs`, added
+by `007_jobs.sql`). Enable it once with `bin/mikhmon db:migrate` and set
+`MIKHMON_SYNC_WORKER=queue` in `.env`.
+
+```bash
+bin/mikhmon queue:status                    # JSON counters (pending/reserved/failed)
+bin/mikhmon queue:work --stop-when-empty    # drain (manual / cron)
+bin/mikhmon queue:failed                    # list failed jobs
+bin/mikhmon queue:retry [id]                # requeue failed jobs
+bin/mikhmon queue:prune --days=7
+bin/mikhmon cron:run                        # scheduled jobs + queue drain (one cron line)
+```
+
+`cron:run` runs due scheduled jobs and then the worker with a time budget, so
+two overlapping cron invocations cannot pile up. The worker takes a lock in
+`storage/framework/locks/queue.lock` and reclaims reservations older than
+`retry_after`.
+
 ## Reconciliation rules
 
 - `matched` / `missing` / `extra` are set comparisons by script `name`.

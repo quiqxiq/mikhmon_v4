@@ -43,6 +43,20 @@ RouterOS /system/script
 
 Reports never open a router connection. Only sync/probe actions do.
 
+## Async flow (queue)
+
+```
+Sync button -> jobs (SyncSalesJob) -> bin/mikhmon cron:run (every minute)
+            -> Queue\Worker -> SalesSyncService::runWorker(run_id)
+            -> sales_sync_runs progress (the UI polls status as before)
+```
+
+`jobs`/`failed_jobs` are transport only; `sales_sync_runs` remains the source
+of truth for progress. Scheduled jobs (maintenance, backup, failed-job prune)
+are dispatched by `App\Queue\Scheduler` from the same cron entry. The worker
+takes a lock file and reclaims stale reservations (`retry_after`), and a job
+that exhausts its attempts is moved to `failed_jobs` for `queue:retry`.
+
 ## Sales record format
 
 Nine legacy fields separated by `-|-`:

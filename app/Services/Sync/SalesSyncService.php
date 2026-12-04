@@ -84,6 +84,19 @@ final class SalesSyncService
             $this->runs->update($runId, ['month_key' => $month]);
         }
 
+        if ($worker === 'queue') {
+            try {
+                $queue = new \App\Queue\Queue(new \App\Database\Database(\App\Support\Config::dbPath()));
+                $queue->push(new \App\Jobs\SyncSalesJob($runId));
+                $this->runs->update($runId, ['phase' => 'queued']);
+                return $this->status($session);
+            } catch (\Throwable $e) {
+                // Queue schema missing or database busy: keep the legacy worker path.
+                $worker = $this->canSpawn() ? 'cli' : 'web';
+                $this->runs->update($runId, ['worker' => $worker]);
+            }
+        }
+
         if ($worker === 'cli') {
             if ($this->spawnWorker($runId)) {
                 $this->runs->update($runId, ['phase' => 'starting']);
@@ -1190,6 +1203,9 @@ final class SalesSyncService
         $mode = strtolower((string)Config::get('MIKHMON_SYNC_WORKER', 'auto'));
         if ($mode === 'web') {
             return 'web';
+        }
+        if ($mode === 'queue') {
+            return 'queue';
         }
         if (($mode === 'cli' || $mode === 'auto') && $this->canSpawn()) {
             return 'cli';

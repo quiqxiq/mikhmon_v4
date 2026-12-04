@@ -40,8 +40,8 @@ Key decisions:
 | 1 | Skeleton + namespace `App\` + move `src/` into `app/`, config/bootstrap/routes/database dirs | **done** |
 | 2 | `storage/` + `database/mikhmon.db` default, `storage:upgrade`, setup.sh, docs | **done** |
 | 3 | Blade layer (illuminate/view, components, Translator, legacy bridge); pilot pages `about` + `login` converted | **done** |
-| 4 | Jobs & queue (`jobs`/`failed_jobs`, `app/Queue`, `cron:run`), migrate sync/backup/maintenance | next |
-| 5 | Page-by-page decomposition (report, dashboard, hotspot, PPP, settings, endpoints) + Blade shell/layout for index.php/admin.php | pending |
+| 4 | Jobs & queue (`jobs`/`failed_jobs`, `app/Queue`, `cron:run`), migrate sync/backup/maintenance | **done** |
+| 5 | Page-by-page decomposition (report, dashboard, hotspot, PPP, settings, endpoints) + Blade shell/layout for index.php/admin.php | next |
 | 6 | `public/` document root + assets move; .htaccess/nginx/cPanel runbook | pending |
 | 7 | Hardening, docs, `v5.0.0` release | pending |
 
