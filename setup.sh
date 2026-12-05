@@ -152,9 +152,13 @@ fi
 
 echo
 ok "Setup complete."
+DB_PATH_HINT="$("$PHP_BIN" -r 'require "'"$ROOT"'/bootstrap/app.php"; echo App\\Support\\Config::dbPath();' 2>/dev/null || true)"
+if [ -z "$DB_PATH_HINT" ]; then
+  DB_PATH_HINT="$ROOT/database/mikhmon.db"
+fi
 echo "  URL        : https://your-domain/"
-echo "  Login      : mikhmon / 1234  (change it immediately)"
-echo "  Data       : $ROOT/database/mikhmon.db"
+echo "  Login      : admin database (default instalasi baru: mikhmon / 1234 — segera ganti)"
+echo "  Data       : $DB_PATH_HINT"
 echo "  Webhook    : set MIKHMON_PUBLIC_URL in .env, then save a hotspot profile once."
 echo "  Next       : set document root to $ROOT/public, enable HTTPS, add router, test Report/Users."
 echo "  Fallback   : if the docroot cannot change, keep $ROOT (root .htaccess rewrites to public/)."
