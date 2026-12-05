@@ -65,7 +65,6 @@ final class HotspotUserEditService
             'default' => "javascript:window.open('" . $printBase . '&qr=no&session=' . $sessionEncoded . "','_blank','width=310,height=450').print();",
             'qr' => "javascript:window.open('" . $printBase . '&qr=yes&session=' . $sessionEncoded . "','_blank','width=310,height=450').print();",
             'small' => "javascript:window.open('" . $printBase . '&small=yes&session=' . $sessionEncoded . "','_blank','width=310,height=450').print();",
-            'new' => "javascript:window.open('" . $printBase . '&tpl=new&session=' . $sessionEncoded . "','_blank','width=310,height=450').print();",
         ];
 
         $commentRaw = (string)($user['comment'] ?? '');

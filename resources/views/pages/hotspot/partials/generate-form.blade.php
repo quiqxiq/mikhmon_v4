@@ -17,9 +17,6 @@
         <a class="btn bg-info" title="Print Small" href="{{ $print_links['small'] }}" target="_blank">
             <i class="fa fa-print"></i> {{ t('_print_small') }}
         </a>
-        <a class="btn bg-green" title="Print New" href="{{ $print_links['new'] }}" target="_blank">
-            <i class="fa fa-print"></i> {{ t('_print_new') }}
-        </a>
     </div>
     <table class="table">
         <tr>

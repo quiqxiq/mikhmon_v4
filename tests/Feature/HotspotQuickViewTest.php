@@ -158,7 +158,6 @@ final class HotspotQuickViewTest extends TestCase
                 'default' => './voucher/print.php?user=up-abc123&qr=no&server=all&session=demo',
                 'qr' => './voucher/print.php?user=up-abc123&qr=yes&server=all&session=demo',
                 'small' => './voucher/print.php?user=up-abc123&small=yes&server=all&session=demo',
-                'new' => './voucher/print.php?user=up-abc123&tpl=new&server=all&session=demo',
             ],
             'print_script' => '<script>function sendToQuickPrinterChrome(){ /* receipt */ }</script>',
         ];
@@ -185,7 +184,6 @@ final class HotspotQuickViewTest extends TestCase
                 'default' => './voucher/print.php?id=up-123-12.05.26-promo&qr=no&server=all&session=demo',
                 'qr' => './voucher/print.php?id=up-123-12.05.26-promo&qr=yes&server=all&session=demo',
                 'small' => './voucher/print.php?id=up-123-12.05.26-promo&small=yes&server=all&session=demo',
-                'new' => './voucher/print.php?id=up-123-12.05.26-promo&tpl=new&server=all&session=demo',
             ],
             'last' => [
                 'has_last' => true,
@@ -290,7 +288,6 @@ final class HotspotQuickViewTest extends TestCase
         $this->assertStringContainsString('title="Print QR"', $html);
         $this->assertStringContainsString('voucher/print.php?user=up-abc123&amp;qr=yes', $html);
         $this->assertStringContainsString('voucher/print.php?user=up-abc123&amp;small=yes', $html);
-        $this->assertStringContainsString('voucher/print.php?user=up-abc123&amp;tpl=new', $html);
         $this->assertStringContainsString('mmQuickUserConfig', $html);
         $this->assertStringContainsString('user: "up-abc123"', $html);
         $this->assertStringContainsString('session: "demo"', $html);

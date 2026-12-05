@@ -34,6 +34,5 @@
         <button class="btn bg-primary" title="Print" onclick="printV('qr','no');"><i class="fa fa-print"></i> {{ t('_print_default') }}</button>
         <button class="btn bg-primary" title="Print QR" onclick="printV('qr','yes');"><i class="fa fa-print"></i> {{ t('_print_qr') }}</button>
         <button class="btn bg-primary" title="Print Small" onclick="printV('small','yes');"><i class="fa fa-print"></i> {{ t('_print_small') }}</button>
-        <button class="btn bg-green" title="Print New" onclick="printV('tpl','new');"><i class="fa fa-print"></i> {{ t('_print_new') }}</button>
     </div>
 </div>

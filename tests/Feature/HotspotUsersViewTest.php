@@ -115,7 +115,6 @@ final class HotspotUsersViewTest extends TestCase
                 'default' => "javascript:window.open('./voucher/print.php?user=vc-user1&qr=no&session=demo','_blank','width=310,height=450').print();",
                 'qr' => "javascript:window.open('./voucher/print.php?user=vc-user1&qr=yes&session=demo','_blank','width=310,height=450').print();",
                 'small' => "javascript:window.open('./voucher/print.php?user=vc-user1&small=yes&session=demo','_blank','width=310,height=450').print();",
-                'new' => "javascript:window.open('./voucher/print.php?user=vc-user1&tpl=new&session=demo','_blank','width=310,height=450').print();",
             ],
             'share_wa' => '%0A---------%0A',
             'price' => [
@@ -220,7 +219,6 @@ final class HotspotUsersViewTest extends TestCase
         $this->assertStringContainsString('name="comment"', $html);
         $this->assertStringContainsString("printV('qr','no')", $html);
         $this->assertStringContainsString("printV('small','yes')", $html);
-        $this->assertStringContainsString("printV('tpl','new')", $html);
         $this->assertStringContainsString('window.mmHotspotUsersConfig', $html);
         $this->assertStringContainsString('./js/hotspot-users.js', $html);
         $this->assertStringContainsString('user1', $html);

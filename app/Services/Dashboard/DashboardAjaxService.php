@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Dashboard;
 
-use App\Repositories\SalesRepository;
-use App\Services\Router\HotspotServerResolver;
 use App\Support\PppStatus;
 use RouterosAPI;
 
@@ -88,81 +86,6 @@ final class DashboardAjaxService
             'users' => ['count' => $countUsers, 'unit' => $countUsers > 1 ? 'items' : 'item'],
             'active' => ['count' => $countActive, 'unit' => $countActive > 1 ? 'items' : 'item'],
         ];
-    }
-
-    /**
-     * @param array<string,mixed> $cekindo
-     * @return array<string,mixed>
-     */
-    public function servers(string $session, string $currency, array $cekindo): array
-    {
-        try {
-            $serverLookup = HotspotServerResolver::fetchAndCache($session, 300);
-            if (empty($serverLookup['names']) && !empty($serverLookup['error'])) {
-                throw new \RuntimeException((string)$serverLookup['error']);
-            }
-            $salesStats = [];
-            $repo = new SalesRepository(mikhmon_database());
-            foreach ($repo->serverStats($session) as $row) {
-                $salesStats[(string)$row['server_name']] = $row;
-            }
-
-            // User KPIs per hotspot server: users explicitly assigned to the
-            // server and the active sessions attached to it. Users with the
-            // RouterOS default server "all"/empty are not tied to a server and
-            // therefore are not counted in any per-server card.
-            $usersByServer = [];
-            $activeByServer = [];
-            $api = $this->connect($session);
-            if ($api instanceof RouterosAPI) {
-                try {
-                    $usersRead = mikhmon_router_cached($api, $session, '/ip/hotspot/user/print', ['.proplist' => 'server'], 15);
-                    foreach ((array)($usersRead['data'] ?? []) as $userRow) {
-                        if (!is_array($userRow)) {
-                            continue;
-                        }
-                        $serverName = trim((string)($userRow['server'] ?? ''));
-                        if ($serverName !== '' && strtolower($serverName) !== 'all') {
-                            $usersByServer[$serverName] = ($usersByServer[$serverName] ?? 0) + 1;
-                        }
-                    }
-                    $activeRead = mikhmon_router_cached($api, $session, '/ip/hotspot/active/print', ['.proplist' => 'server'], 15);
-                    foreach ((array)($activeRead['data'] ?? []) as $activeRow) {
-                        if (!is_array($activeRow)) {
-                            continue;
-                        }
-                        $serverName = trim((string)($activeRow['server'] ?? ''));
-                        if ($serverName !== '' && strtolower($serverName) !== 'all') {
-                            $activeByServer[$serverName] = ($activeByServer[$serverName] ?? 0) + 1;
-                        }
-                    }
-                } catch (\Throwable $e) {
-                    // Keep sales cards usable when the router cannot answer.
-                } finally {
-                    $api->disconnect();
-                }
-            }
-
-            $indo = isset($cekindo['indo']) && is_array($cekindo['indo']) ? $cekindo['indo'] : ['Rp'];
-            $decimals = in_array($currency, $indo, true) ? 0 : 2;
-            $rows = [];
-            foreach ((array)$serverLookup['names'] as $name) {
-                $stats = $salesStats[(string)$name] ?? null;
-                $specificUsers = $usersByServer[(string)$name] ?? 0;
-                $rows[] = [
-                    'name' => (string)$name,
-                    'today_count' => $stats ? (int)$stats['today_count'] : 0,
-                    'today_sum_fmt' => $currency . ' ' . number_format($stats ? (float)$stats['today_sum'] : 0.0, $decimals, ',', '.'),
-                    'month_count' => $stats ? (int)$stats['month_count'] : 0,
-                    'month_sum_fmt' => $currency . ' ' . number_format($stats ? (float)$stats['month_sum'] : 0.0, $decimals, ',', '.'),
-                    'total_users' => $specificUsers,
-                    'active_users' => $activeByServer[(string)$name] ?? 0,
-                ];
-            }
-            return ['rows' => $rows, 'session' => $session, 'error' => ''];
-        } catch (\Throwable $e) {
-            return ['rows' => [], 'session' => $session, 'error' => $e->getMessage()];
-        }
     }
 
     /**

@@ -4,6 +4,18 @@ All notable changes to this edition. This project is based on Mikhmon v3 by
 Laksamadi Guko and is maintained by **GHAIB.NET**.
 Developer: **quiqxiq**.
 
+## [branch: feature/no-server-sales-print-new] — 2026-12-06
+
+Variant branch based on v5.0.12:
+
+- Dashboard no longer renders/loads the **Penjualan Voucher Per-Server** card
+  (view partial, AJAX fragment, JS and endpoint removed).
+- Voucher printing no longer offers the **Print New / Baru** button or the
+  `template-new.php` / `tpl=new` variant; default, QR, thermal and small print
+  remain.
+- Tests updated for the removed features; `composer qa` green
+  (225 tests, 1524 assertions).
+
 ## [5.0.12] — 2026-12-06
 
 ### Fix: true validity / expiry for Mikhmon on-login (lab-verified)

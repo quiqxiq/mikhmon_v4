@@ -41,11 +41,10 @@ Gunakan `--import-db /path/backup.db` untuk memindahkan data lama dan
 - **Auto-isolir** berbasis komentar `ISOLIR:<profile>:<interval>` dan
   scheduler.
 - **Kartu dashboard PPP** (Active, Non-Aktif, Profiles, Secrets) dengan
-  refresh realtime, berdampingan dengan kartu penjualan per-server.
-- **Voucher**: template small dengan informasi server, template baru
-  (`default-new.php`, `template-new.php`), dan tombol **Print New / Baru**
-  dengan label mengikuti bahasa.
-- **Penjualan per-server** dan dashboard server.
+  refresh realtime.
+- **Voucher**: template default, QR, thermal, dan small.
+- Laporan penjualan server-aware (filter server), tanpa kartu ringkasan
+  penjualan per-server di dashboard.
 
 ## Fitur utama edisi ini
 
@@ -53,7 +52,7 @@ Gunakan `--import-db /path/backup.db` untuk memindahkan data lama dan
   server, pencarian, total transaksi, dan total nominal.
 - Pencatatan nama hotspot server pada setiap penjualan baru.
 - On-login server-aware + upgrade profile lama dengan backup/rollback.
-- Dashboard per-server dan UI responsif untuk desktop/mobile.
+- Dashboard dan UI responsif untuk desktop/mobile.
 - Optimasi performa: cache pendek, pengurangan panggilan API, dan kartu
   dashboard async.
 - Sinkronisasi RouterOS bertahap/streaming dan rekonsiliasi data.

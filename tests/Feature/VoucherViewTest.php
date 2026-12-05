@@ -134,11 +134,9 @@ final class VoucherViewTest extends TestCase
         $this->assertStringEndsWith('/voucher/template.php', $renderer->file('default'));
         $this->assertStringEndsWith('/voucher/template-thermal.php', $renderer->file('thermal'));
         $this->assertStringEndsWith('/voucher/template-small.php', $renderer->file('small'));
-        $this->assertStringEndsWith('/voucher/template-new.php', $renderer->file('new'));
         $this->assertFileExists($renderer->file('default'));
         $this->assertFileExists($renderer->file('thermal'));
         $this->assertFileExists($renderer->file('small'));
-        $this->assertFileExists($renderer->file('new'));
     }
 
     public function testTemplateRendererRendersDefaultCardWithQr(): void
@@ -181,7 +179,7 @@ final class VoucherViewTest extends TestCase
 
         $this->assertSame('thermal', $renderer->printVariant('vc-user', 'yes', 'new'));
         $this->assertSame('small', $renderer->printVariant('', 'yes', 'new'));
-        $this->assertSame('new', $renderer->printVariant('', '', 'new'));
+        $this->assertSame('default', $renderer->printVariant('', '', 'new'));
         $this->assertSame('default', $renderer->printVariant('', '', ''));
         $this->assertSame('thermal', $renderer->previewVariant('m', 'yes'));
         $this->assertSame('small', $renderer->previewVariant('', 'yes'));
@@ -190,10 +188,6 @@ final class VoucherViewTest extends TestCase
         $small = $renderer->render('small', $this->cardVars(['usermode' => 'up', 'qr' => 'no']));
         $this->assertStringContainsString('Server: srv-1', $small);
         $this->assertStringNotContainsString('<img src="', $small);
-
-        $new = $renderer->render('new', $this->cardVars(['usermode' => 'up', 'qr' => 'no']));
-        $this->assertStringContainsString('srv-1', $new);
-        $this->assertStringNotContainsString('Demo Hotspot', $new);
 
         $thermal = $renderer->render('thermal', $this->cardVars(['usermode' => 'vc']));
         $this->assertStringContainsString('<img src="../img/logo.png?t=2026-12-05_06:00:00"', $thermal);

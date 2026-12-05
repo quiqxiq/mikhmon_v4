@@ -70,7 +70,6 @@ final class HotspotGenerateService
                 'default' => './voucher/print.php?id=' . $urlprint . '&qr=no&server=all&session=' . $sessionParam,
                 'qr' => './voucher/print.php?id=' . $urlprint . '&qr=yes&server=all&session=' . $sessionParam,
                 'small' => './voucher/print.php?id=' . $urlprint . '&small=yes&server=all&session=' . $sessionParam,
-                'new' => './voucher/print.php?id=' . $urlprint . '&tpl=new&server=all&session=' . $sessionParam,
             ],
             'last' => $last,
         ];

@@ -13,7 +13,6 @@
                     <a class="btn bg-secondary" title="Print" href="{{ $print_urls['default'] }}"><i class="fa fa-print"></i> {{ t('_print_default') }}</a>
                     <a class="btn bg-danger" title="Print QR" href="{{ $print_urls['qr'] }}"><i class="fa fa-qrcode"></i> {{ t('_print_qr') }}</a>
                     <a class="btn bg-info" title="Print Small" href="{{ $print_urls['small'] }}"><i class="fa fa-print"></i> {{ t('_print_small') }}</a>
-                    <a class="btn bg-green" title="Print New" href="{{ $print_urls['new'] }}"><i class="fa fa-print"></i> {{ t('_print_new') }}</a>
                     @if ($reset_url !== '')
                         <a class="btn bg-info" href="{{ $reset_url }}"><i class="fa fa-retweet"></i> Reset</a>
                     @endif

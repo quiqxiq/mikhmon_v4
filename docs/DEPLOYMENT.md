@@ -78,6 +78,7 @@ Pick the branch:
 | Branch | Use |
 |---|---|
 | `main` | Consolidated edition: SQLite report, PPP/auto-isolir, voucher Print New |
+| `feature/no-server-sales-print-new` | Branch: tanpa kartu penjualan per-server di dashboard dan tanpa voucher Print New/template new |
 | `feat/report-sqlite-ui` | Base only (historical, no longer ahead of `main`) |
 | `99barokah` | Base + PPP (historical) |
 | `parto` | Base + voucher (historical) |

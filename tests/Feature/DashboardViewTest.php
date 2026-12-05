@@ -61,12 +61,10 @@ final class DashboardViewTest extends TestCase
         $this->assertStringContainsString('id="r_1"', $html);
         $this->assertStringContainsString('id="r_2"', $html);
         $this->assertStringContainsString('id="r_ppp"', $html);
-        $this->assertStringContainsString('id="mmServerCards"', $html);
         $this->assertStringContainsString('id="trafficMonitor"', $html);
         $this->assertStringContainsString('id="d_interface"', $html);
         $this->assertStringContainsString('ether2', $html);
         $this->assertStringContainsString('mmTrafficConfig', $html);
-        $this->assertStringContainsString('mmServerCardsConfig', $html);
         $this->assertStringContainsString('RB750Gr3', $html);
         $this->assertStringContainsString('10.000', $html);
         $this->assertStringContainsString('ether1', $html);
@@ -94,9 +92,8 @@ final class DashboardViewTest extends TestCase
             return $xpath->query($query)->length;
         };
 
-        // Left column: hotspot KPI, per-server cards, PPP, traffic chart.
+        // Left column: hotspot KPI, PPP, traffic chart.
         $this->assertSame(1, $count('//div[contains(@class,"col-8")]//div[@id="r_2"]'));
-        $this->assertSame(1, $count('//div[contains(@class,"col-8")]//div[@id="mmServerCards"]'));
         $this->assertSame(1, $count('//div[contains(@class,"col-8")]//div[@id="r_ppp"]'));
         $this->assertSame(1, $count('//div[contains(@class,"col-8")]//div[@id="trafficMonitor"]'));
         // Right column: income today card and hotspot log.

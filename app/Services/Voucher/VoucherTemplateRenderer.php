@@ -30,7 +30,6 @@ final class VoucherTemplateRenderer
         'default' => 'template.php',
         'thermal' => 'template-thermal.php',
         'small' => 'template-small.php',
-        'new' => 'template-new.php',
     ];
 
     /**
@@ -87,15 +86,12 @@ final class VoucherTemplateRenderer
         if ($small === 'yes') {
             return 'small';
         }
-        if ($tpl === 'new') {
-            return 'new';
-        }
 
         return 'default';
     }
 
     /**
-     * Template choice of the legacy voucher/vpreview.php (no "new" preview).
+     * Template choice of the legacy voucher/vpreview.php.
      */
     public function previewVariant(string $userp, string $small): string
     {

@@ -13,7 +13,6 @@
         <a class="btn bg-secondary" title="Print" href="{{ $print_links['default'] }}" target="_blank"> <i class="fa fa-print"></i> {{ t('_print_default') }}</a>
         <a class="btn bg-danger" title="Print QR" href="{{ $print_links['qr'] }}" target="_blank"> <i class="fa fa-qrcode"></i> {{ t('_print_qr') }}</a>
         <a class="btn bg-info" title="Print Small" href="{{ $print_links['small'] }}" target="_blank"> <i class="fa fa-print"></i> {{ t('_print_small') }}</a>
-        <a class="btn bg-green" title="Print New" href="{{ $print_links['new'] }}" target="_blank"> <i class="fa fa-print"></i> {{ t('_print_new') }}</a>
     </div>
 
     <script>

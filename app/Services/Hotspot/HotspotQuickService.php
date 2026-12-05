@@ -107,7 +107,6 @@ final class HotspotQuickService
             'default' => './voucher/print.php?user=' . rawurlencode($userParam) . '&qr=no&server=' . $serverParam . '&session=' . $sessionParam,
             'qr' => './voucher/print.php?user=' . rawurlencode($userParam) . '&qr=yes&server=' . $serverParam . '&session=' . $sessionParam,
             'small' => './voucher/print.php?user=' . rawurlencode($userParam) . '&small=yes&server=' . $serverParam . '&session=' . $sessionParam,
-            'new' => './voucher/print.php?user=' . rawurlencode($userParam) . '&tpl=new&server=' . $serverParam . '&session=' . $sessionParam,
         ];
 
         $qrboot = (string)($ctx['qrbt'] ?? 'disable');
