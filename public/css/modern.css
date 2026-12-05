@@ -594,3 +594,41 @@ body.mm-theme-green #cpage,
 body.mm-theme-pink #cpage {
   color: var(--mm-muted) !important;
 }
+
+/* Colored KPI boxes (Hotspot/PPP/per-server cards) keep white text and icons
+ * on light themes, matching the per-server cards. The generic light-theme link
+ * color above must not turn these dark; :is keeps the rule compact. */
+body.mm-theme-light :is(.box.bg-blue, .box.bg-green, .box.bg-yellow, .box.bg-red,
+  .box.bg-indigo, .box.bg-purple, .box.bg-pink, .box.bg-orange, .box.bg-teal,
+  .box.bg-cyan, .box.bg-primary, .box.bg-success, .box.bg-danger, .box.bg-warning,
+  .box.bg-info, .box.bg-secondary) > a,
+body.mm-theme-blue :is(.box.bg-blue, .box.bg-green, .box.bg-yellow, .box.bg-red,
+  .box.bg-indigo, .box.bg-purple, .box.bg-pink, .box.bg-orange, .box.bg-teal,
+  .box.bg-cyan, .box.bg-primary, .box.bg-success, .box.bg-danger, .box.bg-warning,
+  .box.bg-info, .box.bg-secondary) > a,
+body.mm-theme-green :is(.box.bg-blue, .box.bg-green, .box.bg-yellow, .box.bg-red,
+  .box.bg-indigo, .box.bg-purple, .box.bg-pink, .box.bg-orange, .box.bg-teal,
+  .box.bg-cyan, .box.bg-primary, .box.bg-success, .box.bg-danger, .box.bg-warning,
+  .box.bg-info, .box.bg-secondary) > a,
+body.mm-theme-pink :is(.box.bg-blue, .box.bg-green, .box.bg-yellow, .box.bg-red,
+  .box.bg-indigo, .box.bg-purple, .box.bg-pink, .box.bg-orange, .box.bg-teal,
+  .box.bg-cyan, .box.bg-primary, .box.bg-success, .box.bg-danger, .box.bg-warning,
+  .box.bg-info, .box.bg-secondary) > a,
+body.mm-theme-light :is(.box.bg-blue, .box.bg-green, .box.bg-yellow, .box.bg-red,
+  .box.bg-indigo, .box.bg-purple, .box.bg-pink, .box.bg-orange, .box.bg-teal,
+  .box.bg-cyan, .box.bg-primary, .box.bg-success, .box.bg-danger, .box.bg-warning,
+  .box.bg-info, .box.bg-secondary) > a *,
+body.mm-theme-blue :is(.box.bg-blue, .box.bg-green, .box.bg-yellow, .box.bg-red,
+  .box.bg-indigo, .box.bg-purple, .box.bg-pink, .box.bg-orange, .box.bg-teal,
+  .box.bg-cyan, .box.bg-primary, .box.bg-success, .box.bg-danger, .box.bg-warning,
+  .box.bg-info, .box.bg-secondary) > a *,
+body.mm-theme-green :is(.box.bg-blue, .box.bg-green, .box.bg-yellow, .box.bg-red,
+  .box.bg-indigo, .box.bg-purple, .box.bg-pink, .box.bg-orange, .box.bg-teal,
+  .box.bg-cyan, .box.bg-primary, .box.bg-success, .box.bg-danger, .box.bg-warning,
+  .box.bg-info, .box.bg-secondary) > a *,
+body.mm-theme-pink :is(.box.bg-blue, .box.bg-green, .box.bg-yellow, .box.bg-red,
+  .box.bg-indigo, .box.bg-purple, .box.bg-pink, .box.bg-orange, .box.bg-teal,
+  .box.bg-cyan, .box.bg-primary, .box.bg-success, .box.bg-danger, .box.bg-warning,
+  .box.bg-info, .box.bg-secondary) > a * {
+  color: #fff !important;
+}

@@ -4,6 +4,19 @@ All notable changes to this edition. This project is based on Mikhmon v3 by
 Laksamadi Guko and is maintained by **GHAIB.NET**.
 Developer: **quiqxiq**.
 
+## [5.0.10] — 2026-12-05
+
+### Colored KPI cards keep white text on light themes
+
+- The KPI boxes with colored backgrounds (Hotspot/PPP/per-server: blue, green,
+  yellow, red, indigo, purple, pink, orange, teal, cyan, primary, success,
+  danger, warning, info, secondary) now always render their text and icons in
+  **white** on light/white/blue/green/pink themes, matching the per-server
+  cards. Previously the light-theme link color override could turn the anchor
+  text inside those colored boxes dark.
+- Verified visually with headless Chrome on light and blue themes; dark theme
+  unchanged. `composer qa` green: 227 tests, 1557 assertions.
+
 ## [5.0.9] — 2026-12-05
 
 ### Per-server user KPI semantics + softer light-theme text
