@@ -85,7 +85,7 @@ if (!function_exists('mikhmon_webhook_snippet')) {
         $tls = stripos($url, 'https://') === 0 ? ' check-certificate=no' : '';
         return ':local mmwhurl "' . $quote($url) . '"; '
             . ':local mmwhtoken "' . $quote($token) . '"; '
-            . ':do { /tool fetch url=$mmwhurl http-method=post http-header-field="X-App-Token: $mmwhtoken" http-data=$sname' . $tls . ' keep-result=no; } '
+            . ':do { /tool fetch url=$mmwhurl http-method=post http-header-field="X-Mikhmon-Token: $mmwhtoken" http-data=$sname' . $tls . ' keep-result=no; } '
             . 'on-error={ :log warning "mikhmon webhook gagal; record tetap ditulis ke script" }; ';
     }
 }

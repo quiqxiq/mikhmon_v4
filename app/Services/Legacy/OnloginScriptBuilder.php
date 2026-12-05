@@ -221,45 +221,46 @@ ROS;
         $price = (string)$price;
         $validity = (string)$validity;
         $profile = (string)$profile;
-        $put = ':put (",' . $expmode . ',' . $price . ',' . $validity . ',' . $sprice . ',,' . $getlock . ',"); ';
+        $sprice = (string)$sprice;
+        $expmode = (string)$expmode;
+
+        // Keep the legacy Mikhmon payload for compatibility with imported
+        // profiles; the profile page parses it (price, validity, sale price,
+        // lock) and sales data itself is built below from the on-login vars.
+        $put = ':put ("' . ',' . $expmode . ',' . $price . ',' . $validity . ',' . $sprice . ',,' . $getlock . ',");';
+
         if ($expmode === '0') {
             return ':put (",,' . $price . ',,,noexp,' . $getlock . ',")' . $lock;
         }
 
-        $expiry = '';
-        if ($mode !== '') {
-            $action = $mode === 'remove'
-                ? '("/ip hotspot user remove [find name=" . $user . "]; /ip hotspot active remove [find user=" . $user . "]; /system scheduler remove [find name=" . $user . "]")'
-                : '("/ip hotspot user set [find name=" . $user . "] limit-uptime=1s; /system scheduler remove [find name=" . $user . "]")';
-            $expiry = ' :if ([:len [/system scheduler find where name=$user]] > 0) do={/system scheduler remove [find where name=$user]}; '
-                . ':local ev ' . $action . '; '
-                . '/system scheduler add name=$user start-date=$dt interval="' . $validity . '" on-event=$ev comment="App expiry"; ';
-        }
+        // Several variables available on ROS6 are missing/empty on ROS7:
+        // $server, $comment and $profile are empty on 7.22/7.24. Resolve the
+        // server from the hotspot interface and the comment from the user row,
+        // which works on every tested RouterOS version (v6.49 and v7.22/7.24).
+        $recordMode = in_array($expmode, ['remc', 'ntfc'], true);
+        $action = $mode === 'remove'
+            ? '"/ip hotspot user remove [find name=" . $user . "]; /ip hotspot active remove [find user=" . $user . "]")'
+            : '"/ip hotspot user set [find name=" . $user . "] limit-uptime=1s")';
 
-        $shouldRecord = ($expmode === 'remc' || $expmode === 'ntfc');
-        $recordAndHook = '';
-        if ($shouldRecord) {
-            $recordAndHook = ':local sv ""; '
-                . ':foreach u in=[/ip hotspot user find where name="$user"] do={:local us ([/ip hotspot user get $u server] . ""); :if ($us != "" and $us != "all") do={:set sv $us}}; '
-                . ':if ([:len $sv] = 0 or $sv = "all") do={:foreach a in=[/ip hotspot active find where user="$user"] do={:local as ([/ip hotspot active get $a server] . ""); :if ($as != "" and $as != "all") do={:set sv $as}}}; '
-                . ':local si ($interface . ""); :if (( [:len $sv] = 0 or $sv = "all" ) and [:len $si] > 0) do={:foreach h in=[/ip hotspot find where interface="$si"] do={:set sv ([/ip hotspot get $h name] . "")}}; '
-                . ':if ($sv = "all") do={:set sv ""}; '
-                . ':local mc $"mac-address"; '
-                . ':local tm [/system clock get time]; '
-                . ':local sname "$dt-|-$tm-|-$user-|-' . $price . '-|-$address-|-$mc-|-' . $validity . '-|-' . $profile . '-|-$c|#MMSRV1#|$sv"; '
+        $body = ':local c [/ip hotspot user get [find where name=$user] comment]; '
+            . ':if ([:pick $c 0 2] = "vc" or [:pick $c 0 2] = "up" or $c = "") do={ '
+            . ':local sv ""; :foreach h in=[/ip hotspot find where interface=$interface] do={:set sv ([/ip hotspot get $h name] . "")}; '
+            . ':local mac $"mac-address"; :local dt [/system clock get date]; :local tm [/system clock get time]; ';
+
+        if ($recordMode) {
+            $body .= ':local sname "$dt-|-$tm-|-$user-|-' . $price . '-|-$address-|-$mac-|-' . $validity
+                . '-|-' . $profile . '-|-$c|#MMSRV1#|$sv"; '
                 . '/system script add name=$sname source="compact" comment=mikhmon; '
                 . $webhookPart;
         }
 
-        return $put . '{:local c [/ip hotspot user get [find where name=$user] comment]; '
-            . ':local uc [:pick $c 0 2]; '
-            . ':if ($uc = "vc" or $uc = "up" or $c = "") do={'
-            . ':local dt [/system clock get date]; '
-            . ':local tm2 [/system clock get time]; '
-            . $recordAndHook
-            . '/ip hotspot user set comment="$dt $tm2" [find where name=$user]; '
-            . $expiry
+        $body .= ':if ([:len [/system scheduler find where name=$user]] > 0) do={ /system scheduler remove [find where name=$user] }; '
+            . ':local ev (' . $action . '; '
+            . '/system scheduler add name=$user start-date=$dt interval="' . $validity . '" on-event=$ev comment="Mikhmon expiry"; '
+            . '/ip hotspot user set comment="$dt $tm" [find where name=$user]; '
             . $lock
             . '}}';
+
+        return $put . $body;
     }
 }

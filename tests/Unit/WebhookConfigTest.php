@@ -57,6 +57,10 @@ final class WebhookConfigTest extends TestCase
             putenv('MIKHMON_PUBLIC_URL=http://192.168.122.1:8291');
             $httpSnippet = \mikhmon_webhook_snippet('wh-test');
             $this->assertStringNotContainsString('check-certificate=no', $httpSnippet);
+            // The endpoint reads X-Mikhmon-Token; the generated on-login must
+            // use exactly that header (X-App-Token was a mismatch).
+            $this->assertStringContainsString('X-Mikhmon-Token: $mmwhtoken', $httpSnippet);
+            $this->assertStringNotContainsString('X-App-Token', $httpSnippet);
         } finally {
             $db->execute("DELETE FROM mikhmon_sessions WHERE name = 'wh-test'");
         }

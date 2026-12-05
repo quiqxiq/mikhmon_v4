@@ -57,18 +57,21 @@ final class HotspotProfileWriter
             );
             $bgService = $this->buildBgService($name, $mode);
 
-            $api->comm('/ip/hotspot/user/profile/add', [
-                'name' => $name,
-                'address-pool' => $addressPool,
-                'rate-limit' => $rateLimit,
-                'shared-users' => $sharedUsers,
-                'status-autorefresh' => '1m',
-                'on-login' => $onLogin,
-                'parent-queue' => $parent,
-            ]);
+            $created = $api->comm('/ip/hotspot/user/profile/add', $this->profileProperties(
+                $name,
+                $onLogin,
+                $addressPool,
+                $rateLimit,
+                $sharedUsers,
+                $parent,
+            ));
+            $trap = $this->trapMessage($created);
+            if ($trap !== '') {
+                throw new \RuntimeException('Gagal membuat profile: ' . $trap);
+            }
 
             if ($expMode !== '0') {
-                $api->comm('/system/scheduler/add', [
+                $schedulerResult = $api->comm('/system/scheduler/add', [
                     'name' => $name,
                     'start-time' => $startTime,
                     'interval' => $interval,
@@ -76,6 +79,10 @@ final class HotspotProfileWriter
                     'disabled' => 'no',
                     'comment' => 'Monitor Profile ' . $name,
                 ]);
+                $schedulerTrap = $this->trapMessage($schedulerResult);
+                if ($schedulerTrap !== '') {
+                    throw new \RuntimeException('Gagal membuat scheduler profile: ' . $schedulerTrap);
+                }
             }
 
             $this->flushSession($session);
@@ -148,16 +155,19 @@ final class HotspotProfileWriter
             );
             $bgService = $this->buildBgService($name, $mode);
 
-            $api->comm('/ip/hotspot/user/profile/set', [
-                '.id' => $profileId,
-                'name' => $name,
-                'address-pool' => $addressPool,
-                'rate-limit' => $rateLimit,
-                'shared-users' => $sharedUsers,
-                'status-autorefresh' => '1m',
-                'on-login' => $onLogin,
-                'parent-queue' => $parent,
-            ]);
+            $updated = $api->comm('/ip/hotspot/user/profile/set', $this->profileProperties(
+                $name,
+                $onLogin,
+                $addressPool,
+                $rateLimit,
+                $sharedUsers,
+                $parent,
+                $profileId,
+            ));
+            $trap = $this->trapMessage($updated);
+            if ($trap !== '') {
+                throw new \RuntimeException('Gagal menyimpan profile: ' . $trap);
+            }
 
             if ($expMode !== '0') {
                 $scheduler = [
@@ -169,9 +179,13 @@ final class HotspotProfileWriter
                     'comment' => 'Monitor Profile ' . $name,
                 ];
                 if ($schedulerId === '') {
-                    $api->comm('/system/scheduler/add', $scheduler);
+                    $schedulerResult = $api->comm('/system/scheduler/add', $scheduler);
                 } else {
-                    $api->comm('/system/scheduler/set', ['.id' => $schedulerId] + $scheduler);
+                    $schedulerResult = $api->comm('/system/scheduler/set', ['.id' => $schedulerId] + $scheduler);
+                }
+                $schedulerTrap = $this->trapMessage($schedulerResult);
+                if ($schedulerTrap !== '') {
+                    throw new \RuntimeException('Gagal menyimpan scheduler profile: ' . $schedulerTrap);
                 }
             } elseif ($schedulerId !== '') {
                 $api->comm('/system/scheduler/remove', ['.id' => $schedulerId]);
@@ -188,6 +202,72 @@ final class HotspotProfileWriter
     /**
      * Build the RouterOS on-login script for the current router generation.
      */
+    /**
+     * RouterOS rejects empty optional profile properties ("ambiguous value"),
+     * so only include the ones that are actually set.
+     *
+     * @return array<string,string>
+     */
+    private function profileProperties(
+        string $name,
+        string $onLogin,
+        string $addressPool,
+        string $rateLimit,
+        string $sharedUsers,
+        string $parent,
+        string $profileId = '',
+    ): array {
+        $data = [];
+        if ($profileId !== '') {
+            $data['.id'] = $profileId;
+        }
+        $data['name'] = $name;
+        $data['on-login'] = $onLogin;
+        $data['status-autorefresh'] = '1m';
+        if ($addressPool !== '') {
+            $data['address-pool'] = $addressPool;
+        }
+        if ($rateLimit !== '') {
+            $data['rate-limit'] = $rateLimit;
+        }
+        if ($sharedUsers !== '') {
+            $data['shared-users'] = $sharedUsers;
+        }
+        if ($parent !== '') {
+            $data['parent-queue'] = $parent;
+        }
+
+        return $data;
+    }
+
+    /**
+     * @param mixed $result
+     */
+    private function trapMessage($result): string
+    {
+        if (!is_array($result)) {
+            return '';
+        }
+        $trap = null;
+        if (isset($result['!trap'])) {
+            $trap = $result['!trap'];
+        } else {
+            foreach ($result as $row) {
+                if (is_array($row) && isset($row['!trap'])) {
+                    $trap = $row['!trap'];
+                    break;
+                }
+            }
+        }
+        if (!is_array($trap)) {
+            return $trap === null ? '' : 'RouterOS error';
+        }
+        if (isset($trap[0]['message'])) {
+            return (string)$trap[0]['message'];
+        }
+        return isset($trap['message']) ? (string)$trap['message'] : 'RouterOS error';
+    }
+
     private function buildOnLogin(
         RouterosAPI $api,
         string $session,
@@ -216,45 +296,18 @@ final class HotspotProfileWriter
             $webhookPart = (string)mikhmon_webhook_snippet($session);
         }
 
-        $isRos6 = false;
-        if (function_exists('mikhmon_is_ros6')) {
-            $isRos6 = mikhmon_is_ros6($api);
-        }
-        if ($isRos6) {
-            $onLogin = '';
-            if (function_exists('mikhmon_v3_compact_onlogin')) {
-                $onLogin = (string)mikhmon_v3_compact_onlogin(
-                    $price,
-                    $validity,
-                    $name,
-                    $webhookPart,
-                    $lock,
-                    $mode,
-                    $expMode,
-                    $sellingPrice,
-                    $getLock,
-                );
-            }
-            return $onLogin;
-        }
-
-        $record = '; :local mac $"mac-address"; :local time [/system clock get time ]; '
-            . \App\Services\Router\OnloginUpgrader::serverLookupSnippet()
-            . ':local sname "$legacy-|-$time-|-$user-|-' . $price . '-|-$address-|-$mac-|-' . $validity
-            . '-|-' . $name . '-|-$comment|#MMSRV1#|$mmsrv"; /system script add name=$sname owner="$monthname$year" source=$legacy comment=mikhmon; '
-            . $webhookPart;
-
         $onLogin = '';
-        if (function_exists('mikhmon_v3_onlogin_script')) {
-            $onLogin = (string)mikhmon_v3_onlogin_script(
-                $expMode,
+        if (function_exists('mikhmon_v3_compact_onlogin')) {
+            $onLogin = (string)mikhmon_v3_compact_onlogin(
                 $price,
                 $validity,
+                $name,
+                $webhookPart,
+                $lock,
+                $mode,
+                $expMode,
                 $sellingPrice,
                 $getLock,
-                $mode,
-                $record,
-                $lock,
             );
         }
 

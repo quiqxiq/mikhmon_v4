@@ -4,6 +4,42 @@ All notable changes to this edition. This project is based on Mikhmon v3 by
 Laksamadi Guko and is maintained by **GHAIB.NET**.
 Developer: **quiqxiq**.
 
+## [5.0.7] — 2026-12-05
+
+### Universal, shorter on-login script (validated on a real GNS3 lab)
+
+Lab: RouterOS **6.49.17**, **7.22.1**, **7.24.6**, with hotspot clients and a
+running Mikhmon webhook. Every feature below was exercised with real logins.
+
+- **One compact on-login generator for v6 and v7** (`~1.32k` characters with
+  webhook, down from 1.9k on v6 and 2.9k on v7):
+  - `$server`, `$comment` and `$profile` are empty on ROS 7.22/7.24 (and
+    `$comment` empty on v6): the script now resolves the hotspot server from
+    `$interface` and the sale comment from the user row.
+  - no `owner` on the sale-record script (safe on ROS 7.24 owner changes);
+  - `:pick`/`and`/`or` and `/system scheduler` (space path) — verified across
+    all three versions;
+  - expiry via a per-user scheduler (`start-date=$date interval=$validity`),
+    no long date/next-run parser.
+- **Webhook header fixed:** the generated script sent `X-App-Token` while the
+  endpoint reads `X-Mikhmon-Token`; webhook now inserts sales (verified: DB
+  row with correct `session`, `server_name`, `profile`, `sale_comment`).
+- **Webhook failure fallback verified:** bad URL → `script,warning` logged,
+  fallback record script still created, then `bin/mikhmon sync:run` imports
+  it into `sales_records` (tested on 6.49 and on 7.24 after the owner change).
+- **Expiry, lock-MAC (`getlock=Enable`) and notification mode (`ntf`)** were
+  exercised with real logins on v6 and v7.24; sessions stay connected.
+- **Hotspot profile writer** now always uses the universal generator; it also
+  omits empty optional RouterOS properties (`address-pool`, `rate-limit`,
+  `parent-queue`) and reports `!trap` errors instead of silently creating a
+  profile without `on-login` (found during lab testing).
+- Existing profiles keep their old on-login until re-saved/recreated from the
+  profile page; new/updated profiles get the universal script.
+
+Tests: new `HotspotProfileWriterTest`, updated `OnloginCompactTest` /
+`LegacyHelpersTest` / webhook header assertion. `composer qa` green:
+227 tests, 1551 assertions.
+
 ## [5.0.6] — 2026-12-05
 
 ### RouterOS v6 on-login fix

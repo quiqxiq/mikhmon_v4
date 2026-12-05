@@ -23,27 +23,24 @@ final class OnloginCompactTest extends TestCase
         $this->assertStringContainsString('#MMSRV1#', $onlogin);
         $this->assertStringContainsString('mmwhurl', $onlogin);
         $this->assertStringContainsString('/system script add', $onlogin);
-        $this->assertStringContainsString('/ip hotspot user find where name="$user"', $onlogin);
-        $this->assertStringContainsString('/ip hotspot active find where user="$user"', $onlogin);
-        $this->assertStringContainsString('where interface="$si"', $onlogin);
-        $this->assertStringNotContainsString('where interface=$interface', $onlogin);
-        $this->assertLessThan(
-            strpos($onlogin, '/ip hotspot active find'),
-            strpos($onlogin, '/ip hotspot user find'),
-        );
-        $this->assertStringContainsString(':local mc $"mac-address"', $onlogin);
-        $this->assertStringContainsString('-|-$mc-|-', $onlogin);
+        // The universal generator resolves these from the on-login context:
+        // $comment/$server/$profile are empty on ROS 7.22/7.24, so the comment
+        // is looked up from the user row and the server from $interface.
+        $this->assertStringContainsString(':local c [/ip hotspot user get [find where name=$user] comment]', $onlogin);
+        $this->assertStringContainsString('where interface=$interface', $onlogin);
+        $this->assertStringContainsString(':local mac $"mac-address"', $onlogin);
         $this->assertStringContainsString('-|-$c|#MMSRV1#|$sv', $onlogin);
-        $this->assertStringContainsString('$sv = "all"', $onlogin);
+        $this->assertStringContainsString(':set sv ([/ip hotspot get $h name] . "")', $onlogin);
         $this->assertStringContainsString('start-date=$dt', $onlogin);
-        $this->assertStringContainsString(':if ($uc = "vc" or $uc = "up" or $c = "")', $onlogin);
-        // RouterOS v6 scripting fixes: :pick (not the invalid :pic) and the
-        // textual and/or operators (&&/|| are not accepted by older v6).
-        $this->assertStringContainsString(':local uc [:pick $c 0 2];', $onlogin);
+        $this->assertStringContainsString(':if ([:pick $c 0 2] = "vc"', $onlogin);
+        // RouterOS scripting compatibility: :pick (never :pic) and the textual
+        // and/or operators (older v6 rejects &&/||); command paths use spaces.
+        $this->assertStringContainsString(':pick $c 0 2', $onlogin);
         $this->assertStringNotContainsString(':pic ', $onlogin);
         $this->assertStringNotContainsString('&&', $onlogin);
         $this->assertStringNotContainsString('||', $onlogin);
-        $this->assertLessThan(1800, strlen($onlogin));
+        $this->assertStringNotContainsString('/system/scheduler', $onlogin);
+        $this->assertLessThan(1300, strlen($onlogin));
     }
 
     public function testCompactRos6NonRecordModeSkipsScriptAndWebhook(): void
@@ -77,5 +74,20 @@ final class OnloginCompactTest extends TestCase
         );
         $this->assertStringContainsString('start-date=$date', $onlogin);
         $this->assertStringNotContainsString('start-date=$dt', $onlogin);
+    }
+
+    public function testUniversalOnloginNotificationModeUsesLimitUptime(): void
+    {
+        $onlogin = \mikhmon_v3_compact_onlogin(
+            1000,
+            '1d',
+            'mikhmon-ntf6',
+            '',
+            '',
+            'set limit-uptime=1s',
+            'ntf',
+        );
+        $this->assertStringContainsString('/ip hotspot user set [find name=" . $user . "] limit-uptime=1s', $onlogin);
+        $this->assertStringNotContainsString('/system script add', $onlogin);
     }
 }
