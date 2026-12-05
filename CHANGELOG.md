@@ -12,7 +12,25 @@ Variant branch based on v5.0.12:
   sidebar menu, no PPP routes/pages, no PPP controllers/services, no
   auto-isolir PPP code. Legacy PPP URLs are no longer part of the URL
   contract on this branch.
-- Tests/docs updated; `composer qa` green (208 tests, 1441 assertions).
+- Adds the `db:import-config` command from v5.0.13 (legacy `config.php` to
+  SQLite sessions/admin).
+- Tests/docs updated.
+
+## [5.0.13] — 2026-12-06
+
+### Import legacy router sessions from `config.php`
+
+- New command `db:import-config` reads the legacy
+  `bootstrap/legacy/config.php` `$data` array and writes router sessions +
+  admin credentials into SQLite:
+  - parses `!`, `@|@`, `#|#`, `%`, `^`, `&`, `*`, `(`, `)`, `=` and `@!@`
+    fields via the existing `SessionStore::rowFromLegacyData()`;
+  - splits legacy `host:port` into `ip_host` + `port_host`;
+  - preserves the already-encrypted legacy password bytes;
+  - skips existing sessions/admin unless `--overwrite`;
+  - creates a database backup by default.
+- Options: `--from=`, `--dry-run`, `--overwrite`, `--no-backup`, `--json`.
+- Documented in `docs/DEPLOYMENT.md`; tests added.
 
 ## [5.0.12] — 2026-12-06
 

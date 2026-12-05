@@ -11,7 +11,7 @@
 > Website: https://www.ghaib.net/
 
 This branch: **main** — consolidated edition (all features)  
-Version: **5.0.12** — updated 2026-12-06  
+Version: **5.0.13** — updated 2026-12-06  
 License: **GPLv2** (original Mikhmon by Laksamadi Guko)
 
 ## Quick start (cPanel / Linux)
@@ -48,6 +48,7 @@ Branch `feature/no-ppp` diturunkan dari `main` tanpa modul PPP:
   server, pencarian, total transaksi, dan total nominal.
 - Pencatatan nama hotspot server pada setiap penjualan baru.
 - On-login server-aware + upgrade profile lama dengan backup/rollback.
+- Impor session/admin lama dari `config.php`: `php bin/mikhmon db:import-config --from=... --dry-run`.
 - Dashboard per-server dan UI responsif untuk desktop/mobile.
 - Tidak ada menu/halaman/kartu PPP pada branch ini.
 - Optimasi performa: cache pendek, pengurangan panggilan API, dan kartu
