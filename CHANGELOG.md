@@ -4,6 +4,23 @@ All notable changes to this edition. This project is based on Mikhmon v3 by
 Laksamadi Guko and is maintained by **GHAIB.NET**.
 Developer: **quiqxiq**.
 
+## [5.0.13] — 2026-12-06
+
+### Import legacy router sessions from `config.php`
+
+- New command `db:import-config` reads the legacy
+  `bootstrap/legacy/config.php` `$data` array and writes router sessions +
+  admin credentials into SQLite:
+  - parses `!`, `@|@`, `#|#`, `%`, `^`, `&`, `*`, `(`, `)`, `=` and `@!@`
+    fields via the existing `SessionStore::rowFromLegacyData()`;
+  - splits legacy `host:port` into `ip_host` + `port_host`;
+  - preserves the already-encrypted legacy password bytes;
+  - skips existing sessions/admin unless `--overwrite`;
+  - creates a database backup by default.
+- Options: `--from=`, `--dry-run`, `--overwrite`, `--no-backup`, `--json`.
+- Documented in `docs/DEPLOYMENT.md`; tests added.
+- `composer qa` green: 231 tests, 1596 assertions.
+
 ## [5.0.12] — 2026-12-06
 
 ### Fix: true validity / expiry for Mikhmon on-login (lab-verified)

@@ -6,6 +6,7 @@ namespace App\Console;
 
 use App\Console\Commands\CronRunCommand;
 use App\Console\Commands\DbClearSalesCommand;
+use App\Console\Commands\DbImportConfigCommand;
 use App\Console\Commands\DbImportLegacyCommand;
 use App\Console\Commands\DbMaintenanceCommand;
 use App\Console\Commands\DbMigrateCommand;
@@ -31,6 +32,7 @@ final class Application extends BaseApplication
         $this->add(new DbMigrateCommand());
         $this->add(new DbMaintenanceCommand());
         $this->add(new DbImportLegacyCommand());
+        $this->add(new DbImportConfigCommand());
         $this->add(new DbClearSalesCommand());
         $this->add(new SyncRunCommand());
         $this->add(new SyncWorkerCommand());
