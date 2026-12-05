@@ -97,6 +97,35 @@ Without Git: upload the branch ZIP via File Manager and extract to
 Do **not** upload another branch's checkout, `database/mikhmon.db`,
 `storage/backups/`, `storage/logs/`, or `.env`.
 
+## Import sesi lama dari `config.php`
+
+Jika sebelumnya memakai Mikhmon v3 / branch lama yang masih menyimpan router
+dan admin di `bootstrap/legacy/config.php`, impor sekali setelah database
+dimigrasi:
+
+```bash
+cd ~/mikhmon
+
+# Lihat daftar admin/session yang akan diimpor (tidak menulis apa pun)
+php bin/mikhmon db:import-config --from=/path/ke/config.php --dry-run
+
+# Impor; session yang sudah ada dilewati
+php bin/mikhmon db:import-config --from=/path/ke/config.php
+
+# Timpa session/admin yang sudah ada dengan data dari config.php
+php bin/mikhmon db:import-config --from=/path/ke/config.php --overwrite
+```
+
+Nilai password router/admin lama (yang sudah terenkripsi di `config.php`)
+disimpan apa adanya; tidak didekripsi dan tidak dienkripsi ulang. `host:port`
+lama otomatis dipisah menjadi `ip_host` + `port_host`. Command membuat backup
+database sebelum menulis (kecuali `--no-backup`), dan output `--json` tersedia
+untuk otomatisasi.
+
+Setelah impor berhasil dan login/router terbaca, simpan/arsipkan
+`bootstrap/legacy/config.php` di luar webroot atau hapus dari deployment agar
+password lama tidak tertinggal di file publik.
+
 ## 4. Document root
 
 Recommended: a subdomain such as `mikhmon.example.com` with document root
