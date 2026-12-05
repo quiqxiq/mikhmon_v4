@@ -32,6 +32,11 @@ final class OnloginCompactTest extends TestCase
         $this->assertStringContainsString('-|-$c|#MMSRV1#|$sv', $onlogin);
         $this->assertStringContainsString(':set sv ([/ip hotspot get $h name] . "")', $onlogin);
         $this->assertStringContainsString('start-date=$dt', $onlogin);
+        // Regression: user comment must carry the real scheduler next-run, not
+        // the login time; legacy expiry monitors parse date-like comments.
+        $this->assertStringContainsString(':local ex [/system scheduler get [find where name=$user] next-run];', $onlogin);
+        $this->assertStringContainsString('/ip hotspot user set comment=$ex [find where name=$user];', $onlogin);
+        $this->assertStringNotContainsString('comment="$dt $tm"', $onlogin);
         $this->assertStringContainsString(':if ([:pick $c 0 2] = "vc"', $onlogin);
         // RouterOS scripting compatibility: :pick (never :pic) and the textual
         // and/or operators (older v6 rejects &&/||); command paths use spaces.
@@ -89,5 +94,20 @@ final class OnloginCompactTest extends TestCase
         );
         $this->assertStringContainsString('/ip hotspot user set [find name=" . $user . "] limit-uptime=1s', $onlogin);
         $this->assertStringNotContainsString('/system script add', $onlogin);
+    }
+
+    public function testCompactOnloginCommentIsExpiryNotLoginTimestamp(): void
+    {
+        $onlogin = \mikhmon_v3_compact_onlogin(
+            1000,
+            '30d',
+            'mikhmon-monthly',
+            '',
+            '',
+            'remove',
+        );
+        $this->assertStringContainsString(':local ex [/system scheduler get [find where name=$user] next-run];', $onlogin);
+        $this->assertStringContainsString('/ip hotspot user set comment=$ex [find where name=$user];', $onlogin);
+        $this->assertStringNotContainsString('/ip hotspot user set comment="$dt $tm"', $onlogin);
     }
 }

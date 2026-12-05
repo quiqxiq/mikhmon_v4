@@ -151,6 +151,13 @@ idempotent because `sales_records` has `UNIQUE(session, name)`.
 Existing profiles must be re-saved (or upgraded) to receive the new webhook
 snippet; profiles without webhook still write the durable script record.
 
+The compact on-login stores the scheduler **next-run** (real expiry) in the
+hotspot user comment, not the login time. Legacy profile/global expiry monitors
+treat date-like comments as expiry; using the login time made them delete a
+30-day user at their next run. The per-user expiry scheduler is authoritative
+and the comment keeps legacy monitors consistent. Existing profiles need to be
+re-saved to get this fix.
+
 ## Progressive user list
 
 The default "all users" page now sends its HTML shell first and streams rows from

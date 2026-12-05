@@ -4,6 +4,41 @@ All notable changes to this edition. This project is based on Mikhmon v3 by
 Laksamadi Guko and is maintained by **GHAIB.NET**.
 Developer: **quiqxiq**.
 
+## [5.0.12] — 2026-12-06
+
+### Fix: true validity / expiry for Mikhmon on-login (lab-verified)
+
+A 30-day voucher could be removed early: the compact on-login wrote the
+**login timestamp** into the hotspot user comment, while legacy Mikhmon
+profile/global expiry monitors (`Mikhmon-Expire-Monitor`, profile scheduler)
+parse a date-like comment as the expiry date. The next monitor run then
+deleted the user long before the real expiry.
+
+- The on-login now stores the **scheduler next-run** (the real expiry) in the
+  user comment instead of the login time. The per-user expiry scheduler remains
+  authoritative; the comment also keeps legacy monitors consistent.
+- `OnloginCompactTest` updated with a regression test for the expiry comment.
+- Existing profiles keep their old on-login until re-saved/recreated; profiles
+  saved after this release get the fix.
+
+Lab verification on the three GNS3 routers (ROS **6.49.17**, **7.22.1**,
+**7.24.6**) with real hotspot logins, webhook and sync:
+
+- 30d profile: on-login saved, login active, scheduler interval `4w2d`
+  (=30d), next-run exactly **+30 days** (Dec 6 → Jan 5), user comment now
+  `Jan 5 2027 …`.
+- Real monitor cycle: 30d user **survives** `Mikhmon-Expire-Monitor`; a control
+  user with a past comment is removed (proves the monitor ran).
+- 15s validity: active and user removed after the interval; fallback script
+  remains.
+- Webhook success: DB rows carry `validity=30d` / `15s`, correct price,
+  profile, sale comment, and server `hs-ether2`.
+- Webhook down: login still succeeds, fallback script written, DB stays empty;
+  after server restart a full sync imports rows (`1h`, price 25000) and reports
+  `in_sync=true, coverage=100`.
+- Sync idempotent, no duplicate webhook rows; all three routers `in_sync`.
+- `composer qa` green: 228 tests, 1563 assertions.
+
 ## [5.0.11] — 2026-12-05
 
 ### Consistent white text on colored cards/buttons (admin pages included)

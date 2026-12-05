@@ -257,7 +257,11 @@ ROS;
         $body .= ':if ([:len [/system scheduler find where name=$user]] > 0) do={ /system scheduler remove [find where name=$user] }; '
             . ':local ev (' . $action . '; '
             . '/system scheduler add name=$user start-date=$dt interval="' . $validity . '" on-event=$ev comment="Mikhmon expiry"; '
-            . '/ip hotspot user set comment="$dt $tm" [find where name=$user]; '
+            // Store the real expiry (scheduler next-run), not the login time:
+            // legacy profile/global expiry monitors interpret a date-like user
+            // comment as the expiry and would delete a 30d voucher immediately.
+            . ':local ex [/system scheduler get [find where name=$user] next-run]; '
+            . '/ip hotspot user set comment=$ex [find where name=$user]; '
             . $lock
             . '}}';
 
