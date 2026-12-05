@@ -1,1 +1,1 @@
-{"version":"v5.0.4","updated":"2026-12-05","edition":"GHAIB.NET","modified_by":"GHAIB.NET","developer":"quiqxiq","branch":"main","upstream":"Mikhmon v3 by Laksamadi Guko"}
+{"version":"v5.0.5","updated":"2026-12-05","edition":"GHAIB.NET","modified_by":"GHAIB.NET","developer":"quiqxiq","branch":"main","upstream":"Mikhmon v3 by Laksamadi Guko"}

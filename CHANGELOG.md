@@ -4,6 +4,21 @@ All notable changes to this edition. This project is based on Mikhmon v3 by
 Laksamadi Guko and is maintained by **GHAIB.NET**.
 Developer: **quiqxiq**.
 
+## [5.0.5] — 2026-12-05
+
+### UI contrast (light/white themes)
+
+- Removed the remaining gray text in white/light, blue, green and pink
+  themes: muted/section text is now black (`--mm-muted: #111111`), table
+  cells/headers, plain `.box` cards, modals, sidebar section headings, page
+  titles (`#cpage`), links and form placeholders are forced to the theme text
+  color. Legacy `.text-grey`/`.text-muted`/`.text-secondary` and the raw
+  `#3e3e3e`/`#2f353a`/`#73818f` rules from the theme CSS are overridden on
+  light themes; the dark theme is unchanged.
+- Verified visually with headless Chrome on the dashboard and table pages for
+  light, blue, green and pink themes (black text, solid icons), and dark theme
+  remains light-on-dark.
+
 ## [5.0.4] — 2026-12-05
 
 ### UI fixes

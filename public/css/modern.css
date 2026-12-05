@@ -373,7 +373,7 @@ body.mm-theme-blue,
 body.mm-theme-green,
 body.mm-theme-pink {
   --mm-text: #000000;
-  --mm-muted: #1f2937;
+  --mm-muted: #111111;
 }
 
 body.mm-theme-light .text-grey,
@@ -426,4 +426,168 @@ body.mm-theme-blue .table td .text-grey,
 body.mm-theme-green .table td .text-grey,
 body.mm-theme-pink .table td .text-grey {
   color: var(--mm-muted) !important;
+}
+
+/* Light themes: remaining hard-coded gray text from the legacy theme CSS
+ * (body/a/th/.table td/.dropd/.fa-caret-*/.modal-close) is forced to the
+ * theme text color so nothing reads as washed-out gray. Colored utility
+ * classes (.text-*, .bg-*, .btn, badges) keep their own colors. */
+body.mm-theme-light .table th,
+body.mm-theme-blue .table th,
+body.mm-theme-green .table th,
+body.mm-theme-pink .table th,
+body.mm-theme-light .table td,
+body.mm-theme-blue .table td,
+body.mm-theme-green .table td,
+body.mm-theme-pink .table td {
+  color: var(--mm-text);
+}
+
+body.mm-theme-light a:not(.btn):not([class*="bg-"]):not([class*="text-"]),
+body.mm-theme-blue a:not(.btn):not([class*="bg-"]):not([class*="text-"]),
+body.mm-theme-green a:not(.btn):not([class*="bg-"]):not([class*="text-"]),
+body.mm-theme-pink a:not(.btn):not([class*="bg-"]):not([class*="text-"]) {
+  color: var(--mm-text);
+}
+
+body.mm-theme-light .dropd,
+body.mm-theme-blue .dropd,
+body.mm-theme-green .dropd,
+body.mm-theme-pink .dropd,
+body.mm-theme-light select,
+body.mm-theme-blue select,
+body.mm-theme-green select,
+body.mm-theme-pink select {
+  color: var(--mm-text);
+}
+
+body.mm-theme-light .fa-caret-down,
+body.mm-theme-blue .fa-caret-down,
+body.mm-theme-green .fa-caret-down,
+body.mm-theme-pink .fa-caret-down,
+body.mm-theme-light .fa-caret-left,
+body.mm-theme-blue .fa-caret-left,
+body.mm-theme-green .fa-caret-left,
+body.mm-theme-pink .fa-caret-left,
+body.mm-theme-light .fa-caret-right,
+body.mm-theme-blue .fa-caret-right,
+body.mm-theme-green .fa-caret-right,
+body.mm-theme-pink .fa-caret-right,
+body.mm-theme-light .fa-caret-up,
+body.mm-theme-blue .fa-caret-up,
+body.mm-theme-green .fa-caret-up,
+body.mm-theme-pink .fa-caret-up,
+body.mm-theme-light .modal-close,
+body.mm-theme-blue .modal-close,
+body.mm-theme-green .modal-close,
+body.mm-theme-pink .modal-close {
+  color: var(--mm-text);
+}
+
+body.mm-theme-light .form-control::placeholder,
+body.mm-theme-blue .form-control::placeholder,
+body.mm-theme-green .form-control::placeholder,
+body.mm-theme-pink .form-control::placeholder,
+body.mm-theme-light .group-item::placeholder,
+body.mm-theme-blue .group-item::placeholder,
+body.mm-theme-green .group-item::placeholder,
+body.mm-theme-pink .group-item::placeholder {
+  color: var(--mm-muted);
+}
+
+/* Light themes: inherited text colors inside cards/tables/modals/plain boxes
+ * come from legacy theme rules (body #3e3e3e, .box/.modal-window>div #2f353a,
+ * th #3e3e3e). Force those containers to the theme text color; coloured
+ * boxes/buttons/alerts still win through their .bg-*/.text-* classes. */
+body.mm-theme-light,
+body.mm-theme-blue,
+body.mm-theme-green,
+body.mm-theme-pink {
+  color: var(--mm-text);
+}
+
+body.mm-theme-light .main-container,
+body.mm-theme-blue .main-container,
+body.mm-theme-green .main-container,
+body.mm-theme-pink .main-container,
+body.mm-theme-light .card-body,
+body.mm-theme-blue .card-body,
+body.mm-theme-green .card-body,
+body.mm-theme-pink .card-body,
+body.mm-theme-light .modal-window > div,
+body.mm-theme-blue .modal-window > div,
+body.mm-theme-green .modal-window > div,
+body.mm-theme-pink .modal-window > div {
+  color: var(--mm-text);
+}
+
+body.mm-theme-light .box:not([class*="bg-"]),
+body.mm-theme-blue .box:not([class*="bg-"]),
+body.mm-theme-green .box:not([class*="bg-"]),
+body.mm-theme-pink .box:not([class*="bg-"]),
+body.mm-theme-light th,
+body.mm-theme-blue th,
+body.mm-theme-green th,
+body.mm-theme-pink th,
+body.mm-theme-light .text-dark,
+body.mm-theme-blue .text-dark,
+body.mm-theme-green .text-dark,
+body.mm-theme-pink .text-dark,
+body.mm-theme-light .text-grey-dark,
+body.mm-theme-blue .text-grey-dark,
+body.mm-theme-green .text-grey-dark,
+body.mm-theme-pink .text-grey-dark {
+  color: var(--mm-text);
+}
+
+body.mm-theme-light .dropdown-btn,
+body.mm-theme-blue .dropdown-btn,
+body.mm-theme-green .dropdown-btn,
+body.mm-theme-pink .dropdown-btn,
+body.mm-theme-light .dropdown-container a,
+body.mm-theme-blue .dropdown-container a,
+body.mm-theme-green .dropdown-container a,
+body.mm-theme-pink .dropdown-container a {
+  color: var(--mm-text);
+}
+
+/* Light themes: sidebar/section headings and all muted component text are
+ * black as well (no remaining washed-out gray labels). */
+body.mm-theme-light .sidenav .card-header,
+body.mm-theme-blue .sidenav .card-header,
+body.mm-theme-green .sidenav .card-header,
+body.mm-theme-pink .sidenav .card-header,
+body.mm-theme-light .sidenav .card-header *,
+body.mm-theme-blue .sidenav .card-header *,
+body.mm-theme-green .sidenav .card-header *,
+body.mm-theme-pink .sidenav .card-header *,
+body.mm-theme-light .mm-muted,
+body.mm-theme-blue .mm-muted,
+body.mm-theme-green .mm-muted,
+body.mm-theme-pink .mm-muted,
+body.mm-theme-light .mm-kpi-label,
+body.mm-theme-blue .mm-kpi-label,
+body.mm-theme-green .mm-kpi-label,
+body.mm-theme-pink .mm-kpi-label,
+body.mm-theme-light .mm-kpi-note,
+body.mm-theme-blue .mm-kpi-note,
+body.mm-theme-green .mm-kpi-note,
+body.mm-theme-pink .mm-kpi-note,
+body.mm-theme-light .mm-page-sub,
+body.mm-theme-blue .mm-page-sub,
+body.mm-theme-green .mm-page-sub,
+body.mm-theme-pink .mm-page-sub,
+body.mm-theme-light .mm-page-info,
+body.mm-theme-blue .mm-page-info,
+body.mm-theme-green .mm-page-info,
+body.mm-theme-pink .mm-page-info,
+body.mm-theme-light .mm-per-page,
+body.mm-theme-blue .mm-per-page,
+body.mm-theme-green .mm-per-page,
+body.mm-theme-pink .mm-per-page,
+body.mm-theme-light #cpage,
+body.mm-theme-blue #cpage,
+body.mm-theme-green #cpage,
+body.mm-theme-pink #cpage {
+  color: var(--mm-text) !important;
 }
