@@ -47,6 +47,7 @@ final class DashboardViewTest extends TestCase
                 'empty' => false,
             ],
             'interface' => 'ether1',
+            'interfaces' => ['ether1', 'ether2'],
             'auto_reload_ms' => 10000,
             'log_height' => '350px',
             'refresh' => false,
@@ -62,6 +63,8 @@ final class DashboardViewTest extends TestCase
         $this->assertStringContainsString('id="r_ppp"', $html);
         $this->assertStringContainsString('id="mmServerCards"', $html);
         $this->assertStringContainsString('id="trafficMonitor"', $html);
+        $this->assertStringContainsString('id="d_interface"', $html);
+        $this->assertStringContainsString('ether2', $html);
         $this->assertStringContainsString('mmTrafficConfig', $html);
         $this->assertStringContainsString('mmServerCardsConfig', $html);
         $this->assertStringContainsString('RB750Gr3', $html);

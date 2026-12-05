@@ -143,6 +143,12 @@ final class DashboardService
         } elseif (isset($interfaces[0]['name'])) {
             $interface = (string)$interfaces[0]['name'];
         }
+        $interfaceNames = [];
+        foreach ($interfaces as $row) {
+            if (is_array($row) && isset($row['name']) && $row['name'] !== '') {
+                $interfaceNames[] = (string)$row['name'];
+            }
+        }
 
         $sessionDate = isset($clock['date']) ? \App\Support\RecordParser::dateKey((string)$clock['date']) : null;
         $_SESSION[$session . 'sdate'] = $sessionDate !== null ? $sessionDate : date('Y-m-d');
@@ -180,6 +186,7 @@ final class DashboardService
             ],
             'income' => $income,
             'interface' => $interface,
+            'interfaces' => $interfaceNames,
             'auto_reload_ms' => $autoReloadMs,
             'log_height' => $logHeight,
             'refresh' => !empty($context['refresh']),

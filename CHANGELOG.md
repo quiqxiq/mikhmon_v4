@@ -4,6 +4,26 @@ All notable changes to this edition. This project is based on Mikhmon v3 by
 Laksamadi Guko and is maintained by **GHAIB.NET**.
 Developer: **quiqxiq**.
 
+## [5.0.2] — 2026-12-05
+
+### Bug fixes
+
+- PHP 8 fatal errors (HTTP 500) on pages whose query parameters are absent:
+  `public/index.php` now reads every `$_GET` value with a default (e.g.
+  `?hotspot=user-profiles&session=...` no longer crashes with
+  `substr(): Argument #1 must be of type string, null given` in
+  `routes/web.php`). A regression test scans all public entries/routes for
+  direct `$_GET[...]` assignments.
+- Dashboard traffic card now renders an **interface `<select>`** populated
+  from `/interface/print` (selected interface resolved from the session's
+  Traffic Interface setting, persisted per session in sessionStorage, chart
+  resets and reloads immediately on change). The old static
+  `dashboard-traffic.js` contained a raw `<?= $_interface ?>` PHP tag and had
+  no selector at all.
+- Verified by rendering every URL in the contract (71 pages with the real
+  database, router offline): 0 fatal errors; `composer qa` green:
+  222 tests, 1522 assertions.
+
 ## [5.0.1] — 2026-12-05
 
 ### Structure cleanup

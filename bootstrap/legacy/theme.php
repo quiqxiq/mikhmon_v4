@@ -1,1 +1,1 @@
-<?php $theme="light"; $themecolor="#008BC9";?>
+<?php $theme="blue"; $themecolor="#008BC9";?>
