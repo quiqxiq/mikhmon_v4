@@ -11,7 +11,7 @@
 > Website: https://www.ghaib.net/
 
 This branch: **main** — consolidated edition (all features)  
-Version: **5.0.13** — updated 2026-12-06  
+Version: **5.0.14** — updated 2026-12-06  
 License: **GPLv2** (original Mikhmon by Laksamadi Guko)
 
 ## Quick start (cPanel / Linux)
