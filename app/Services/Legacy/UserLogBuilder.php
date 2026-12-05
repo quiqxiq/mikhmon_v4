@@ -7,7 +7,7 @@ namespace App\Services\Legacy;
 /**
  * User Log page data and markup builder (legacy report page).
  *
- * Extracted from include/userlog.php. The include file keeps the page-level
+ * Extracted from bootstrap/legacy/userlog.php. The include file keeps the page-level
  * session check and exposes the same variables ($idhr, $idbl, $remdata,
  * $ARRAY, $filedownload, $shf, $shd) to the including page while the markup
  * lives in UserLogTemplate.phtml.
@@ -72,7 +72,7 @@ final class UserLogBuilder
     }
 
     /**
-     * Render the legacy User Log markup exactly as include/userlog.php did.
+     * Render the legacy User Log markup exactly as bootstrap/legacy/userlog.php did.
      *
      * @param array<int,array<string,mixed>> $rows
      */
@@ -93,7 +93,7 @@ final class UserLogBuilder
     private static function connect($api, string $iphost, string $userhost, string $passwdhost): bool
     {
         if (!function_exists('decrypt')) {
-            require_once dirname(__DIR__, 3) . '/lib/routeros_api.class.php';
+            require_once dirname(__DIR__, 3) . '/bootstrap/legacy/routeros_api.class.php';
         }
 
         return (bool)$api->connect($iphost, $userhost, \decrypt($passwdhost));

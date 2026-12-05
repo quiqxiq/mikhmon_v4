@@ -40,26 +40,26 @@ if (!isset($_SESSION["mikhmon"])) {
   $_SESSION["connect"] = "";
 
 // time zone
-  include_once(__DIR__ . '/../include/timezone.php');
+  include_once(__DIR__ . '/../bootstrap/legacy/timezone.php');
   date_default_timezone_set(mikhmon_valid_timezone(isset($_SESSION['timezone']) ? $_SESSION['timezone'] : ''));
 
 // lang
-  include(__DIR__ . '/../include/lang.php');
-  include(__DIR__ . '/../lang/'.$langid.'.php');
+  include(__DIR__ . '/../bootstrap/legacy/lang.php');
+  include(__DIR__ . '/../resources/lang/'.$langid.'.php');
 
 // quick bt
-  include(__DIR__ . '/../include/quickbt.php');
+  include(__DIR__ . '/../bootstrap/legacy/quickbt.php');
 
 // load config
-  include(__DIR__ . '/../include/config.php');
-  include(__DIR__ . '/../include/readcfg.php');
+  include(__DIR__ . '/../bootstrap/legacy/config.php');
+  include(__DIR__ . '/../bootstrap/legacy/readcfg.php');
 
   // New core (Composer autoload + shared UI helpers).
-  require_once(__DIR__ . '/../include/bootstrap.php');
-  require_once(__DIR__ . '/../include/ui.php');
+  require_once(__DIR__ . '/../bootstrap/legacy/bootstrap.php');
+  require_once(__DIR__ . '/../bootstrap/legacy/ui.php');
 
 // theme  
-  include(__DIR__ . '/../include/theme.php');
+  include(__DIR__ . '/../bootstrap/legacy/theme.php');
   $mmPrefsOut = (new \App\Http\Controllers\PreferencesController())->theme(get_defined_vars());
   if ($mmPrefsOut !== '') { while (ob_get_level() > 0) { ob_end_clean(); } echo $mmPrefsOut; exit; }
   if (empty($_SESSION['theme'])) {
@@ -71,9 +71,9 @@ if (!isset($_SESSION["mikhmon"])) {
   }
 
 // routeros api
-  include_once(__DIR__ . '/../lib/routeros_api.class.php');
-  include_once(__DIR__ . '/../lib/router.php');
-  include_once(__DIR__ . '/../lib/formatbytesbites.php');
+  include_once(__DIR__ . '/../bootstrap/legacy/routeros_api.class.php');
+  include_once(__DIR__ . '/../bootstrap/legacy/router.php');
+  include_once(__DIR__ . '/../bootstrap/legacy/formatbytesbites.php');
 
   $request_hotspot = isset($_GET['hotspot']) ? (string)$_GET['hotspot'] : '';
   $request_report = isset($_GET['report']) ? (string)$_GET['report'] : '';

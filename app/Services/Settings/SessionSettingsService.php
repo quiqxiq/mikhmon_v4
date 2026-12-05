@@ -152,7 +152,7 @@ final class SessionSettingsService
 
     /**
      * Quick-print QR toggle: prefer the already-included value, fall back to
-     * parsing include/quickbt.php for pages rendered outside admin.php.
+     * parsing bootstrap/legacy/quickbt.php for pages rendered outside admin.php.
      *
      * @param array<string,mixed> $ctx
      */
@@ -162,7 +162,7 @@ final class SessionSettingsService
         if ($value !== '') {
             return $value;
         }
-        $file = Config::baseDir() . '/include/quickbt.php';
+        $file = Config::baseDir() . '/bootstrap/legacy/quickbt.php';
         if (!is_file($file)) {
             return '';
         }

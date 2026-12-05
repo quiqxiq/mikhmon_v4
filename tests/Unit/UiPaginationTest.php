@@ -6,7 +6,7 @@ namespace Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
 
-require_once __DIR__ . '/../../include/ui.php';
+require_once __DIR__ . '/../../bootstrap/legacy/ui.php';
 
 final class UiPaginationTest extends TestCase
 {

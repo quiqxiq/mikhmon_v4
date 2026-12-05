@@ -1,7 +1,7 @@
 # Migrating a legacy page to a controller (Phase 5 pattern)
 
 This is the contract used while `hotspot/`, `ppp/`, `settings/`, `system/`,
-`traffic/`, `dhcp/`, `voucher/`, `process/` and `include/` pages are converted.
+`traffic/`, `dhcp/`, `voucher/`, `process/` and `bootstrap/legacy/` pages are converted.
 See `app/Http/Controllers/SellingController.php` and
 `app/Http/Controllers/HotspotController.php` for finished examples.
 

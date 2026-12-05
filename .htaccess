@@ -21,7 +21,7 @@ Options -Indexes
     RewriteRule ^admin\.php$ public/admin.php [L]
 
     # Internal application directories must never be fetched over HTTP.
-    RewriteRule ^(app|bootstrap|config|database|routes|storage|data|tests|vendor|bin|resources|include|lib|lang)(/|$) - [F,L]
+    RewriteRule ^(app|bootstrap|config|database|routes|storage|data|tests|vendor|bin|resources)(/|$) - [F,L]
 
     # Secrets and tooling metadata.
     RewriteRule ^(\.env|composer\.json|composer\.lock|phpunit\.xml|\.git)(/|$) - [F,L,NC]

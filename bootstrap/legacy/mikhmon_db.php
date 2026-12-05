@@ -4,7 +4,7 @@
  *
  * All data (admin account, routers/"sessions", sales records) lives in
  * SQLite at database/mikhmon.db (legacy: data/mikhmon.db). The legacy PHP-file storage in
- * include/config.php is being phased out (a backup is kept in
+ * bootstrap/legacy/config.php is being phased out (a backup is kept in
  * data/config.php.bak; see MIGRATION_PLAN in .opencode/plan).
  *
  * Functions catch PDO exceptions and return null/[]/false/0 when the DB is
@@ -17,7 +17,7 @@ function mikhmon_db()
     if ($db === null) {
         $path = class_exists('\\App\\Support\\Config')
             ? \App\Support\Config::dbPath()
-            : (is_file(dirname(__DIR__) . '/data/mikhmon.db') ? dirname(__DIR__) . '/data/mikhmon.db' : dirname(__DIR__) . '/database/mikhmon.db');
+            : (is_file(dirname(__DIR__, 2) . '/data/mikhmon.db') ? dirname(__DIR__, 2) . '/data/mikhmon.db' : dirname(__DIR__, 2) . '/database/mikhmon.db');
         if (!is_dir(dirname($path))) {
             @mkdir(dirname($path), 0755, true);
         }

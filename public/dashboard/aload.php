@@ -16,24 +16,24 @@ if (!isset($_SESSION['mikhmon'])) {
 $session = isset($_GET['session']) ? (string)$_GET['session'] : '';
 $load = isset($_GET['load']) ? (string)$_GET['load'] : '';
 
-include(__DIR__ . '/../../include/lang.php');
-include(__DIR__ . '/../../lang/' . $langid . '.php');
-include(__DIR__ . '/../../include/config.php');
-include(__DIR__ . '/../../include/readcfg.php');
+include(__DIR__ . '/../../bootstrap/legacy/lang.php');
+include(__DIR__ . '/../../resources/lang/' . $langid . '.php');
+include(__DIR__ . '/../../bootstrap/legacy/config.php');
+include(__DIR__ . '/../../bootstrap/legacy/readcfg.php');
 
 $need_logging_setup = ($load === 'logs') && empty($_SESSION[$session . 'logging_disk']);
 $session_timezone = isset($_SESSION['timezone']) ? (string)$_SESSION['timezone'] : '';
 session_write_close();
 
-require_once(__DIR__ . '/../../include/bootstrap.php');
-include_once(__DIR__ . '/../../include/timezone.php');
+require_once(__DIR__ . '/../../bootstrap/legacy/bootstrap.php');
+include_once(__DIR__ . '/../../bootstrap/legacy/timezone.php');
 if ($session_timezone !== '') {
     @date_default_timezone_set(mikhmon_valid_timezone($session_timezone));
 }
-include_once(__DIR__ . '/../../lib/routeros_api.class.php');
-include_once(__DIR__ . '/../../lib/router.php');
-include_once(__DIR__ . '/../../lib/formatbytesbites.php');
-include_once(__DIR__ . '/../../include/report_fallback.php');
+include_once(__DIR__ . '/../../bootstrap/legacy/routeros_api.class.php');
+include_once(__DIR__ . '/../../bootstrap/legacy/router.php');
+include_once(__DIR__ . '/../../bootstrap/legacy/formatbytesbites.php');
+include_once(__DIR__ . '/../../bootstrap/legacy/report_fallback.php');
 
 $ctx = [
     'session' => $session,

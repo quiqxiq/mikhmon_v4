@@ -30,10 +30,10 @@ final class Translator
         $base = Config::baseDir();
         $loader = static function (string $base): array {
             $langid = 'id';
-            if (is_file($base . '/include/lang.php')) {
-                include $base . '/include/lang.php';
+            if (is_file($base . '/bootstrap/legacy/lang.php')) {
+                include $base . '/bootstrap/legacy/lang.php';
             }
-            $langFile = $base . '/lang/' . (string)$langid . '.php';
+            $langFile = $base . '/resources/lang/' . (string)$langid . '.php';
             if (is_file($langFile)) {
                 include $langFile;
             }

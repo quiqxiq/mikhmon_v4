@@ -43,7 +43,7 @@ final class ResultCacheTest extends TestCase
 
     public function testFlushSessionRemovesLiveUsersCache(): void
     {
-        require_once __DIR__ . '/../../include/report_fallback.php';
+        require_once __DIR__ . '/../../bootstrap/legacy/report_fallback.php';
         mikhmon_live_cache_write('live-users', $this->session, ['rows' => [['name' => 'u1']]]);
         $this->assertNotNull(mikhmon_live_cache_read('live-users', $this->session, 60));
         ResultCache::flushSession($this->session);

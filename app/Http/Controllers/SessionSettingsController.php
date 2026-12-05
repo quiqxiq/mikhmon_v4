@@ -12,7 +12,7 @@ use App\Services\Settings\SessionSettingsWriter;
  *
  * Legacy entry points: settings/sessions.php (index, admin credentials and
  * router list) and settings/settings.php (router per-session settings form).
- * The route table still includes include/menu.php before echoing these pages.
+ * The route table still includes bootstrap/legacy/menu.php before echoing these pages.
  */
 final class SessionSettingsController extends Controller
 {

@@ -72,7 +72,7 @@ fi
 info "Creating storage directories..."
 mkdir -p storage/app storage/framework/cache storage/framework/locks storage/framework/views storage/logs storage/backups database
 chmod 750 storage database 2>/dev/null || true
-chmod -R u+rwX storage database 2>/dev/null || true
+chmod -R u+rwX storage database resources/voucher 2>/dev/null || true
 ok "storage and database directories ready"
 
 if [ -f data/mikhmon.db ] && [ ! -f database/mikhmon.db ]; then

@@ -15,9 +15,9 @@ if (!isset($_SESSION['mikhmon'])) {
     exit;
 }
 
-require_once __DIR__ . '/../../include/bootstrap.php';
-require_once __DIR__ . '/../../include/ui.php';
-require_once __DIR__ . '/../../include/report_fallback.php';
+require_once __DIR__ . '/../../bootstrap/legacy/bootstrap.php';
+require_once __DIR__ . '/../../bootstrap/legacy/ui.php';
+require_once __DIR__ . '/../../bootstrap/legacy/report_fallback.php';
 
 $session = isset($_GET['session']) ? (string)$_GET['session'] : '';
 

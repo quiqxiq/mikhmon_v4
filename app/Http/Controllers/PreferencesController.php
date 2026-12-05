@@ -11,7 +11,7 @@ use App\Services\Settings\PreferencesService;
  *
  * Both methods return '' when the request is not a switch request. When they
  * do render, the output is a standalone document (head + spinner + redirect),
- * matching include/headhtml.php from the legacy pages; the route must echo it
+ * matching bootstrap/legacy/headhtml.php from the legacy pages; the route must echo it
  * and skip the surrounding layout.
  */
 final class PreferencesController extends Controller

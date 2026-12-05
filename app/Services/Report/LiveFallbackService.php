@@ -15,14 +15,14 @@ use App\Support\RecordParser;
  * row safely, builds the native router client and streams/caches sales rows
  * when the SQLite sales_records table is still empty.
  *
- * Extracted from include/report_fallback.php; the include file keeps only the
+ * Extracted from bootstrap/legacy/report_fallback.php; the include file keeps only the
  * global wrapper functions (mikhmon_safe_session_row, mikhmon_safe_router_client,
  * mikhmon_live_sales_rows, ...) for the legacy process endpoints.
  */
 final class LiveFallbackService
 {
     /**
-     * Read a session row from SQLite, falling back to include/config.php when
+     * Read a session row from SQLite, falling back to bootstrap/legacy/config.php when
      * the database is unavailable or corrupt.
      *
      * @return array<string,mixed>|null
@@ -42,12 +42,12 @@ final class LiveFallbackService
                 }
             }
         } catch (\Throwable $e) {
-            // Fall through to legacy include/config.php.
+            // Fall through to legacy bootstrap/legacy/config.php.
         }
 
         $base = dirname(__DIR__, 3);
-        $cfgFile = $base . '/include/config.php';
-        $storeFile = $base . '/lib/sessions_store.php';
+        $cfgFile = $base . '/bootstrap/legacy/config.php';
+        $storeFile = $base . '/bootstrap/legacy/sessions_store.php';
         if (is_file($cfgFile) && is_file($storeFile)) {
             /** @var array<string,mixed> $data */
             $data = [];
@@ -71,7 +71,7 @@ final class LiveFallbackService
         }
 
         if (!function_exists('decrypt')) {
-            require_once dirname(__DIR__, 3) . '/lib/routeros_api.class.php';
+            require_once dirname(__DIR__, 3) . '/bootstrap/legacy/routeros_api.class.php';
         }
 
         $target = RouterTarget::fromString(

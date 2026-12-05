@@ -2,11 +2,11 @@ parameters:
     level: 5
     bootstrapFiles:
         - bootstrap/app.php
-        - include/report_fallback.php
-        - lib/routeros_api.class.php
-        - lib/router.php
-        - lib/formatbytesbites.php
-        - include/timezone.php
+        - bootstrap/legacy/report_fallback.php
+        - bootstrap/legacy/routeros_api.class.php
+        - bootstrap/legacy/router.php
+        - bootstrap/legacy/formatbytesbites.php
+        - bootstrap/legacy/timezone.php
     treatPhpDocTypesAsCertain: false
     paths:
         - app
@@ -17,6 +17,7 @@ parameters:
         - tests/tmp/*
         - vendor/*
         - routes/*
+        - bootstrap/legacy/*
 
 includes:
     - phpstan-baseline.neon

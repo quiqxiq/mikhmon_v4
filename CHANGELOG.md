@@ -4,6 +4,29 @@ All notable changes to this edition. This project is based on Mikhmon v3 by
 Laksamadi Guko and is maintained by **GHAIB.NET**.
 Developer: **quiqxiq**.
 
+## [5.0.1] — 2026-12-05
+
+### Structure cleanup
+
+- Removed the legacy root directories `include/`, `lib/`, `lang/` and
+  `voucher/`. They are now: `bootstrap/legacy/` (compatibility shims for the
+  legacy helper functions + clean-up of the RouterOS API/session store/readcfg
+  bootstrap), `resources/lang/` (language files) and `resources/voucher/`
+  (user-editable voucher templates + generated state).
+- Updated all includes, `App\Support\Translator`/`MenuBuilder`/
+  `PreferencesService`, voucher services and the voucher editor to the new
+  locations; the public URLs (`/voucher/print.php`, ...) are unchanged.
+- `tools/check-structure.php` now **forbids** `include/`, `lib/`, `lang/` and
+  `voucher/` at the repository root and requires `bootstrap/legacy/`,
+  `resources/lang/` and `resources/voucher/`.
+- `.htaccess` deny list and deployment docs updated; `setup.sh` keeps
+  `resources/voucher/` writable for the voucher editor.
+- PHPStan ignores the `bootstrap/legacy/` compatibility layer (as it did for
+  the former `include/`/`lib/`); `composer qa` green: 220 tests,
+  1460 assertions. HTTP smoke on `public/` docroot verified (login 200,
+  status 200, sales_sync 401 JSON, assets 200) and all legacy entry shims
+  (report/voucher print, hotspot/ppp fragments) render correctly.
+
 ## [5.0.0] — 2026-12-05
 
 ### Structural refactor (native PHP, Laravel-style layout, no framework)
@@ -16,9 +39,9 @@ Developer: **quiqxiq**.
   quick/generate/active/hosts/cookies, PPP secrets/profiles/active, settings,
   traffic, status, voucher print/preview). Shared shell (menu/topbar/sidenav)
   is a Blade partial driven by `App\Support\MenuBuilder`.
-- Legacy helpers (`include/ui.php`, `report_fallback.php`,
+- Legacy helpers (`bootstrap/legacy/ui.php`, `report_fallback.php`,
   `mikhmon_records.php`, `mikhmon_scripts.php`, `userlog.php`,
-  `lib/sessions_store.php`) reduced to byte-compatible shims over classes;
+  `bootstrap/legacy/sessions_store.php`) reduced to byte-compatible shims over classes;
   `process/*.php` endpoints are thin entries over endpoint controllers.
 - Inventory of features from `parto`, `99barokah` and
   `feat/report-sqlite-ui` retained on `main` (PPP/auto-isolir, voucher

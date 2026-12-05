@@ -6,7 +6,7 @@ namespace App\Services\Router;
 
 use App\Services\Sync\ScanResult;
 
-require_once dirname(__DIR__, 3) . '/lib/routeros_api.class.php';
+require_once dirname(__DIR__, 3) . '/bootstrap/legacy/routeros_api.class.php';
 
 /**
  * Adapter over the hardened in-repo RouterosAPI client.

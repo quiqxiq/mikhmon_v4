@@ -12,7 +12,7 @@ require_once dirname(__DIR__, 2) . '/bootstrap/app.php';
 /**
  * Shell menu (Phase 5): App\Support\MenuBuilder + partials/menu/*.
  *
- * The legacy include/menu.php printed the topbar, sidenav and the opening
+ * The legacy bootstrap/legacy/menu.php printed the topbar, sidenav and the opening
  * <div id="main"> wrapper. These tests render the Blade replacement with
  * sample builder data (no router/DB access).
  */
@@ -196,7 +196,7 @@ final class MenuViewTest extends TestCase
 
     public function testInfoHtmlIsAppendedRawInsideMenuWrapper(): void
     {
-        // include/info.php is a user file; the builder captures it as app HTML.
+        // bootstrap/legacy/info.php is a user file; the builder captures it as app HTML.
         $data = $this->data();
         $data['info_html'] = '<div id="mm-info-marker">custom info</div>';
         $html = view('partials.menu', $data)->render();

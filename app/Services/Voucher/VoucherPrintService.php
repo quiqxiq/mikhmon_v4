@@ -267,7 +267,7 @@ final class VoucherPrintService
             }
         }
 
-        // Fallback for installs whose router still only lives in include/config.php
+        // Fallback for installs whose router still only lives in bootstrap/legacy/config.php
         // (readcfg.php hands the credentials to the shim as $iphost/$userhost/$passwdhost).
         $legacy = $this->legacyApi($ctx);
         if ($legacy instanceof RouterosAPI) {

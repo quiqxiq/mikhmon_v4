@@ -1,4 +1,4 @@
-/* Client-side pagination that mirrors include/ui.php mikhmon_pager(). */
+/* Client-side pagination that mirrors bootstrap/legacy/ui.php mikhmon_pager(). */
 (function () {
   "use strict";
   if (window.MMPagination) { return; }

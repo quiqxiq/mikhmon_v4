@@ -32,7 +32,7 @@ final class SessionSettingsWriter
         }
 
         $qrbt = (string)preg_replace('/[^A-Za-z0-9_-]/', '', (string)($post['qrbt'] ?? ''));
-        $quickBt = Config::baseDir() . '/include/quickbt.php';
+        $quickBt = Config::baseDir() . '/bootstrap/legacy/quickbt.php';
         @file_put_contents($quickBt, '<?php $qrbt="' . $qrbt . '";?>');
 
         return "<script>window.location='./admin.php?id=sessions'</script>";

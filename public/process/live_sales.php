@@ -28,10 +28,10 @@ if (!isset($_SESSION['mikhmon'])) {
     exit;
 }
 
-require_once __DIR__ . '/../../include/bootstrap.php';
-require_once __DIR__ . '/../../lib/router.php';
-require_once __DIR__ . '/../../include/report_fallback.php';
-require_once __DIR__ . '/../../include/timezone.php';
+require_once __DIR__ . '/../../bootstrap/legacy/bootstrap.php';
+require_once __DIR__ . '/../../bootstrap/legacy/router.php';
+require_once __DIR__ . '/../../bootstrap/legacy/report_fallback.php';
+require_once __DIR__ . '/../../bootstrap/legacy/timezone.php';
 if (!empty($_SESSION['timezone'])) {
     @date_default_timezone_set(mikhmon_valid_timezone((string)$_SESSION['timezone']));
 }

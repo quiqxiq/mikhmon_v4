@@ -4,8 +4,8 @@
  *
  * The implementation lives in App\Services\Legacy\RecordBuilder; this file
  * keeps the original global functions (names, parameters and return values)
- * because legacy process endpoints and lib/sales_import.php still call them.
- * See include/mikhmon_scripts.php for the matching on-login script builder.
+ * because legacy process endpoints and bootstrap/legacy/sales_import.php still call them.
+ * See bootstrap/legacy/mikhmon_scripts.php for the matching on-login script builder.
  */
 
 if (!function_exists('mikhmon_script_parse')) {

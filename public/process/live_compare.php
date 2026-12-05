@@ -18,8 +18,8 @@ if (!isset($_SESSION['mikhmon'])) {
     exit;
 }
 
-require_once __DIR__ . '/../../include/bootstrap.php';
-require_once __DIR__ . '/../../include/report_fallback.php';
+require_once __DIR__ . '/../../bootstrap/legacy/bootstrap.php';
+require_once __DIR__ . '/../../bootstrap/legacy/report_fallback.php';
 mikhmon_require_schema();
 
 echo (new \App\Http\Controllers\Endpoints\LiveEndpointController())->compare(array(

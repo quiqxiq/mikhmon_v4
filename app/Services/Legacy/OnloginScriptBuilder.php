@@ -8,7 +8,7 @@ namespace App\Services\Legacy;
  * Generate the hotspot user-profile on-login script and background service
  * scheduler for App v3 with dual RouterOS v6 and v7 compatibility.
  *
- * Extracted from include/mikhmon_scripts.php. The include file keeps the
+ * Extracted from bootstrap/legacy/mikhmon_scripts.php. The include file keeps the
  * global wrapper functions (mikhmon_v3_onlogin_script, mikhmon_v3_bgservice_script,
  * mikhmon_is_ros6, mikhmon_v3_compact_onlogin) with their original signatures,
  * because HotspotProfileWriter and the legacy profile pages call them.

@@ -25,8 +25,8 @@ if (session_status() === PHP_SESSION_ACTIVE) {
 }
 
 try {
-    require_once __DIR__ . '/../../include/bootstrap.php';
-    require_once __DIR__ . '/../../include/report_fallback.php';
+    require_once __DIR__ . '/../../bootstrap/legacy/bootstrap.php';
+    require_once __DIR__ . '/../../bootstrap/legacy/report_fallback.php';
 } catch (Throwable $e) {
     http_response_code(500);
     echo json_encode(array('ok' => false, 'error' => $e->getMessage()), JSON_UNESCAPED_SLASHES);

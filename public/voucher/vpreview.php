@@ -20,10 +20,10 @@ if (!isset($_SESSION['mikhmon'])) {
     exit;
 }
 
-require_once __DIR__ . '/../../include/bootstrap.php';
-require_once __DIR__ . '/../../include/ui.php';
-require_once __DIR__ . '/../../lib/router.php';
-require_once __DIR__ . '/../../include/timezone.php';
+require_once __DIR__ . '/../../bootstrap/legacy/bootstrap.php';
+require_once __DIR__ . '/../../bootstrap/legacy/ui.php';
+require_once __DIR__ . '/../../bootstrap/legacy/router.php';
+require_once __DIR__ . '/../../bootstrap/legacy/timezone.php';
 date_default_timezone_set(mikhmon_valid_timezone(isset($_SESSION['timezone']) ? (string)$_SESSION['timezone'] : ''));
 
 $session = isset($_GET['session']) && is_scalar($_GET['session']) ? (string)$_GET['session'] : '';

@@ -19,7 +19,7 @@ final class IncomePanelService
     {
         if (!function_exists('mikhmon_safe_session_row')) {
             // Standalone call (tests): load the legacy helper.
-            require_once dirname(__DIR__, 3) . '/include/report_fallback.php';
+            require_once dirname(__DIR__, 3) . '/bootstrap/legacy/report_fallback.php';
         }
         $row = mikhmon_safe_session_row($session);
         if ($row === null) {

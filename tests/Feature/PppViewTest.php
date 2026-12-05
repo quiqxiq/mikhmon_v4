@@ -10,7 +10,7 @@ use App\Http\Controllers\PppSecretController;
 use PHPUnit\Framework\TestCase;
 
 require_once dirname(__DIR__, 2) . '/bootstrap/app.php';
-require_once dirname(__DIR__, 2) . '/lib/routeros_api.class.php';
+require_once dirname(__DIR__, 2) . '/bootstrap/legacy/routeros_api.class.php';
 
 /**
  * PPP pages converted in Phase 5 batch 5: secret list/add/edit, profile

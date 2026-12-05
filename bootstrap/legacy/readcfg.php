@@ -48,10 +48,10 @@ if (!function_exists('mikhmon_cache_invalidate')) {
     }
 }
 
-// --- Session / admin config: SQLite is authoritative; include/config.php ($data) is the fallback. ---
+// --- Session / admin config: SQLite is authoritative; bootstrap/legacy/config.php ($data) is the fallback. ---
 if (!function_exists('mikhmon_session_get')) {
-    include_once(__DIR__ . '/../lib/mikhmon_db.php');
-    include_once(__DIR__ . '/../lib/sessions_store.php');
+    include_once(__DIR__ . '/mikhmon_db.php');
+    include_once(__DIR__ . '/sessions_store.php');
 }
 $session = isset($session) ? $session : '';
 $store_session = mikhmon_session_get((string)$session);
@@ -75,7 +75,7 @@ if (is_array($store_session)) {
     $idleto = isset($store_session['idleto']) ? $store_session['idleto'] : '';
     $livereport = isset($store_session['live_report']) ? $store_session['live_report'] : '';
 } elseif (isset($data[$session]) && is_array($data[$session])) {
-    // Legacy fallback while include/config.php still exists.
+    // Legacy fallback while bootstrap/legacy/config.php still exists.
     $row = mikhmon_row_from_data((string)$session, $data[$session]);
     $iphost = $row['ip_host'];
     $porthost = isset($row['port_host']) ? (int)$row['port_host'] : 8728;

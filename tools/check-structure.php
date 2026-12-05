@@ -38,6 +38,7 @@ function mikhmon_structure_errors(string $root): array
         'app/Support',
         'app/Database',
         'bootstrap',
+        'bootstrap/legacy',
         'config',
         'database',
         'database/migrations',
@@ -46,6 +47,8 @@ function mikhmon_structure_errors(string $root): array
         'resources',
         'resources/views',
         'resources/views/layouts',
+        'resources/lang',
+        'resources/voucher',
         'routes',
         'storage',
         'storage/logs',
@@ -85,7 +88,7 @@ function mikhmon_structure_errors(string $root): array
     }
 
     // Web entry points must live in public/ only.
-    $forbiddenRootDirs = ['process', 'report', 'status', 'traffic', 'dashboard', 'hotspot', 'ppp', 'settings', 'system', 'dhcp'];
+    $forbiddenRootDirs = ['process', 'report', 'status', 'traffic', 'dashboard', 'hotspot', 'ppp', 'settings', 'system', 'dhcp', 'include', 'lib', 'lang', 'voucher'];
     foreach ($forbiddenRootDirs as $dir) {
         if (is_dir($root . '/' . $dir)) {
             $errors[] = 'legacy web directory must not exist at root: ' . $dir;
@@ -101,13 +104,11 @@ function mikhmon_structure_errors(string $root): array
         'app',
         'bin',
         'bootstrap',
+        'bootstrap/legacy',
         'config',
         'data',
         'database',
         'docs',
-        'include',
-        'lang',
-        'lib',
         'public',
         'resources',
         'routes',
@@ -115,7 +116,6 @@ function mikhmon_structure_errors(string $root): array
         'tests',
         'tools',
         'vendor',
-        'voucher',
     ];
     foreach (scandir($root) ?: [] as $entry) {
         if ($entry === '.' || $entry === '..') {

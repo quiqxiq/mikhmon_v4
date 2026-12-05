@@ -21,10 +21,10 @@ if (!isset($_SESSION['mikhmon'])) {
 }
 
 try {
-    require_once __DIR__ . '/../../include/bootstrap.php';
-    require_once __DIR__ . '/../../include/ui.php';
-    require_once __DIR__ . '/../../include/report_fallback.php';
-    require_once __DIR__ . '/../../include/timezone.php';
+    require_once __DIR__ . '/../../bootstrap/legacy/bootstrap.php';
+    require_once __DIR__ . '/../../bootstrap/legacy/ui.php';
+    require_once __DIR__ . '/../../bootstrap/legacy/report_fallback.php';
+    require_once __DIR__ . '/../../bootstrap/legacy/timezone.php';
     if (!empty($_SESSION['timezone'])) {
         @date_default_timezone_set(mikhmon_valid_timezone((string)$_SESSION['timezone']));
     }

@@ -79,7 +79,7 @@ function mikhmon_file_size_limits(): array
 function mikhmon_file_size_allowlist(): array
 {
     return [
-        'lib/routeros_api.class.php', // upstream RouterOS API client, kept as-is
+        'bootstrap/legacy/routeros_api.class.php', // upstream RouterOS API client, kept as-is
 
         // Transitional: moved from src/ in Phase 1, split in Phase 4/5.
         'app/Services/Sync/SalesSyncService.php',
@@ -108,11 +108,8 @@ function mikhmon_file_size_legacy_prefixes(): array
         'system/',
         'traffic/',
         'dhcp/',
-        'voucher/',
         'status/',
-        'include/',
-        'lib/',
-        'lang/',
+        'bootstrap/legacy/',
         'migrations/',
         'src/',
         'css/',

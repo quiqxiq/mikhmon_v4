@@ -15,14 +15,14 @@ if (!isset($_SESSION['mikhmon'])) {
 } else {
     $session = isset($_GET['session']) ? (string)$_GET['session'] : '';
 
-    require_once __DIR__ . '/../../include/bootstrap.php';
-    include __DIR__ . '/../../include/config.php';
-    include __DIR__ . '/../../include/readcfg.php';
+    require_once __DIR__ . '/../../bootstrap/legacy/bootstrap.php';
+    include __DIR__ . '/../../bootstrap/legacy/config.php';
+    include __DIR__ . '/../../bootstrap/legacy/readcfg.php';
 
-    include __DIR__ . '/../../include/lang.php';
-    include __DIR__ . '/../../lang/' . $langid . '.php';
+    include __DIR__ . '/../../bootstrap/legacy/lang.php';
+    include __DIR__ . '/../../resources/lang/' . $langid . '.php';
 
-    require_once __DIR__ . '/../../lib/routeros_api.class.php';
+    require_once __DIR__ . '/../../bootstrap/legacy/routeros_api.class.php';
 
     echo (new \App\Http\Controllers\Endpoints\DataEndpointController())->validPrice(array(
         'router' => array(

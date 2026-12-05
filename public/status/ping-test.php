@@ -11,6 +11,6 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once __DIR__ . '/../../lib/router.php';
+require_once __DIR__ . '/../../bootstrap/legacy/router.php';
 
 echo (new \App\Http\Controllers\StatusController())->ping([]);

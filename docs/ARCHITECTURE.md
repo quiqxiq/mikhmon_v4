@@ -6,6 +6,10 @@ Original Mikhmon by Laksamadi Guko (GPLv2).
 
 ## Layers
 
+- Compatibility shims for legacy helpers live in `bootstrap/legacy/`
+  (`ui.php`, `report_fallback.php`, `readcfg.php`, RouterOS API, session
+  store, ...). New code must not depend on them; they exist so the public
+  entry shims and third-party RouterOS client keep the same global API.
 - Entry points live in `public/` (the only web-exposed directory):
   `public/index.php`, `public/admin.php`, `public/process/*.php`,
   `public/status/*.php`, `public/voucher/*.php`, `public/report/*.php` and the
@@ -13,7 +17,7 @@ Original Mikhmon by Laksamadi Guko (GPLv2).
   controller action; they must stay thin. `public/css`, `public/js` and
   `public/img` hold the static assets.
 - `bootstrap/app.php` loads the environment, config and autoloader for every
-  entry point (legacy `include/bootstrap.php` is a temporary shim).
+  entry point (legacy `bootstrap/legacy/bootstrap.php` is a temporary shim).
 - `app/Http` handles request/response, routing, views, auth and CSRF.
 - `app/Http/Controllers` contains one controller per page/action (added page by
   page from Phase 5; `routes/web.php` + `routes/admin.php` are the route tables).
@@ -23,7 +27,7 @@ Original Mikhmon by Laksamadi Guko (GPLv2).
 - `resources/views` contains Blade page templates. Blade runs standalone through
   `illuminate/view` (`App\Providers\ViewServiceProvider`); `view()` and
   `t()` are available from `bootstrap/app.php`. Pages are converted from the
-  legacy `include/` files one by one; until then `LegacyPageController`-style
+  legacy `bootstrap/legacy/` files one by one; until then `LegacyPageController`-style
   includes keep the old URLs working.
 - `app/Database` owns SQLite access (PDO, migrations, migration runner).
 - `app/Repositories` owns the SQL queries and row mapping.

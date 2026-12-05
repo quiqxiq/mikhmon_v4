@@ -16,8 +16,8 @@ if (!isset($_SESSION['mikhmon'])) {
     exit;
 }
 
-require_once __DIR__ . '/../../include/bootstrap.php';
-require_once __DIR__ . '/../../lib/routeros_api.class.php';
+require_once __DIR__ . '/../../bootstrap/legacy/bootstrap.php';
+require_once __DIR__ . '/../../bootstrap/legacy/routeros_api.class.php';
 
 echo (new \App\Http\Controllers\Endpoints\MutationEndpointController())->resetHotspotUser(array(
     'API' => isset($API) && $API instanceof \RouterosAPI ? $API : null,

@@ -20,7 +20,7 @@ if (PHP_SAPI !== 'cli') {
     @ini_set('log_errors', '1');
 }
 \App\Support\Config::load($mikhmon_base);
-require_once $mikhmon_base . '/lib/webhook.php';
+require_once $mikhmon_base . '/bootstrap/legacy/webhook.php';
 \App\Support\Log::init();
 @date_default_timezone_set(\App\Support\Config::timezone());
 \App\Providers\ViewServiceProvider::boot();

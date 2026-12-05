@@ -31,7 +31,7 @@ final class FileSizeGateTest extends TestCase
 
     public function testThirdPartyLibraryIsAllowlisted(): void
     {
-        $class = mikhmon_file_size_classify('lib/routeros_api.class.php');
+        $class = mikhmon_file_size_classify('bootstrap/legacy/routeros_api.class.php');
         $this->assertSame('allowlist', $class['scope']);
         $this->assertNull($class['limit']);
     }

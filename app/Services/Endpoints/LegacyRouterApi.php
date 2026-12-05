@@ -17,7 +17,7 @@ final class LegacyRouterApi
 {
     /**
      * The API instance from the page scope, or one built from the router
-     * settings a direct endpoint shim loaded from include/config.php.
+     * settings a direct endpoint shim loaded from bootstrap/legacy/config.php.
      *
      * @param array<string,mixed> $ctx
      */

@@ -12,7 +12,7 @@ use App\Http\Controllers\SystemController;
 use PHPUnit\Framework\TestCase;
 
 require_once dirname(__DIR__, 2) . '/bootstrap/app.php';
-require_once dirname(__DIR__, 2) . '/lib/routeros_api.class.php';
+require_once dirname(__DIR__, 2) . '/bootstrap/legacy/routeros_api.class.php';
 
 /**
  * Controllers converted in Phase 5 batch 1: about, login and system scheduler.

@@ -8,7 +8,7 @@ use App\Database\Database;
 use App\Support\Config;
 use App\Support\Log;
 
-require_once dirname(__DIR__, 3) . '/lib/routeros_api.class.php';
+require_once dirname(__DIR__, 3) . '/bootstrap/legacy/routeros_api.class.php';
 
 final class RouterClientFactory
 {

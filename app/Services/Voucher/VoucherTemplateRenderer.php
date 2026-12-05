@@ -116,7 +116,7 @@ final class VoucherTemplateRenderer
     {
         $name = self::TEMPLATES[$variant] ?? self::TEMPLATES['default'];
 
-        return Config::baseDir() . '/voucher/' . $name;
+        return Config::baseDir() . '/resources/voucher/' . $name;
     }
 
     /**

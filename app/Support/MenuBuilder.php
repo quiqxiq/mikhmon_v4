@@ -7,7 +7,7 @@ namespace App\Support;
 /**
  * Builds the data consumed by `resources/views/partials/menu.blade.php`.
  *
- * Phase 5 replacement for the state that `include/menu.php` used to compute
+ * Phase 5 replacement for the state that `bootstrap/legacy/menu.php` used to compute
  * before printing the topbar/sidenav shell. The Lead calls:
  *
  *     echo view('partials.menu', (new MenuBuilder())->build(get_defined_vars()))->render();
@@ -180,7 +180,7 @@ final class MenuBuilder
     {
         $iso = $this->isocodelang($ctx);
         $languages = [];
-        foreach ((array)glob(Config::baseDir() . '/lang/*') as $file) {
+        foreach ((array)glob(Config::baseDir() . '/resources/lang/*') as $file) {
             if (!is_file($file)) {
                 continue;
             }
@@ -205,7 +205,7 @@ final class MenuBuilder
         if (isset($ctx['isocodelang']) && is_array($ctx['isocodelang'])) {
             return $ctx['isocodelang'];
         }
-        $file = Config::baseDir() . '/lang/isocodelang.php';
+        $file = Config::baseDir() . '/resources/lang/isocodelang.php';
         if (!is_file($file)) {
             return [];
         }
@@ -218,7 +218,7 @@ final class MenuBuilder
     }
 
     /**
-     * Router session dropdown rows (same filtering as include/menu.php).
+     * Router session dropdown rows (same filtering as bootstrap/legacy/menu.php).
      *
      * @param array<string,mixed> $ctx
      * @return list<array{name:string,current:bool}>
@@ -285,12 +285,12 @@ final class MenuBuilder
     }
 
     /**
-     * Legacy `include('./include/version.php')` side effect ($_SESSION['v'] etc.).
+     * Legacy `include('./bootstrap/legacy/version.php')` side effect ($_SESSION['v'] etc.).
      * Skipped outside an authenticated browser request so CLI renders stay clean.
      */
     private function includeVersion(): void
     {
-        $file = Config::baseDir() . '/include/version.php';
+        $file = Config::baseDir() . '/bootstrap/legacy/version.php';
         if (!is_file($file) || session_status() !== PHP_SESSION_ACTIVE || empty($_SESSION['mikhmon'])) {
             return;
         }
@@ -298,7 +298,7 @@ final class MenuBuilder
     }
 
     /**
-     * Legacy `include('./info.php')` (admin) / `include('./include/info.php')`
+     * Legacy `include('./info.php')` (admin) / `include('./bootstrap/legacy/info.php')`
      * (normal pages): a real PHP include, executed here with the page context
      * extracted so a custom info.php can still read `$session`, `$hotspotname`, ...
      *
@@ -306,7 +306,7 @@ final class MenuBuilder
      */
     private function infoHtml(array $ctx, bool $isAdmin): string
     {
-        $file = Config::baseDir() . ($isAdmin ? '/info.php' : '/include/info.php');
+        $file = Config::baseDir() . ($isAdmin ? '/info.php' : '/bootstrap/legacy/info.php');
         if (!is_file($file)) {
             return '';
         }

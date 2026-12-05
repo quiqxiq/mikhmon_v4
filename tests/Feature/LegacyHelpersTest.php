@@ -9,10 +9,10 @@ use App\Services\Legacy\UserLogBuilder;
 use PHPUnit\Framework\TestCase;
 
 require_once dirname(__DIR__, 2) . '/bootstrap/app.php';
-require_once dirname(__DIR__, 2) . '/include/report_fallback.php';
-require_once dirname(__DIR__, 2) . '/include/mikhmon_records.php';
-require_once dirname(__DIR__, 2) . '/include/mikhmon_scripts.php';
-require_once dirname(__DIR__, 2) . '/include/ui.php';
+require_once dirname(__DIR__, 2) . '/bootstrap/legacy/report_fallback.php';
+require_once dirname(__DIR__, 2) . '/bootstrap/legacy/mikhmon_records.php';
+require_once dirname(__DIR__, 2) . '/bootstrap/legacy/mikhmon_scripts.php';
+require_once dirname(__DIR__, 2) . '/bootstrap/legacy/ui.php';
 
 /**
  * Contract tests for the legacy include shims converted in Phase 5 batch 5.
@@ -27,7 +27,7 @@ final class LegacyHelpersTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        // include/config.php reads REQUEST_URI; set it so the legacy fallback
+        // bootstrap/legacy/config.php reads REQUEST_URI; set it so the legacy fallback
         // path does not emit an undefined-index warning under PHPUnit.
         $_SERVER['REQUEST_URI'] = '/?report=userlog';
     }
@@ -265,10 +265,10 @@ final class LegacyHelpersTest extends TestCase
     public function testShimsCanBeIncludedTwiceWithoutRedefiningFunctions(): void
     {
         $base = dirname(__DIR__, 2);
-        include $base . '/include/report_fallback.php';
-        include $base . '/include/mikhmon_records.php';
-        include $base . '/include/mikhmon_scripts.php';
-        include $base . '/include/ui.php';
+        include $base . '/bootstrap/legacy/report_fallback.php';
+        include $base . '/bootstrap/legacy/mikhmon_records.php';
+        include $base . '/bootstrap/legacy/mikhmon_scripts.php';
+        include $base . '/bootstrap/legacy/ui.php';
 
         $this->assertTrue(function_exists('mikhmon_live_sales_rows'));
         $this->assertTrue(function_exists('mikhmon_script_parse'));

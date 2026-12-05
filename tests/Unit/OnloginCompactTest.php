@@ -6,7 +6,7 @@ namespace Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
 
-require_once __DIR__ . '/../../include/mikhmon_scripts.php';
+require_once __DIR__ . '/../../bootstrap/legacy/mikhmon_scripts.php';
 
 final class OnloginCompactTest extends TestCase
 {

@@ -7,7 +7,7 @@ namespace Tests\Unit;
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/../../vendor/autoload.php';
-require_once __DIR__ . '/../../include/bootstrap.php';
+require_once __DIR__ . '/../../bootstrap/legacy/bootstrap.php';
 
 final class WebhookConfigTest extends TestCase
 {

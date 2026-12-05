@@ -7,7 +7,7 @@ namespace Tests\Unit;
 use PHPUnit\Framework\TestCase;
 use RouterosAPI;
 
-require_once dirname(__DIR__, 2) . '/lib/routeros_api.class.php';
+require_once dirname(__DIR__, 2) . '/bootstrap/legacy/routeros_api.class.php';
 
 final class RouterApiTest extends TestCase
 {

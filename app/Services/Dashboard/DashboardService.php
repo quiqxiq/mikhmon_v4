@@ -13,7 +13,7 @@ use RouterosAPI;
  *
  * Legacy helpers (mikhmon_router_cached, mikhmon_timezone_from_clock,
  * formatBytes, formatDTM, mikhmon_database) are provided by lib/ and
- * include/bootstrap.php, which every entry script loads.
+ * bootstrap/legacy/bootstrap.php, which every entry script loads.
  */
 final class DashboardService
 {

@@ -11,7 +11,7 @@ use App\Support\Config;
  * SQLite store for router sessions (`mikhmon_sessions`) and the legacy admin
  * account (`mikhmon_config`).
  *
- * This replaces the CRUD half of lib/sessions_store.php. The public API keeps
+ * This replaces the CRUD half of bootstrap/legacy/sessions_store.php. The public API keeps
  * the legacy semantics:
  *
  * - reads return []/null when the database (or table) is unavailable;

@@ -100,7 +100,7 @@ if ($id == 'login' || substr($url, -1) == 'p') {
 } elseif ($id == 'remove-session' && $session != '') {
     echo view('partials.menu', (new \App\Support\MenuBuilder())->build($mmAdminContext))->render();
     // Mikhmon v3.21+: remove the session from SQLite (Phase 4 of the
-    // storage migration); include/config.php is only a legacy fallback.
+    // storage migration); bootstrap/legacy/config.php is only a legacy fallback.
     mikhmon_session_delete((string)$session);
     echo "<script>window.location='./admin.php?id=sessions'</script>";
 } elseif ($id == 'about') {

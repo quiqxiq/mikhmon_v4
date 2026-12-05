@@ -35,7 +35,7 @@ final class VoucherEditorService
         $post = isset($ctx['post']) && is_array($ctx['post']) ? $ctx['post'] : [];
         $content = (string)($post['editor'] ?? '');
         $key = $this->templateKey($ctx);
-        $path = $this->baseDir() . '/voucher/' . self::TEMPLATES[$key]['name'] . '.php';
+        $path = $this->baseDir() . '/resources/voucher/' . self::TEMPLATES[$key]['name'] . '.php';
 
         return @file_put_contents($path, $content) !== false;
     }
@@ -50,8 +50,8 @@ final class VoucherEditorService
     public function pageData(array $ctx, bool $saveFailed = false): array
     {
         $key = $this->templateKey($ctx);
-        $readFile = $this->baseDir() . '/voucher/' . self::TEMPLATES[$key]['read'];
-        $variablesFile = $this->baseDir() . '/voucher/variable.php';
+        $readFile = $this->baseDir() . '/resources/voucher/' . self::TEMPLATES[$key]['read'];
+        $variablesFile = $this->baseDir() . '/resources/voucher/variable.php';
         $session = isset($ctx['session']) && is_scalar($ctx['session']) ? (string)$ctx['session'] : '';
 
         return [
@@ -65,7 +65,7 @@ final class VoucherEditorService
             'preview_qr_url' => $this->previewUrl($key, $session, true),
             'template_options' => $this->options(['default', 'thermal', 'small']),
             'reset_options' => $this->options(['rdefault', 'rthermal', 'rsmall']),
-            'save_error' => $saveFailed ? 'Gagal menyimpan template. Periksa izin tulis folder voucher/.' : '',
+            'save_error' => $saveFailed ? 'Gagal menyimpan template. Periksa izin tulis folder resources/voucher/.' : '',
         ];
     }
 

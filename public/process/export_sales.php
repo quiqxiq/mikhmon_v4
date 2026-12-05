@@ -17,13 +17,13 @@ if (!isset($_SESSION['mikhmon'])) {
 }
 
 try {
-    require_once __DIR__ . '/../../include/bootstrap.php';
+    require_once __DIR__ . '/../../bootstrap/legacy/bootstrap.php';
 } catch (Throwable $e) {
     http_response_code(500);
     exit($e->getMessage());
 }
 
-require_once __DIR__ . '/../../include/report_fallback.php';
+require_once __DIR__ . '/../../bootstrap/legacy/report_fallback.php';
 
 echo (new \App\Http\Controllers\Endpoints\DataEndpointController())->exportSales(array(
     '_GET' => $_GET,

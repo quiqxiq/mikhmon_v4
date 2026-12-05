@@ -9,15 +9,15 @@ Dokumen ini merangkum seluruh **RouterOS API command** dan **script RouterOS** y
 
 ## 1. Daftar Command RouterOS API
 
-Seluruh komunikasi ke MikroTik dilakukan melalui RouterOS API (`lib/routeros_api.class.php` dan `app/Services/Router/NativeRouterClient.php`).
+Seluruh komunikasi ke MikroTik dilakukan melalui RouterOS API (`bootstrap/legacy/routeros_api.class.php` dan `app/Services/Router/NativeRouterClient.php`).
 
 ### A. Autentikasi, Sistem, Logging & Interface
 | Command | Tujuan | Sumber |
 |---|---|---|
-| `/login` | Autentikasi sesi RouterOS API (legacy & modern challenge/plaintext) | `lib/routeros_api.class.php`, `app/Services/Router/NativeRouterClient.php` |
+| `/login` | Autentikasi sesi RouterOS API (legacy & modern challenge/plaintext) | `bootstrap/legacy/routeros_api.class.php`, `app/Services/Router/NativeRouterClient.php` |
 | `/system/identity/print` | Mengambil nama identitas router | `settings/sessions.php` |
 | `/system/clock/print` | Mengambil tanggal & jam router untuk dashboard | `dashboard/home.php`, `dashboard/aload.php` |
-| `/system/resource/print` | Mengambil CPU, RAM, uptime, board, dan versi RouterOS (termasuk deteksi ROS 6 vs ROS 7 di `mikhmon_is_ros6()`) | `dashboard/home.php`, `dashboard/aload.php`, `include/mikhmon_scripts.php` |
+| `/system/resource/print` | Mengambil CPU, RAM, uptime, board, dan versi RouterOS (termasuk deteksi ROS 6 vs ROS 7 di `mikhmon_is_ros6()`) | `dashboard/home.php`, `dashboard/aload.php`, `bootstrap/legacy/mikhmon_scripts.php` |
 | `/system/routerboard/print` | Mengambil model & serial RouterBoard | `dashboard/home.php`, `dashboard/aload.php` |
 | `/system/logging/print` | Mengecek rule logging hotspot dengan prefix `->` | `dashboard/home.php`, `dashboard/aload.php` |
 | `/system/logging/add` | Menambahkan rule logging `topics=hotspot,info,debug action=disk prefix="->"` jika belum ada | `dashboard/home.php`, `dashboard/aload.php` |
@@ -65,7 +65,7 @@ Seluruh komunikasi ke MikroTik dilakukan melalui RouterOS API (`lib/routeros_api
 | Command | Tujuan | Sumber |
 |---|---|---|
 | `/system/script/print` | Membaca record penjualan (`comment=mikhmon`), template quick print, atau `count-only` | `app/Services/Sync/Scanner.php`, `app/Services/Sync/SalesSyncService.php`, `process/live_sales.php`, `hotspot/listquickprint.php` |
-| `/system/script/add` | Menambah entri Quick Print (atau dipanggil dari `on-login` untuk mencatat penjualan) | `hotspot/listquickprint.php`, `include/mikhmon_scripts.php` |
+| `/system/script/add` | Menambah entri Quick Print (atau dipanggil dari `on-login` untuk mencatat penjualan) | `hotspot/listquickprint.php`, `bootstrap/legacy/mikhmon_scripts.php` |
 | `/system/script/set` | Memperbarui entri Quick Print | `hotspot/listquickprint.php` |
 | `/system/script/remove` | Menghapus record penjualan setelah import/hapus data, atau menghapus Quick Print | `app/Services/Sync/ImportedSalesCleaner.php`, `app/Services/Sync/SalesSyncService.php`, `report/selling.php`, `hotspot/listquickprint.php` |
 | `/system/scheduler/print` | Membaca scheduler monitor profil (`Monitor Profile ...`) | `hotspot/userprofilebyname.php`, `hotspot/userprofile.php` |
@@ -104,7 +104,7 @@ nov/28/2026-|-14:10:05-|-vc1234-|-5000-|-10.5.50.12-|-AA:BB:CC:DD:EE:FF-|-1d-|-5
 
 ### A. Script `on-login` — RouterOS v7 (Full Inline)
 
-Dihasilkan oleh `mikhmon_v3_onlogin_script()` (`include/mikhmon_scripts.php`) dan `hotspot/adduserprofile.php` / `hotspot/userprofilebyname.php` ketika router terdeteksi sebagai RouterOS v7+.
+Dihasilkan oleh `mikhmon_v3_onlogin_script()` (`bootstrap/legacy/mikhmon_scripts.php`) dan `hotspot/adduserprofile.php` / `hotspot/userprofilebyname.php` ketika router terdeteksi sebagai RouterOS v7+.
 
 1. **Header metadata profil** (`:put`) untuk dibaca Mikhmon saat menampilkan detail profil:
    ```routeros
@@ -187,7 +187,7 @@ Dihasilkan oleh `mikhmon_v3_onlogin_script()` (`include/mikhmon_scripts.php`) da
 
 ### B. Script `on-login` — RouterOS v6 (Compact Mode)
 
-RouterOS v6 menolak field `on-login` yang terlalu panjang jika digabung dengan webhook. Fungsi `mikhmon_v3_compact_onlogin()` (`include/mikhmon_scripts.php`) menghasilkan script ringkas yang tetap mencatat server (`|#MMSRV1#|`), mengirim webhook, dan membuat scheduler expiry per user:
+RouterOS v6 menolak field `on-login` yang terlalu panjang jika digabung dengan webhook. Fungsi `mikhmon_v3_compact_onlogin()` (`bootstrap/legacy/mikhmon_scripts.php`) menghasilkan script ringkas yang tetap mencatat server (`|#MMSRV1#|`), mengirim webhook, dan membuat scheduler expiry per user:
 
 ```routeros
 :put (",{{expmode}},{{price}},{{validity}},{{sprice}},,{{getlock}},");
@@ -226,7 +226,7 @@ RouterOS v6 menolak field `on-login` yang terlalu panjang jika digabung dengan w
    /ip hotspot user set mac-address=$mac [find where name=$user]
    ```
 
-2. **Webhook Penjualan Real-Time (`lib/webhook.php` -> `mikhmon_webhook_snippet()`):**
+2. **Webhook Penjualan Real-Time (`bootstrap/legacy/webhook.php` -> `mikhmon_webhook_snippet()`):**
    Aktif otomatis apabila `MIKHMON_PUBLIC_URL` terisi pada `.env`. Jika webhook gagal (timeout / server offline), error dicatat ke log tetapi record di `/system/script` tetap tersimpan sebagai fallback:
    ```routeros
    :local mmwhurl "https://domain-anda/process/sales_webhook.php?session=NAMA_SESI";
@@ -243,7 +243,7 @@ RouterOS v6 menolak field `on-login` yang terlalu panjang jika digabung dengan w
 
 ### D. Scheduler Background Monitoring Profil Hotspot (`on-event`)
 
-Dihasilkan oleh `mikhmon_v3_bgservice_script()` (`include/mikhmon_scripts.php`) untuk memeriksa masa aktif seluruh user pada profil tertentu secara berkala (interval acak ~2 menit):
+Dihasilkan oleh `mikhmon_v3_bgservice_script()` (`bootstrap/legacy/mikhmon_scripts.php`) untuk memeriksa masa aktif seluruh user pada profil tertentu secara berkala (interval acak ~2 menit):
 
 ```routeros
 :local normdate do={

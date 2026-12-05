@@ -10,7 +10,7 @@ use RouterosAPI;
  * Creates hotspot users/vouchers with the same username/password rules as the
  * legacy generateuser.php and quickuser.php pages.
  *
- * The legacy implementation lived in lib/routeros_api.class.php (randLC(),
+ * The legacy implementation lived in bootstrap/legacy/routeros_api.class.php (randLC(),
  * randUC(), ...); the charsets are reproduced here so the service no longer
  * depends on those global helpers.
  */

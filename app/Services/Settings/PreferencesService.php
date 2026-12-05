@@ -38,7 +38,7 @@ final class PreferencesService
 
         $themeColor = self::THEMES[$theme] ?? '#3a4149';
         if (array_key_exists($theme, self::THEMES)) {
-            $path = Config::baseDir() . '/include/theme.php';
+            $path = Config::baseDir() . '/bootstrap/legacy/theme.php';
             @file_put_contents($path, '<?php $theme="' . $theme . '"; $themecolor="' . $themeColor . '";?>');
             $this->invalidate($path);
             $_SESSION['theme'] = $theme;
@@ -66,7 +66,7 @@ final class PreferencesService
 
         $languages = $this->isocodelang($ctx);
         if (!empty($languages[$lang])) {
-            $path = Config::baseDir() . '/include/lang.php';
+            $path = Config::baseDir() . '/bootstrap/legacy/lang.php';
             @file_put_contents($path, '<?php $langid="' . $lang . '";?>');
             $this->invalidate($path);
             $_SESSION['lang'] = $lang;
@@ -141,7 +141,7 @@ final class PreferencesService
         if (isset($ctx['isocodelang']) && is_array($ctx['isocodelang'])) {
             return $ctx['isocodelang'];
         }
-        $file = Config::baseDir() . '/lang/isocodelang.php';
+        $file = Config::baseDir() . '/resources/lang/isocodelang.php';
         $isocodelang = [];
         if (is_file($file)) {
             include $file;

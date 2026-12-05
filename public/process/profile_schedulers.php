@@ -19,10 +19,10 @@ if (!isset($_SESSION['mikhmon'])) {
     exit;
 }
 
-require_once __DIR__ . '/../../include/bootstrap.php';
-require_once __DIR__ . '/../../lib/router.php';
-include __DIR__ . '/../../include/config.php';
-include __DIR__ . '/../../include/readcfg.php';
+require_once __DIR__ . '/../../bootstrap/legacy/bootstrap.php';
+require_once __DIR__ . '/../../bootstrap/legacy/router.php';
+include __DIR__ . '/../../bootstrap/legacy/config.php';
+include __DIR__ . '/../../bootstrap/legacy/readcfg.php';
 $session = isset($_GET['session']) ? (string)$_GET['session'] : '';
 
 echo (new \App\Http\Controllers\Endpoints\DataEndpointController())->profileSchedulers(array(

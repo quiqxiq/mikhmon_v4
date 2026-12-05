@@ -10,7 +10,7 @@ use App\Support\Pagination;
 /**
  * Shared HTML builders used by legacy pages and converted Blade views.
  *
- * Extracted from include/ui.php (the include keeps the global mikhmon_* wrapper
+ * Extracted from bootstrap/legacy/ui.php (the include keeps the global mikhmon_* wrapper
  * functions). The output is kept byte-for-byte identical: pages, partials and
  * the shell JavaScript depend on these exact class names and markup.
  */

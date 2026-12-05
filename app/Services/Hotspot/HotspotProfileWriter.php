@@ -199,11 +199,11 @@ final class HotspotProfileWriter
         string $mode,
         string $expMode,
     ): string {
-        $scripts = dirname(__DIR__, 3) . '/include/mikhmon_scripts.php';
+        $scripts = dirname(__DIR__, 3) . '/bootstrap/legacy/mikhmon_scripts.php';
         if (is_file($scripts)) {
             require_once $scripts;
         }
-        $webhookFile = dirname(__DIR__, 3) . '/lib/webhook.php';
+        $webhookFile = dirname(__DIR__, 3) . '/bootstrap/legacy/webhook.php';
         if (!function_exists('mikhmon_webhook_snippet') && is_file($webhookFile)) {
             require_once $webhookFile;
         }
@@ -263,7 +263,7 @@ final class HotspotProfileWriter
 
     private function buildBgService(string $name, string $mode): string
     {
-        $scripts = dirname(__DIR__, 3) . '/include/mikhmon_scripts.php';
+        $scripts = dirname(__DIR__, 3) . '/bootstrap/legacy/mikhmon_scripts.php';
         if (is_file($scripts)) {
             require_once $scripts;
         }

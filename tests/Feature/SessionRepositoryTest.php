@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
 require_once dirname(__DIR__, 2) . '/bootstrap/app.php';
 
 /**
- * SessionRepository CRUD and the legacy lib/sessions_store.php wrappers.
+ * SessionRepository CRUD and the legacy bootstrap/legacy/sessions_store.php wrappers.
  *
  * Each test gets its own migrated SQLite file so rows never leak between tests
  * (and never touch the application database).
@@ -224,7 +224,7 @@ final class SessionRepositoryTest extends TestCase
     {
         putenv('MIKHMON_DB_PATH=' . $this->path);
         try {
-            require_once dirname(__DIR__, 2) . '/lib/sessions_store.php';
+            require_once dirname(__DIR__, 2) . '/bootstrap/legacy/sessions_store.php';
 
             $this->assertTrue(\function_exists('mikhmon_session_upsert'));
             $this->assertTrue(\mikhmon_session_upsert([

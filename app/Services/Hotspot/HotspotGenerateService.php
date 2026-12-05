@@ -206,7 +206,7 @@ final class HotspotGenerateService
 
     private function readVoucherTemp(): string
     {
-        $path = Config::baseDir() . '/voucher/temp.php';
+        $path = Config::baseDir() . '/resources/voucher/temp.php';
         if (!is_file($path)) {
             return '';
         }
@@ -217,7 +217,7 @@ final class HotspotGenerateService
 
     private function writeVoucherTemp(string $contents): void
     {
-        $path = Config::baseDir() . '/voucher/temp.php';
+        $path = Config::baseDir() . '/resources/voucher/temp.php';
         $dir = dirname($path);
         if (is_dir($dir) && is_writable($dir)) {
             @file_put_contents($path, $contents);

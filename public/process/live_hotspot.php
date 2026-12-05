@@ -28,10 +28,10 @@ if (!isset($_SESSION['mikhmon'])) {
     exit;
 }
 
-require_once __DIR__ . '/../../include/bootstrap.php';
-require_once __DIR__ . '/../../include/report_fallback.php';
-require_once __DIR__ . '/../../lib/router.php';
-require_once __DIR__ . '/../../lib/formatbytesbites.php';
+require_once __DIR__ . '/../../bootstrap/legacy/bootstrap.php';
+require_once __DIR__ . '/../../bootstrap/legacy/report_fallback.php';
+require_once __DIR__ . '/../../bootstrap/legacy/router.php';
+require_once __DIR__ . '/../../bootstrap/legacy/formatbytesbites.php';
 
 echo (new \App\Http\Controllers\Endpoints\LiveEndpointController())->hotspot(array(
     '_GET' => $_GET,

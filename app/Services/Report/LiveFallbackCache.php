@@ -10,7 +10,7 @@ use App\Support\Config;
 /**
  * JSON file cache used by the live (router stream) report fallback.
  *
- * Extracted from include/report_fallback.php. The include file keeps only the
+ * Extracted from bootstrap/legacy/report_fallback.php. The include file keeps only the
  * global wrapper functions so legacy process endpoints, report pages and the
  * dashboard income panel keep working unchanged.
  */

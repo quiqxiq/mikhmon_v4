@@ -10,7 +10,7 @@ namespace App\Services\Voucher;
  *
  * The vouchers entry shims pass a slim context, so these values are resolved
  * from SQLite here (`mikhmon_session_get()`, the same store the legacy
- * `include/readcfg.php` read first). A context that already carries values
+ * `bootstrap/legacy/readcfg.php` read first). A context that already carries values
  * (for example when a page is dispatched through index.php) always wins.
  */
 final class VoucherSessionConfig

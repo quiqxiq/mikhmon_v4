@@ -13,7 +13,7 @@
  */
 
 if (!class_exists('App\\Repositories\\SessionRepository')) {
-    $mikhmonStoreAutoload = dirname(__DIR__) . '/vendor/autoload.php';
+    $mikhmonStoreAutoload = dirname(__DIR__, 2) . '/vendor/autoload.php';
     if (is_file($mikhmonStoreAutoload)) {
         require_once $mikhmonStoreAutoload;
     }

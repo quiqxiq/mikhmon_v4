@@ -25,7 +25,7 @@ namespace App\Services\Legacy;
  * owner=*sys for scripts created by the internal hotspot daemon, so
  * ?owner=<month> filters return nothing there.
  *
- * Extracted from include/mikhmon_records.php; the include keeps the global
+ * Extracted from bootstrap/legacy/mikhmon_records.php; the include keeps the global
  * wrapper functions with their original signatures.
  */
 final class RecordBuilder
@@ -210,8 +210,8 @@ final class RecordBuilder
     public static function salesSync($api, $session): int
     {
         if (!function_exists('mikhmon_sales_insert')) {
-            require_once dirname(__DIR__, 3) . '/lib/mikhmon_db.php';
-            require_once dirname(__DIR__, 3) . '/lib/sessions_store.php';
+            require_once dirname(__DIR__, 3) . '/bootstrap/legacy/mikhmon_db.php';
+            require_once dirname(__DIR__, 3) . '/bootstrap/legacy/sessions_store.php';
         }
         $inserted = 0;
         $db = mikhmon_db();

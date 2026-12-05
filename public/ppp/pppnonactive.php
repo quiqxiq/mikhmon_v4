@@ -18,14 +18,14 @@ if (!isset($_SESSION['mikhmon'])) {
 
 $session = isset($_GET['session']) ? (string)$_GET['session'] : '';
 
-require_once __DIR__ . '/../../include/config.php';
-require_once __DIR__ . '/../../include/readcfg.php';
-require_once __DIR__ . '/../../include/lang.php';
-require_once __DIR__ . '/../../lang/' . $langid . '.php';
-require_once __DIR__ . '/../../include/bootstrap.php';
-require_once __DIR__ . '/../../include/ui.php';
-require_once __DIR__ . '/../../lib/routeros_api.class.php';
-require_once __DIR__ . '/../../lib/formatbytesbites.php';
+require_once __DIR__ . '/../../bootstrap/legacy/config.php';
+require_once __DIR__ . '/../../bootstrap/legacy/readcfg.php';
+require_once __DIR__ . '/../../bootstrap/legacy/lang.php';
+require_once __DIR__ . '/../../resources/lang/' . $langid . '.php';
+require_once __DIR__ . '/../../bootstrap/legacy/bootstrap.php';
+require_once __DIR__ . '/../../bootstrap/legacy/ui.php';
+require_once __DIR__ . '/../../bootstrap/legacy/routeros_api.class.php';
+require_once __DIR__ . '/../../bootstrap/legacy/formatbytesbites.php';
 
 $API = new RouterosAPI();
 $API->debug = false;

@@ -23,7 +23,7 @@ if (!isset($_SESSION['mikhmon'])) {
 }
 
 try {
-    require_once __DIR__ . '/../../include/bootstrap.php';
+    require_once __DIR__ . '/../../bootstrap/legacy/bootstrap.php';
 } catch (Throwable $e) {
     http_response_code(500);
     echo json_encode(array('ok' => false, 'error' => $e->getMessage()));

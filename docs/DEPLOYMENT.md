@@ -107,8 +107,11 @@ pointing at the **`public/`** directory:
 
 Only `public/` is exposed (`index.php`, `admin.php`, `process/`, `report/`,
 `status/`, `traffic/`, `dashboard/`, `hotspot/`, `ppp/`, `voucher/`, `css/`,
-`js/`, `img/`). Everything else (`app/`, `include/`, `lib/`, `config/`,
-`database/`, `storage/`, `vendor/`) lives one level above the document root.
+`js/`, `img/`). Everything else (`app/`, `bootstrap/`, `config/`, `database/`,
+`resources/`, `routes/`, `storage/`, `vendor/`) lives one level above the
+document root. The `bootstrap/legacy/` directory holds the compatibility shims
+for legacy helpers; `resources/lang/` and `resources/voucher/` hold the
+language files and the user-editable voucher templates.
 
 If cPanel only allows `public_html`, install under:
 
@@ -124,8 +127,8 @@ Nginx users should use the provided `nginx.conf` (or mirror the `root
 /var/www/public;` line).
 
 The root `.htaccess` still denies `app/`, `bootstrap/`, `config/`,
-`database/`, `routes/`, `storage/`, `data/`, `vendor/`, `tests/`, `bin/`,
-`resources/`, `include/`, `lib/`, and `lang/` as defence in depth.
+`database/`, `routes/`, `storage/`, `data/`, `vendor/`, `tests/`, `bin/`, and
+`resources/` as defence in depth.
 
 ## 5. Install dependencies
 
@@ -283,6 +286,10 @@ Use the same PHP binary as `MIKHMON_PHP_CLI`.
 6. Enable HTTPS.
 
 ## 12. Update procedure
+
+> Voucher templates live in `resources/voucher/`. The voucher editor
+> (`id=editor`) needs write access to that directory; when running the web
+> server as another user, keep it writable (`chmod -R u+rwX resources/voucher`).
 
 ```bash
 cd ~/mikhmon

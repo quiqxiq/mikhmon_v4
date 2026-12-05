@@ -15,7 +15,7 @@ if (!isset($_SESSION['mikhmon'])) {
 }
 
 require_once __DIR__ . '/../../bootstrap/app.php';
-require_once __DIR__ . '/../../lib/router.php';
+require_once __DIR__ . '/../../bootstrap/legacy/router.php';
 
 if (session_status() === PHP_SESSION_ACTIVE) {
     session_write_close();

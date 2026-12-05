@@ -105,7 +105,7 @@ final class HotspotServerResolver
         }
 
         if (!function_exists('mikhmon_safe_router_client')) {
-            require_once dirname(__DIR__, 3) . '/include/report_fallback.php';
+            require_once dirname(__DIR__, 3) . '/bootstrap/legacy/report_fallback.php';
         }
 
         $client = null;

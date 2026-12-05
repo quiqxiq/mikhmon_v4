@@ -14,12 +14,12 @@ use App\Http\Controllers\Endpoints\WebhookEndpointController;
 use PHPUnit\Framework\TestCase;
 
 require_once dirname(__DIR__, 2) . '/bootstrap/app.php';
-require_once dirname(__DIR__, 2) . '/lib/routeros_api.class.php';
-require_once dirname(__DIR__, 2) . '/include/report_fallback.php';
-require_once dirname(__DIR__, 2) . '/include/ui.php';
-require_once dirname(__DIR__, 2) . '/lib/router.php';
-require_once dirname(__DIR__, 2) . '/lib/formatbytesbites.php';
-require_once dirname(__DIR__, 2) . '/include/timezone.php';
+require_once dirname(__DIR__, 2) . '/bootstrap/legacy/routeros_api.class.php';
+require_once dirname(__DIR__, 2) . '/bootstrap/legacy/report_fallback.php';
+require_once dirname(__DIR__, 2) . '/bootstrap/legacy/ui.php';
+require_once dirname(__DIR__, 2) . '/bootstrap/legacy/router.php';
+require_once dirname(__DIR__, 2) . '/bootstrap/legacy/formatbytesbites.php';
+require_once dirname(__DIR__, 2) . '/bootstrap/legacy/timezone.php';
 require_once __DIR__ . '/ProcessEndpointFixtures.php';
 
 /**

@@ -10,8 +10,8 @@ use PHPUnit\Framework\TestCase;
 use RouterosAPI;
 
 require_once dirname(__DIR__, 2) . '/bootstrap/app.php';
-require_once dirname(__DIR__, 2) . '/lib/routeros_api.class.php';
-require_once dirname(__DIR__, 2) . '/lib/formatbytesbites.php';
+require_once dirname(__DIR__, 2) . '/bootstrap/legacy/routeros_api.class.php';
+require_once dirname(__DIR__, 2) . '/bootstrap/legacy/formatbytesbites.php';
 
 /**
  * Traffic monitor and standalone status pages (Phase 5 batch 5).

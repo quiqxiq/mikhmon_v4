@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support;
 
 /**
- * Computes the legacy `include/menu.php` active-flag chain.
+ * Computes the legacy `bootstrap/legacy/menu.php` active-flag chain.
  *
  * Split out of App\Support\MenuBuilder to keep each view-data class small.
  * Input is the normalised page context (`MenuBuilder::query()`) plus the

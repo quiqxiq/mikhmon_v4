@@ -11,12 +11,12 @@ use PDOStatement;
 use Throwable;
 
 /**
- * Compatibility facade for the legacy lib/sessions_store.php surface.
+ * Compatibility facade for the legacy bootstrap/legacy/sessions_store.php surface.
  *
  * Session/admin CRUD lives in SessionRepository. This class keeps the two
- * remaining legacy surfaces so lib/sessions_store.php can stay thin:
+ * remaining legacy surfaces so bootstrap/legacy/sessions_store.php can stay thin:
  *
- * - rowFromLegacyData(): converts an include/config.php `$data` entry into a
+ * - rowFromLegacyData(): converts an bootstrap/legacy/config.php `$data` entry into a
  *   session row.
  * - the mikhmon_sales_*() adapter: it still speaks the pre-v2 sales_records
  *   columns (source/owner/c_date/...) and uses the legacy mikhmon_db()

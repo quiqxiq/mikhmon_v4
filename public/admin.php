@@ -38,21 +38,21 @@ $ids = array(
 );
 
 // lang
-include(__DIR__ . '/../lang/isocodelang.php');
-include(__DIR__ . '/../include/lang.php');
-include(__DIR__ . '/../lang/'.$langid.'.php');
+include(__DIR__ . '/../resources/lang/isocodelang.php');
+include(__DIR__ . '/../bootstrap/legacy/lang.php');
+include(__DIR__ . '/../resources/lang/'.$langid.'.php');
 
 // quick bt
-include(__DIR__ . '/../include/quickbt.php');
+include(__DIR__ . '/../bootstrap/legacy/quickbt.php');
 
 // theme
-require_once(__DIR__ . '/../include/bootstrap.php');
+require_once(__DIR__ . '/../bootstrap/legacy/bootstrap.php');
 $mmPrefs = new \App\Http\Controllers\PreferencesController();
 $mmPrefsOut = $mmPrefs->theme(get_defined_vars());
 if ($mmPrefsOut !== '') { while (ob_get_level() > 0) { ob_end_clean(); } echo $mmPrefsOut; exit; }
 $mmPrefsOut = $mmPrefs->lang(get_defined_vars());
 if ($mmPrefsOut !== '') { while (ob_get_level() > 0) { ob_end_clean(); } echo $mmPrefsOut; exit; }
-include(__DIR__ . '/../include/theme.php');
+include(__DIR__ . '/../bootstrap/legacy/theme.php');
 if (empty($_SESSION['theme'])) {
     $theme = isset($theme) ? $theme : 'dark';
     $themecolor = isset($themecolor) ? $themecolor : '#3a4149';
@@ -63,13 +63,13 @@ if (empty($_SESSION['theme'])) {
 
 
 // load config
-include(__DIR__ . '/../include/config.php');
-include(__DIR__ . '/../include/readcfg.php');
-require_once(__DIR__ . '/../include/bootstrap.php');
-require_once(__DIR__ . '/../include/ui.php');
+include(__DIR__ . '/../bootstrap/legacy/config.php');
+include(__DIR__ . '/../bootstrap/legacy/readcfg.php');
+require_once(__DIR__ . '/../bootstrap/legacy/bootstrap.php');
+require_once(__DIR__ . '/../bootstrap/legacy/ui.php');
 
-include_once(__DIR__ . '/../lib/routeros_api.class.php');
-include_once(__DIR__ . '/../lib/formatbytesbites.php');
+include_once(__DIR__ . '/../bootstrap/legacy/routeros_api.class.php');
+include_once(__DIR__ . '/../bootstrap/legacy/formatbytesbites.php');
 ob_start();
 $mmAdminContext = get_defined_vars();
 $mmAdminContext['is_post'] = (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST');
@@ -87,7 +87,7 @@ if (!$is_login_screen && $has_auth_session) {
 <script src="js/mikhmon-ui.<?= $theme; ?>.min.js?t=<?= file_exists("js/mikhmon-ui." . $theme . ".min.js") ? filemtime("js/mikhmon-ui." . $theme . ".min.js") : "1"; ?>"></script>
 <script src="js/app.js?t=<?= file_exists("js/app.js") ? filemtime("js/app.js") : "1"; ?>"></script>
 <script src="js/mikhmon.js?t=<?= file_exists("js/mikhmon.js") ? filemtime("js/mikhmon.js") : "1"; ?>"></script>
-<?php if (file_exists('./include/info.php')) { include(__DIR__ . '/../include/info.php'); } ?>
+<?php if (file_exists('./bootstrap/legacy/info.php')) { include(__DIR__ . '/../bootstrap/legacy/info.php'); } ?>
     <?php
     $scriptsHtml = ob_get_clean();
 }
