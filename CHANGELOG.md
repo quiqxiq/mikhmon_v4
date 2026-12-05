@@ -4,6 +4,24 @@ All notable changes to this edition. This project is based on Mikhmon v3 by
 Laksamadi Guko and is maintained by **GHAIB.NET**.
 Developer: **quiqxiq**.
 
+## [5.0.8] — 2026-12-05
+
+### Dashboard per-server KPI: total & active users
+
+- The per-server dashboard cards now show **Total User** and **Active User**
+  in addition to Today/Month sales:
+  - total = users explicitly assigned to that hotspot server **plus** users
+    using the RouterOS default server `all`/empty (they can log in via any
+    server); the card shows the split (`X server + Y semua server`);
+  - active = active hotspot sessions currently attached to that server.
+  - user/active scans use a short ResultCache TTL (15s); sales KPIs still come
+    from SQLite only. Router failures keep the sales cards usable with 0s.
+- Lab-verified against the three GNS3 routers: ROS 6.49 (14 users), 7.22
+  (5 users), 7.24 (9 users); with one user logged in the ROS6 card showed
+  `Total User 15 / Active User 1`.
+- Tests updated (`DashboardAjaxViewTest`, `HotspotServerResolverTest`).
+  `composer qa` green: 227 tests, 1557 assertions.
+
 ## [5.0.7] — 2026-12-05
 
 ### Universal, shorter on-login script (validated on a real GNS3 lab)

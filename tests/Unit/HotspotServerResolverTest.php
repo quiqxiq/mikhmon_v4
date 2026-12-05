@@ -107,6 +107,10 @@ final class HotspotServerResolverTest extends TestCase
                     'today_sum_fmt' => 'Rp 8.000',
                     'month_count' => 10,
                     'month_sum_fmt' => 'Rp 45.000',
+                    'specific_users' => 3,
+                    'all_users' => 2,
+                    'total_users' => 5,
+                    'active_users' => 1,
                 ],
             ],
             'session' => 'parto',
@@ -119,8 +123,8 @@ final class HotspotServerResolverTest extends TestCase
         $this->assertStringContainsString('Rp 8.000', $html);
         $this->assertStringContainsString('Month:', $html);
         $this->assertStringContainsString('Rp 45.000', $html);
-        $this->assertStringNotContainsString('active', $html);
-        $this->assertStringNotContainsString(' user', $html);
+        $this->assertStringContainsString('Total User:', $html);
+        $this->assertStringContainsString('Active User:', $html);
     }
 
     public function testDashboardUsesDbOnlySalesWithoutLiveFallback(): void
@@ -142,8 +146,11 @@ final class HotspotServerResolverTest extends TestCase
         $this->assertNotFalse($pppPos);
         $serversSection = substr($ajax, $srvPos, $pppPos - $srvPos);
         $this->assertStringContainsString('HotspotServerResolver::fetchAndCache', $serversSection);
-        $this->assertStringNotContainsString('/ip/hotspot/user/print', $serversSection);
-        $this->assertStringNotContainsString('/ip/hotspot/active/print', $serversSection);
+        $this->assertStringContainsString('serverStats', $serversSection);
+        // The user/active scans are KPI counts only; sales still come from the DB.
+        $this->assertStringContainsString('/ip/hotspot/user/print', $serversSection);
+        $this->assertStringContainsString('/ip/hotspot/active/print', $serversSection);
+        $this->assertStringNotContainsString('mikhmon_live_sales_rows', $serversSection);
         $this->assertStringNotContainsString('live-sales', $serversSection);
     }
 }
