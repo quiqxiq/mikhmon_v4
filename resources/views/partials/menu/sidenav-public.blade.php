@@ -33,18 +33,6 @@
   <!--cookies-->
    <a href="./?hotspot=cookies&session={{ $session }}" class="menu {{ $active['scookies'] }}"><i class=" fa fa-hourglass"></i> {{ $t['hotspot_cookies'] }}</a>
   </div>
-  <!--secrets-->
-  <div class="dropdown-btn {{ $active['mppp'] }}"><i class="fa fa-users"></i> PPPOE Server
-    <i class="fa fa-caret-down"></i>
-  </div>
-  <div class="dropdown-container {{ $open['pppmenu'] }}">
-    <a href="./?ppp=secrets&profile=all&session={{ $session }}" class="{{ $active['ssecrets'] }}"> &nbsp;&nbsp;&nbsp;<i class="fa fa-list "></i> {{ $t['ppp_secrets'] }} </a>
-    <a href="./?ppp=addsecret&session={{ $session }}" class="{{ $active['ssecrets'] }}"> &nbsp;&nbsp;&nbsp;<i class="fa fa-user-plus "></i> Add Secrets</a>
-    <a href="./?ppp=active&session={{ $session }}" class="{{ $active['spactive'] }}"> &nbsp;&nbsp;&nbsp;<i class="fa fa-wifi"></i> {{ $t['ppp_active'] }}</a>
-    <a href="./?ppp=nonactive&session={{ $session }}" class="{{ $active['spnonactive'] }}"> &nbsp;&nbsp;&nbsp;<i class="fa fa-user-times"></i> {{ $t['ppp_nonactive'] }}</a>
-    <a href="./?ppp=profiles&session={{ $session }}" class="{{ $active['spprofile'] }}"> &nbsp;&nbsp;&nbsp;<i class="fa fa-list "></i> {{ $t['ppp_profiles'] }} </a>
-    <a href="./?ppp=add-profile&session={{ $session }}"> &nbsp;&nbsp;&nbsp;<i class="fa fa-user-plus "></i> Add PPP Profile</a>
-  </div>
   <!--quick print-->
   <a href="./?hotspot=quick-print&session={{ $session }}" class="menu {{ $active['squick'] }}"> <i class="fa fa-print"></i> {{ $t['quick_print'] }} </a>
   <!--vouchers-->

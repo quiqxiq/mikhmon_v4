@@ -379,7 +379,6 @@ final class ProcessEndpointsTest extends TestCase
             'removeCookie' => [['remove-cookie' => '*k1'], 'hotspot=cookies'],
             'removeHost' => [['remove-host' => '*h1'], 'hotspot=hosts'],
             'removeUserActive' => [['remove-user-active' => '*a1'], 'hotspot=active'],
-            'removePppActive' => [['remove-pactive' => '*x1'], 'ppp=active'],
             'ipBinding' => [
                 ['remove-ip-binding' => '*b1', 'mac' => 'AA:BB', 'addr' => '10.0.0.2'],
                 'hotspot=ipbinding',

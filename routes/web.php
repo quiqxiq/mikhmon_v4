@@ -16,9 +16,6 @@ use App\Http\Controllers\HotspotProfilesController;
 use App\Http\Controllers\HotspotQuickPrintController;
 use App\Http\Controllers\HotspotUsersController;
 use App\Http\Controllers\ReportController;
-use App\Http\Controllers\PppActiveController;
-use App\Http\Controllers\PppProfileController;
-use App\Http\Controllers\PppSecretController;
 use App\Http\Controllers\LogoController;
 use App\Http\Controllers\VoucherEditorController;
 use App\Http\Controllers\SellingController;
@@ -329,69 +326,6 @@ elseif ($removereport != '') {
     echo "<b class='cl-w'><i class='fa fa-circle-o-notch fa-spin' style='font-size:24px'></i> Processing...</b>";
 
     echo (new MutationEndpointController())->removeReport($mmPageContext);
-}
-
-// ppp secret
-elseif ($ppp == 'secrets') {
-    echo (new PppSecretController())->index($mmPageContext);
-}
-
-// ppp addsecret
-elseif ($ppp == 'addsecret') {
-    echo (new PppSecretController())->add($mmPageContext);
-}
-
-// ppp secretbyname
-elseif ($secretbyname != '') {
-    echo (new PppSecretController())->show($mmPageContext);
-}
-
-// remove enable disable secret
-elseif ($removesecr != '' || $enablesecr != '' || $disablesecr != '') {
-    echo "<b class='cl-w'><i class='fa fa-circle-o-notch fa-spin' style='font-size:24px'></i> Processing...</b>";
-
-    echo (new PppSecretController())->mutate($mmPageContext);
-}
-
-
-// ppp profile
-elseif ($ppp == 'profiles') {
-    echo (new PppProfileController())->index($mmPageContext);
-}
-
-// add ppp profile
-elseif ($ppp == 'add-profile') {
-    echo (new PppProfileController())->add($mmPageContext);
-}
-
-// add ppp profile
-elseif ($ppp == 'edit-profile') {
-    echo (new PppProfileController())->show($mmPageContext);
-}
-// remove enable disable profile
-elseif ($removepprofile != '') {
-    echo "<b class='cl-w'><i class='fa fa-circle-o-notch fa-spin' style='font-size:24px'></i> Processing...</b>";
-
-    echo (new PppProfileController())->remove($mmPageContext);
-}
-
-// ppp active connection
-elseif ($ppp == 'active') {
-    echo (new PppActiveController())->index($mmPageContext);
-}
-
-// ppp non-active connection
-elseif ($ppp == 'nonactive') {
-    echo '<div id="reloadPppNonActive">';
-    echo (new PppActiveController())->nonActive($mmPageContext);
-    echo '</div>';
-}
-
-// remove ppp active connection
-elseif ($removepactive != '') {
-    echo "<b class='cl-w'><i class='fa fa-circle-o-notch fa-spin' style='font-size:24px'></i> Processing...</b>";
-
-    echo (new MutationEndpointController())->removePppActive($mmPageContext);
 }
 
 // sys scheduler

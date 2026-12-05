@@ -8,7 +8,6 @@
             </div>
 
             @include('pages.dashboard.partials.server-cards')
-            @include('pages.dashboard.partials.ppp')
             @include('pages.dashboard.partials.traffic')
         </div>
 

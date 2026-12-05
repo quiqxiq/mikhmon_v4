@@ -33,8 +33,8 @@ final class MenuBuilder
         '_session_settings', '_upload_logo', '_template_editor', '_admin_settings',
         '_add_router', '_about', '_users', '_user_list', '_add_user', '_generate',
         '_user_profile', '_user_profile_list', '_add_user_profile', '_hotspot_active',
-        '_hosts', '_ip_bindings', '_hotspot_cookies', '_ppp_secrets', '_ppp_active',
-        '_ppp_nonactive', '_ppp_profiles', '_quick_print', '_vouchers', '_log',
+        '_hosts', '_ip_bindings', '_hotspot_cookies',
+        '_quick_print', '_vouchers', '_log',
         '_hotspot_log', '_user_log', '_system', '_system_scheduler', '_system_reboot',
         '_system_off', '_dhcp_leases', '_traffic_monitor', '_report', '_settings',
     ];
@@ -104,7 +104,7 @@ final class MenuBuilder
         $withGet = [
             'id' => 'id', 'hotspot' => 'hotspot', 'hotspotuser' => 'hotspot-user',
             'userprofile' => 'user-profile', 'minterface' => 'interface',
-            'report' => 'report', 'ppp' => 'ppp', 'sys' => 'system', 'router' => 'router',
+            'report' => 'report', 'sys' => 'system', 'router' => 'router',
         ];
         $plain = [
             'userbyprofile', 'removehotspotuserbycomment', 'removehotspotuser',

@@ -9,6 +9,7 @@ Original Mikhmon by Laksamadi Guko (GPLv2).
 | Branch | Purpose | Notes |
 |---|---|---|
 | `main` | Consolidated edition | All features: base SQLite report/sync, PPP/auto-isolir, and voucher Print New |
+| `feature/no-ppp` | PPP-free edition | Same as `main` without PPP pages, menu, dashboard KPI card, routes, services and auto-isolir |
 
 `main` is the single development and deployment branch. On 2026-12-04 the
 former feature branches were merged into it:
@@ -29,8 +30,10 @@ new feature.
   `main` with a normal merge commit. Do not keep long-lived `integration/*`
   branches and do not force-push shared history.
 - Keep the legacy URL query parameters (`report`, `hotspot`, `ppp`, `admin id`).
-- Preserve the voucher templates (`default-new.php`, `template-new.php`) and
-  the PPP pages (`ppp/`) when changing the shared UI.
+- This branch intentionally has no PPP module: do not add PPP pages, menu
+  entries, dashboard cards or auto-isolir back into it.
+- Preserve the voucher templates (`default-new.php`, `template-new.php`) when
+  changing the shared UI.
 - Update `verson.txt` (`"branch":"main"`) and `CHANGELOG.md` for user-visible
   changes.
 
@@ -50,8 +53,8 @@ composer test
 php -l (all changed files)
 ```
 
-Smoke test: dashboard (per-server cards and PPP cards together), report
-selling, server filter, PPP pages, voucher Print New.
+Smoke test: dashboard (hotspot/per-server/traffic; no PPP card), report
+selling, server filter, voucher Print New, and no PPP menu/page.
 
 ## Attribution
 

@@ -31,12 +31,6 @@ final class DashboardViewTest extends TestCase
             ],
             'users' => ['count' => 10, 'unit' => 'items'],
             'active' => ['count' => 2, 'unit' => 'items'],
-            'ppp' => [
-                'profiles' => 3, 'profiles_unit' => 'items',
-                'secrets' => 4, 'secrets_unit' => 'items',
-                'active' => 1, 'active_unit' => 'item',
-                'nonactive' => 2, 'nonactive_unit' => 'items',
-            ],
             'income' => [
                 'visible' => true,
                 'currency' => 'Rp',
@@ -60,7 +54,6 @@ final class DashboardViewTest extends TestCase
 
         $this->assertStringContainsString('id="r_1"', $html);
         $this->assertStringContainsString('id="r_2"', $html);
-        $this->assertStringContainsString('id="r_ppp"', $html);
         $this->assertStringContainsString('id="mmServerCards"', $html);
         $this->assertStringContainsString('id="trafficMonitor"', $html);
         $this->assertStringContainsString('id="d_interface"', $html);
@@ -94,10 +87,9 @@ final class DashboardViewTest extends TestCase
             return $xpath->query($query)->length;
         };
 
-        // Left column: hotspot KPI, per-server cards, PPP, traffic chart.
+        // Left column: hotspot KPI, per-server cards, traffic chart.
         $this->assertSame(1, $count('//div[contains(@class,"col-8")]//div[@id="r_2"]'));
         $this->assertSame(1, $count('//div[contains(@class,"col-8")]//div[@id="mmServerCards"]'));
-        $this->assertSame(1, $count('//div[contains(@class,"col-8")]//div[@id="r_ppp"]'));
         $this->assertSame(1, $count('//div[contains(@class,"col-8")]//div[@id="trafficMonitor"]'));
         // Right column: income today card and hotspot log.
         $this->assertSame(1, $count('//div[contains(@class,"col-4")]//div[@id="r_4"]'));

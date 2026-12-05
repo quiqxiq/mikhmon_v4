@@ -77,7 +77,6 @@ final class MenuViewTest extends TestCase
         $this->assertStringContainsString('<h3>Demo Router</h3>', $html);
         $this->assertStringContainsString('href="./?hotspot=users&profile=all&session=demo"', $html);
         $this->assertStringContainsString('href="./?hotspot=active&session=demo"', $html);
-        $this->assertStringContainsString('href="./?ppp=secrets&profile=all&session=demo"', $html);
         $this->assertStringContainsString('href="./?report=selling&idbl=', $html);
         $this->assertStringContainsString('id="notify"', $html);
         $this->assertStringContainsString('id="temp"', $html);
@@ -233,8 +232,6 @@ final class MenuViewTest extends TestCase
         $this->assertContains('en', $codes);
         $this->assertContains('id', $codes);
         $this->assertNotContains('isocodelang', $codes);
-        $this->assertSame('', $data['open']['pppmenu']);
         $this->assertArrayHasKey('susers', $data['active']);
-        $this->assertArrayHasKey('pppmenu', $data['open']);
     }
 }

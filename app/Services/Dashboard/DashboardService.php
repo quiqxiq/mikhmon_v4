@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\Dashboard;
 
 use App\Repositories\SalesRepository;
-use App\Support\PppStatus;
 use RouterosAPI;
 
 /**
@@ -104,25 +103,6 @@ final class DashboardService
             $boardModel = (string)($resource['board-name'] ?? '');
         }
 
-        $countProfiles = 0;
-        $countSecrets = 0;
-        $countPppActive = 0;
-        $countPppNonActive = 0;
-        if ($api->connected) {
-            $profiles = $api->comm('/ppp/profile/print', ['.proplist' => '.id,name']);
-            $countProfiles = is_array($profiles) ? count($profiles) : 0;
-
-            $secrets = $api->comm('/ppp/secret/print', ['.proplist' => '.id,name']);
-            $pppActive = $api->comm('/ppp/active/print', ['.proplist' => '.id,name']);
-            $diff = PppStatus::diffNonActive(
-                is_array($secrets) ? $secrets : [],
-                is_array($pppActive) ? $pppActive : [],
-            );
-            $countSecrets = (int)$diff['secret_count'];
-            $countPppActive = (int)$diff['active_count'];
-            $countPppNonActive = (int)$diff['nonactive_count'];
-        }
-
         $liveReport = (string)($context['livereport'] ?? '');
         $logHeight = '350px';
         $income = ['visible' => true];
@@ -199,16 +179,6 @@ final class DashboardService
             ],
             'users' => ['count' => $countUsers, 'unit' => $countUsers > 1 ? 'items' : 'item'],
             'active' => ['count' => $countActive, 'unit' => $countActive > 1 ? 'items' : 'item'],
-            'ppp' => [
-                'profiles' => $countProfiles,
-                'profiles_unit' => $countProfiles < 2 ? 'item' : 'items',
-                'secrets' => $countSecrets,
-                'secrets_unit' => $countSecrets < 2 ? 'item' : 'items',
-                'active' => $countPppActive,
-                'active_unit' => $countPppActive < 2 ? 'item' : 'items',
-                'nonactive' => $countPppNonActive,
-                'nonactive_unit' => $countPppNonActive < 2 ? 'item' : 'items',
-            ],
             'income' => $income,
             'interface' => $interface,
             'interfaces' => $interfaceNames,

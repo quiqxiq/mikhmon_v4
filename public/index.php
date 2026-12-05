@@ -152,17 +152,10 @@ if (!isset($_SESSION["mikhmon"])) {
   $removesch = $_GET['remove-scheduler'] ?? '';
   $macbinding = $_GET['mac'] ?? '';
   $ipbinding = $_GET['addr'] ?? '';
-  $ppp = $_GET['ppp'] ?? '';
   $page = isset($page) ? $page : (isset($_GET['page']) ? (int)$_GET['page'] : 1);
   if ($page < 1) {
     $page = 1;
   }
-  $secretbyname = $_GET['secret'] ?? '';
-  $enablesecr = $_GET['enable-pppsecret'] ?? '';
-  $disablesecr = $_GET['disable-pppsecret'] ?? '';
-  $removesecr = $_GET['remove-pppsecret'] ?? '';
-  $removepprofile = $_GET['remove-pprofile'] ?? '';
-  $removepactive = $_GET['remove-pactive'] ?? '';
   $srv = $_GET['srv'] ?? '';
   $prof = $_GET['profile'] ?? '';
   $comm = $_GET['comment'] ?? '';
@@ -173,7 +166,6 @@ if (!isset($_SESSION["mikhmon"])) {
 
 
   $pagehotspot = array('users','hosts','ipbinding','cookies','log','dhcp-leases');
-  $pageppp = array('secrets','profiles','active','nonactive');
   $pagereport = array('userlog','selling');
 
   ob_start();
@@ -267,13 +259,6 @@ if ($hotspot == "dashboard" || substr($last_url_part, 0, 8) == "?session") {
       var section = mmDashSections[mmDashIndex++ % mmDashSections.length];
       mmLoadDashSection(section[0], section[1]);
     }, interval1);
-    var mmPppTimer = 0;
-    if (document.getElementById("r_ppp")) {
-      mmPppTimer = setInterval(function () {
-        if (document.hidden) { return; }
-        $("#r_ppp").load("./dashboard/aload.php?session=' . $session . '&load=ppp #r_ppp");
-      }, interval1);
-    }
 
 ';
 if ($livereport == "enable" || $livereport == "") {
@@ -304,7 +289,6 @@ if ($livereport == "enable" || $livereport == "") {
   function cancelPage(){
     window.stop();
     clearInterval(dashboard);
-    if (mmPppTimer) { clearInterval(mmPppTimer); }
     if (window.mmServerCardsTimer) { clearInterval(window.mmServerCardsTimer); }
     if (window.mmTrafficTimer) { clearInterval(window.mmTrafficTimer); }';
     if ($livereport == "enable" || $livereport == "") {
@@ -367,15 +351,6 @@ if ($livereport == "enable" || $livereport == "") {
     setInterval(reload, interval);
   })();
   </script>';
-} elseif ($ppp == "nonactive") {
-  echo '<style>#mmPppNonActiveError{display:none;margin:8px 0;}</style>
-  <div id="mmPppNonActiveError" class="alert bg-danger text-white"></div>';
-  echo '<script>window.mmPppNonActiveConfig = ' . json_encode(array(
-      'session' => (string)$session,
-      'reloadMs' => (int)$reload_interval,
-      'fragmentUrl' => './ppp/pppnonactive.php',
-  ), JSON_UNESCAPED_SLASHES) . ';</script>';
-  echo '<script src="./js/ppp-nonactive.js"></script>';
 } elseif ($userprofile == "add" || substr($userprofile, 0, 1) == "*" || $userprofile != "") {
   echo "<script>
   //enable disable input on ready
@@ -398,7 +373,7 @@ $(document).ready(function(){
 });
 </script>";
 
-} elseif (in_array($hotspot, $pagehotspot) || in_array($ppp, $pageppp) || in_array($report, $pagereport) || $sys == "scheduler") {
+} elseif (in_array($hotspot, $pagehotspot) || in_array($report, $pagereport) || $sys == "scheduler") {
 echo '
 <script>
 $(document).ready(function(){

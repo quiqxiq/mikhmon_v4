@@ -120,16 +120,6 @@ final class MutationEndpointController extends EndpointController
     }
 
     /**
-     * process/removepactive.php
-     *
-     * @param array<string,mixed> $ctx
-     */
-    public function removePppActive(array $ctx): string
-    {
-        return (new RouterEntryMutationService())->removePppActive($ctx);
-    }
-
-    /**
      * process/pipbinding.php (remove/enable/disable ip binding).
      *
      * @param array<string,mixed> $ctx

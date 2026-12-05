@@ -62,20 +62,6 @@ final class RouterEntryMutationService
     }
 
     /**
-     * @param array<string,mixed> $ctx
-     */
-    public function removePppActive(array $ctx): string
-    {
-        $api = LegacyRouterApi::fromContext($ctx);
-        $session = EndpointContext::sessionName($ctx);
-        $uid = EndpointContext::param($ctx, 'removepactive', 'remove-pactive');
-
-        LegacyRouterApi::rows($api, '/ppp/active/remove', ['.id' => $uid]);
-
-        return MutationRedirect::to('./?ppp=active&session=' . $session);
-    }
-
-    /**
      * Remove/enable/disable a /system/scheduler entry (pscheduler.php).
      *
      * @param array<string,mixed> $ctx

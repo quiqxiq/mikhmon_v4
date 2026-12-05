@@ -139,10 +139,10 @@ final class HotspotServerResolverTest extends TestCase
         $this->assertStringContainsString('Database kosong', $livereport);
 
         $srvPos = strpos($ajax, 'public function servers(');
-        $pppPos = strpos($ajax, 'public function ppp(');
+        $logsPos = strpos($ajax, 'public function logs(');
         $this->assertNotFalse($srvPos);
-        $this->assertNotFalse($pppPos);
-        $serversSection = substr($ajax, $srvPos, $pppPos - $srvPos);
+        $this->assertNotFalse($logsPos);
+        $serversSection = substr($ajax, $srvPos, $logsPos - $srvPos);
         $this->assertStringContainsString('HotspotServerResolver::fetchAndCache', $serversSection);
         $this->assertStringContainsString('serverStats', $serversSection);
         // The user/active scans are KPI counts only; sales still come from the DB.

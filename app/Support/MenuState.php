@@ -19,7 +19,7 @@ final class MenuState
         'shome', 'squick', 'susersl', 'susers', 'sadduser', 'sgenuser', 'suserprofiles',
         'suserprof', 'sadduserprof', 'sactive', 'shosts', 'slease', 'strafficmonitor',
         'sipbind', 'ssett', 'teditor', 'uplogo', 'scookies', 'log', 'slog', 'sulog',
-        'mppp', 'ssecrets', 'spprofile', 'spactive', 'spnonactive', 'sysmenu', 'ssch',
+        'sysmenu', 'ssch',
         'sselling', 'susersbp', 'ssesslist', 'snsettings', 'ssettings', 'sabout',
         'suplogo', 'seditor',
     ];
@@ -27,7 +27,7 @@ final class MenuState
     /** "menu-open" flags for the dropdown containers. */
     private const OPEN_KEYS = [
         'umenu', 'upmenu', 'hamenu', 'hmenu', 'ibmenu', 'cmenu', 'lmenu', 'schmenu',
-        'settmenu', 'pppmenu',
+        'settmenu',
     ];
 
     /**
@@ -46,7 +46,6 @@ final class MenuState
         $userprofile = $q['userprofile'] ?? '';
         $minterface = $q['minterface'] ?? '';
         $report = $q['report'] ?? '';
-        $ppp = $q['ppp'] ?? '';
         $sys = $q['sys'] ?? '';
         $router = $q['router'] ?? '';
         $id = $q['id'] ?? '';
@@ -127,24 +126,6 @@ final class MenuState
             $active['log'] = $active['sulog'] = 'active';
             $mpage = $label('_user_log');
             $open['lmenu'] = 'menu-open';
-        } elseif ($ppp === 'secrets' || $ppp === 'addsecret' || $flag('enablesecr')
-            || $flag('disablesecr') || $flag('removesecr') || $flag('secretbyname')) {
-            $active['mppp'] = $active['ssecrets'] = 'active';
-            $mpage = $label('_ppp_secrets');
-            $open['pppmenu'] = 'menu-open';
-        } elseif ($ppp === 'profiles' || $flag('removepprofile')
-            || $ppp === 'add-profile' || $ppp === 'edit-profile') {
-            $active['mppp'] = $active['spprofile'] = 'active';
-            $mpage = $label('_ppp_profiles');
-            $open['pppmenu'] = 'menu-open';
-        } elseif ($ppp === 'active' || $flag('removepactive')) {
-            $active['mppp'] = $active['spactive'] = 'active';
-            $mpage = $label('_ppp_active');
-            $open['pppmenu'] = 'menu-open';
-        } elseif ($ppp === 'nonactive') {
-            $active['mppp'] = $active['spnonactive'] = 'active';
-            $mpage = $label('_ppp_nonactive');
-            $open['pppmenu'] = 'menu-open';
         } elseif ($sys === 'scheduler' || $flag('enablesch') || $flag('disablesch') || $flag('removesch')) {
             $active['sysmenu'] = $active['ssch'] = 'active';
             $mpage = $label('_system_scheduler');

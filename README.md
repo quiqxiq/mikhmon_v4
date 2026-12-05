@@ -33,19 +33,14 @@ Gunakan `--import-db /path/backup.db` untuk memindahkan data lama dan
 
 ## Fitur branch main (konsolidasi)
 
-`main` menggabungkan seluruh fitur dari branch `parto`, `99barokah`, dan
-`feat/report-sqlite-ui`:
+Branch `feature/no-ppp` diturunkan dari `main` tanpa modul PPP:
 
-- **Modul PPP/PPPoE**: secrets, profiles, active/non-active, dan form
-  tambah/edit.
-- **Auto-isolir** berbasis komentar `ISOLIR:<profile>:<interval>` dan
-  scheduler.
-- **Kartu dashboard PPP** (Active, Non-Aktif, Profiles, Secrets) dengan
-  refresh realtime, berdampingan dengan kartu penjualan per-server.
 - **Voucher**: template small dengan informasi server, template baru
   (`default-new.php`, `template-new.php`), dan tombol **Print New / Baru**
   dengan label mengikuti bahasa.
 - **Penjualan per-server** dan dashboard server.
+- **Tanpa PPP**: tidak ada halaman, menu, route, kartu dashboard, maupun
+  modul auto-isolir PPP.
 
 ## Fitur utama edisi ini
 
@@ -54,6 +49,7 @@ Gunakan `--import-db /path/backup.db` untuk memindahkan data lama dan
 - Pencatatan nama hotspot server pada setiap penjualan baru.
 - On-login server-aware + upgrade profile lama dengan backup/rollback.
 - Dashboard per-server dan UI responsif untuk desktop/mobile.
+- Tidak ada menu/halaman/kartu PPP pada branch ini.
 - Optimasi performa: cache pendek, pengurangan panggilan API, dan kartu
   dashboard async.
 - Sinkronisasi RouterOS bertahap/streaming dan rekonsiliasi data.

@@ -8,7 +8,7 @@ use App\Services\Dashboard\DashboardAjaxService;
 
 /**
  * Async dashboard fragments used by the shell auto-refresh
- * (dashboard/aload.php?load=sysresource|hotspot|servers|ppp|logs).
+ * (dashboard/aload.php?load=sysresource|hotspot|servers|logs).
  */
 final class DashboardAjaxController extends Controller
 {
@@ -31,9 +31,6 @@ final class DashboardAjaxController extends Controller
                 return $this->render('pages.dashboard.ajax.hotspot', $service->hotspot($session) + ['session' => $session]);
             case 'servers':
                 return $this->render('pages.dashboard.ajax.servers', $service->servers($session, $currency, $cekindo));
-            case 'ppp':
-                $data = $service->ppp($session);
-                return $data === null ? '' : $this->render('pages.dashboard.ajax.ppp', $data);
             case 'logs':
                 return $this->render('pages.dashboard.ajax.logs', $service->logs($session, $needsLoggingSetup, $liveReport));
             default:

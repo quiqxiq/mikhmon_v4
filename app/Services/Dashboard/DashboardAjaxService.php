@@ -6,7 +6,6 @@ namespace App\Services\Dashboard;
 
 use App\Repositories\SalesRepository;
 use App\Services\Router\HotspotServerResolver;
-use App\Support\PppStatus;
 use RouterosAPI;
 
 /**
@@ -163,43 +162,6 @@ final class DashboardAjaxService
         } catch (\Throwable $e) {
             return ['rows' => [], 'session' => $session, 'error' => $e->getMessage()];
         }
-    }
-
-    /**
-     * @return array<string,mixed>|null null when the router is offline
-     */
-    public function ppp(string $session): ?array
-    {
-        $api = $this->connect($session);
-        if (!$api instanceof RouterosAPI || !$api->connected) {
-            return null;
-        }
-        try {
-            $profiles = $api->comm('/ppp/profile/print', ['.proplist' => '.id,name']);
-            $secrets = $api->comm('/ppp/secret/print', ['.proplist' => '.id,name']);
-            $active = $api->comm('/ppp/active/print', ['.proplist' => '.id,name']);
-            $diff = PppStatus::diffNonActive(is_array($secrets) ? $secrets : [], is_array($active) ? $active : []);
-            $countProfiles = is_array($profiles) ? count($profiles) : 0;
-            $countSecrets = (int)$diff['secret_count'];
-            $countActive = (int)$diff['active_count'];
-            $countNonActive = (int)$diff['nonactive_count'];
-        } catch (\Throwable $e) {
-            return null;
-        } finally {
-            $api->disconnect();
-        }
-
-        return [
-            'profiles' => $countProfiles,
-            'profiles_unit' => $countProfiles < 2 ? 'item' : 'items',
-            'secrets' => $countSecrets,
-            'secrets_unit' => $countSecrets < 2 ? 'item' : 'items',
-            'active' => $countActive,
-            'active_unit' => $countActive < 2 ? 'item' : 'items',
-            'nonactive' => $countNonActive,
-            'nonactive_unit' => $countNonActive < 2 ? 'item' : 'items',
-            'session' => $session,
-        ];
     }
 
     /**

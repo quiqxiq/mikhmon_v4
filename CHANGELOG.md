@@ -4,6 +4,16 @@ All notable changes to this edition. This project is based on Mikhmon v3 by
 Laksamadi Guko and is maintained by **GHAIB.NET**.
 Developer: **quiqxiq**.
 
+## [branch: feature/no-ppp] — 2026-12-06
+
+Variant branch based on v5.0.12:
+
+- PPP removed end-to-end: no PPP dashboard KPI card/async fragment, no PPP
+  sidebar menu, no PPP routes/pages, no PPP controllers/services, no
+  auto-isolir PPP code. Legacy PPP URLs are no longer part of the URL
+  contract on this branch.
+- Tests/docs updated; `composer qa` green (208 tests, 1441 assertions).
+
 ## [5.0.12] — 2026-12-06
 
 ### Fix: true validity / expiry for Mikhmon on-login (lab-verified)
