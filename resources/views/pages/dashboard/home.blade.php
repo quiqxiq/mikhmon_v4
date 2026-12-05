@@ -6,19 +6,19 @@
             <div id="r_2" class="row">
                 @include('pages.dashboard.partials.hotspot')
             </div>
-        </div>
-    </div>
 
-    @include('pages.dashboard.partials.server-cards')
-    @include('pages.dashboard.partials.ppp')
-    @include('pages.dashboard.partials.traffic')
-
-    <div class="col-4">
-        <div id="r_4" class="row">
-            @include('pages.dashboard.partials.income')
+            @include('pages.dashboard.partials.server-cards')
+            @include('pages.dashboard.partials.ppp')
+            @include('pages.dashboard.partials.traffic')
         </div>
-        <div id="r_3" class="row">
-            @include('pages.dashboard.partials.logs')
+
+        <div class="col-4">
+            <div id="r_4" class="row">
+                @include('pages.dashboard.partials.income')
+            </div>
+            <div id="r_3" class="row">
+                @include('pages.dashboard.partials.logs')
+            </div>
         </div>
     </div>
 </div>

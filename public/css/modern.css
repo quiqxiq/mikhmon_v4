@@ -359,3 +359,71 @@ body.mm-theme-pink .text-grey { color: #495057; }
   .box h1 { font-size: 22px; }
   .modal-window > div { width: 100%; max-width: 96vw; padding: 16px; margin: auto; border-radius: 12px; }
 }
+
+/* ------------------------------------------------------------------
+ * Light themes (white/light, blue, green, pink): stronger contrast.
+ * The legacy theme CSS paints body text ~#3e3e3e and many labels/icons are
+ * muted or translucent, which reads as washed-out gray. Keep dark theme
+ * untouched and force black text + full-opacity icons on light themes.
+ * ------------------------------------------------------------------ */
+body { color: var(--mm-text); }
+
+body.mm-theme-light,
+body.mm-theme-blue,
+body.mm-theme-green,
+body.mm-theme-pink {
+  --mm-text: #000000;
+  --mm-muted: #1f2937;
+}
+
+body.mm-theme-light .text-grey,
+body.mm-theme-blue .text-grey,
+body.mm-theme-green .text-grey,
+body.mm-theme-pink .text-grey,
+body.mm-theme-light .text-muted,
+body.mm-theme-blue .text-muted,
+body.mm-theme-green .text-muted,
+body.mm-theme-pink .text-muted,
+body.mm-theme-light .text-secondary,
+body.mm-theme-blue .text-secondary,
+body.mm-theme-green .text-secondary,
+body.mm-theme-pink .text-secondary {
+  color: var(--mm-muted) !important;
+}
+
+body.mm-theme-light .navbar i,
+body.mm-theme-blue .navbar i,
+body.mm-theme-green .navbar i,
+body.mm-theme-pink .navbar i,
+body.mm-theme-light .sidenav a i,
+body.mm-theme-blue .sidenav a i,
+body.mm-theme-green .sidenav a i,
+body.mm-theme-pink .sidenav a i,
+body.mm-theme-light .mm-empty i,
+body.mm-theme-blue .mm-empty i,
+body.mm-theme-green .mm-empty i,
+body.mm-theme-pink .mm-empty i {
+  opacity: 1;
+  color: var(--mm-text) !important;
+}
+
+body.mm-theme-light .sidenav .active i,
+body.mm-theme-blue .sidenav .active i,
+body.mm-theme-green .sidenav .active i,
+body.mm-theme-pink .sidenav .active i {
+  color: var(--mm-primary) !important;
+}
+
+body.mm-theme-light .table thead th i,
+body.mm-theme-blue .table thead th i,
+body.mm-theme-green .table thead th i,
+body.mm-theme-pink .table thead th i {
+  color: var(--mm-text);
+}
+
+body.mm-theme-light .table td .text-grey,
+body.mm-theme-blue .table td .text-grey,
+body.mm-theme-green .table td .text-grey,
+body.mm-theme-pink .table td .text-grey {
+  color: var(--mm-muted) !important;
+}

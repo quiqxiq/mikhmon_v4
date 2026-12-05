@@ -82,6 +82,28 @@ final class DashboardViewTest extends TestCase
         $this->assertStringNotContainsString('<script>alert(1)</script>', $html);
         $this->assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $html);
     }
+    public function testDashboardGridKeepsCardsInTheirColumns(): void
+    {
+        $html = view('pages.dashboard.home', $this->data())->render();
+
+        $dom = new \DOMDocument();
+        @$dom->loadHTML('<?xml encoding="utf-8" ?><body>' . $html . '</body>');
+        $xpath = new \DOMXPath($dom);
+
+        $count = static function (string $query) use ($xpath): int {
+            return $xpath->query($query)->length;
+        };
+
+        // Left column: hotspot KPI, per-server cards, PPP, traffic chart.
+        $this->assertSame(1, $count('//div[contains(@class,"col-8")]//div[@id="r_2"]'));
+        $this->assertSame(1, $count('//div[contains(@class,"col-8")]//div[@id="mmServerCards"]'));
+        $this->assertSame(1, $count('//div[contains(@class,"col-8")]//div[@id="r_ppp"]'));
+        $this->assertSame(1, $count('//div[contains(@class,"col-8")]//div[@id="trafficMonitor"]'));
+        // Right column: income today card and hotspot log.
+        $this->assertSame(1, $count('//div[contains(@class,"col-4")]//div[@id="r_4"]'));
+        $this->assertSame(1, $count('//div[contains(@class,"col-4")]//div[@id="r_3"]'));
+    }
+
     public function testDashboardInterfaceListKeepsOnlyEthernet(): void
     {
         $names = \App\Services\Dashboard\DashboardService::ethernetInterfaceNames([

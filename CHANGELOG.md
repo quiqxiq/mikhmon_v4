@@ -4,6 +4,25 @@ All notable changes to this edition. This project is based on Mikhmon v3 by
 Laksamadi Guko and is maintained by **GHAIB.NET**.
 Developer: **quiqxiq**.
 
+## [5.0.4] — 2026-12-05
+
+### UI fixes
+
+- Light themes (white/light, blue, green, pink) now use black text and dark
+  labels instead of washed-out gray: body text follows `--mm-text` (#000),
+  `--mm-muted` is a readable dark gray (#1f2937), and muted/legacy utility
+  classes (`text-grey`, `text-muted`, `text-secondary`) are darkened.
+  Navbar/sidebar/table/empty-state icons lost their translucent opacity on
+  light themes, so they render solid and legible; the dark theme is unchanged.
+- Dashboard layout restored to the original grid: one `.row` with a `.col-8`
+  (hotspot KPI + per-server cards + PPP + traffic chart) and `.col-4`
+  (income-today KPI + hotspot log). Previously the row closed too early and
+  the income/log column floated beside the hotspot KPI cards.
+- Income "voucher" counts use the theme variable instead of inline gray.
+
+Verified: dashboard grid DOM test (cards in the right columns), full
+`composer qa` green: 224 tests, 1529 assertions.
+
 ## [5.0.3] — 2026-12-05
 
 ### Bug fixes
