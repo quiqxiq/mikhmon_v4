@@ -15,7 +15,24 @@ Variant branch based on v5.0.12:
   remain.
 - Adds the `db:import-config` command from v5.0.13 (legacy `config.php` to
   SQLite sessions/admin).
-- Tests/docs updated; `composer qa` green (228 tests, 1557 assertions).
+- Tests/docs updated; `composer qa` green (229 tests, 1562 assertions).
+- Includes the v5.0.14 `.htaccess` asset-routing fix for subfolder deployments.
+
+## [5.0.14] — 2026-12-06
+
+### Fix: CSS/JS 404 when app is deployed in a docroot subfolder
+
+The root `.htaccess` fallback used `%{DOCUMENT_ROOT}/public%{REQUEST_URI}`.
+When cPanel serves the app from a subfolder such as
+`/home/USER/public_html/sb-rizki-new`, DOCUMENT_ROOT is the parent directory,
+so PHP entry files still worked but `css/`, `js/` and `img/` 404ed and the UI
+rendered without styles.
+
+- The fallback now resolves `%{REQUEST_FILENAME}` relative to the `.htaccess`
+  directory (with a `/public/` loop guard), so assets are served correctly from
+  both project-root and subfolder deployments.
+- Added `PublicAssetRoutingTest` and deployment notes; `composer qa` green
+  (232 tests, 1601 assertions).
 
 ## [5.0.13] — 2026-12-06
 

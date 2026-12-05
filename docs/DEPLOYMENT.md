@@ -160,6 +160,15 @@ The root `.htaccess` still denies `app/`, `bootstrap/`, `config/`,
 `database/`, `routes/`, `storage/`, `data/`, `vendor/`, `tests/`, `bin/`, and
 `resources/` as defence in depth.
 
+If the domain document root is a **parent folder** and the application lives
+in a subfolder (common on cPanel: `/home/USER/public_html/sb-rizki-new`), the
+root `.htaccess` fallback still works: it resolves `REQUEST_FILENAME` relative
+to its own directory and rewrites missing `css/`, `js/`, `img/` requests to
+`public/`. Upload hidden files (`.htaccess`) when deploying; otherwise LiteSpeed
+serves the PHP pages but every CSS/JS asset returns 404. For best performance
+and security, point the subdomain/addon domain document root directly at the
+application's `public/` directory instead.
+
 ## 5. Install dependencies
 
 ```bash
