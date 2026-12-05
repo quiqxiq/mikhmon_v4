@@ -361,10 +361,10 @@ body.mm-theme-pink .text-grey { color: #495057; }
 }
 
 /* ------------------------------------------------------------------
- * Light themes (white/light, blue, green, pink): stronger contrast.
- * The legacy theme CSS paints body text ~#3e3e3e and many labels/icons are
- * muted or translucent, which reads as washed-out gray. Keep dark theme
- * untouched and force black text + full-opacity icons on light themes.
+ * Light themes (white/light, blue, green, pink): readable contrast without
+ * the harsh pure-black text used by the first pass. Text is dark slate
+ * (#1f2937), secondary/muted labels are #374151, and icons are solid.
+ * Dark theme is untouched.
  * ------------------------------------------------------------------ */
 body { color: var(--mm-text); }
 
@@ -372,8 +372,8 @@ body.mm-theme-light,
 body.mm-theme-blue,
 body.mm-theme-green,
 body.mm-theme-pink {
-  --mm-text: #000000;
-  --mm-muted: #111111;
+  --mm-text: #1f2937;
+  --mm-muted: #374151;
 }
 
 body.mm-theme-light .text-grey,
@@ -551,8 +551,8 @@ body.mm-theme-pink .dropdown-container a {
   color: var(--mm-text);
 }
 
-/* Light themes: sidebar/section headings and all muted component text are
- * black as well (no remaining washed-out gray labels). */
+/* Light themes: sidebar/section headings use the normal text color while
+ * secondary labels stay readable dark-gray (#374151), not pure black. */
 body.mm-theme-light .sidenav .card-header,
 body.mm-theme-blue .sidenav .card-header,
 body.mm-theme-green .sidenav .card-header,
@@ -560,7 +560,10 @@ body.mm-theme-pink .sidenav .card-header,
 body.mm-theme-light .sidenav .card-header *,
 body.mm-theme-blue .sidenav .card-header *,
 body.mm-theme-green .sidenav .card-header *,
-body.mm-theme-pink .sidenav .card-header *,
+body.mm-theme-pink .sidenav .card-header * {
+  color: var(--mm-text) !important;
+}
+
 body.mm-theme-light .mm-muted,
 body.mm-theme-blue .mm-muted,
 body.mm-theme-green .mm-muted,
@@ -589,5 +592,5 @@ body.mm-theme-light #cpage,
 body.mm-theme-blue #cpage,
 body.mm-theme-green #cpage,
 body.mm-theme-pink #cpage {
-  color: var(--mm-text) !important;
+  color: var(--mm-muted) !important;
 }

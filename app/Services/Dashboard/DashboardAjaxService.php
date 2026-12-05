@@ -107,11 +107,11 @@ final class DashboardAjaxService
                 $salesStats[(string)$row['server_name']] = $row;
             }
 
-            // User KPIs per hotspot server: own users plus users with the
-            // RouterOS default server "all"/empty (they can log in anywhere),
-            // and the active sessions currently attached to each server.
+            // User KPIs per hotspot server: users explicitly assigned to the
+            // server and the active sessions attached to it. Users with the
+            // RouterOS default server "all"/empty are not tied to a server and
+            // therefore are not counted in any per-server card.
             $usersByServer = [];
-            $allServerUsers = 0;
             $activeByServer = [];
             $api = $this->connect($session);
             if ($api instanceof RouterosAPI) {
@@ -122,9 +122,7 @@ final class DashboardAjaxService
                             continue;
                         }
                         $serverName = trim((string)($userRow['server'] ?? ''));
-                        if ($serverName === '' || strtolower($serverName) === 'all') {
-                            $allServerUsers++;
-                        } else {
+                        if ($serverName !== '' && strtolower($serverName) !== 'all') {
                             $usersByServer[$serverName] = ($usersByServer[$serverName] ?? 0) + 1;
                         }
                     }
@@ -157,9 +155,7 @@ final class DashboardAjaxService
                     'today_sum_fmt' => $currency . ' ' . number_format($stats ? (float)$stats['today_sum'] : 0.0, $decimals, ',', '.'),
                     'month_count' => $stats ? (int)$stats['month_count'] : 0,
                     'month_sum_fmt' => $currency . ' ' . number_format($stats ? (float)$stats['month_sum'] : 0.0, $decimals, ',', '.'),
-                    'specific_users' => $specificUsers,
-                    'all_users' => $allServerUsers,
-                    'total_users' => $specificUsers + $allServerUsers,
+                    'total_users' => $specificUsers,
                     'active_users' => $activeByServer[(string)$name] ?? 0,
                 ];
             }

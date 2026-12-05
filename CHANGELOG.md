@@ -4,6 +4,24 @@ All notable changes to this edition. This project is based on Mikhmon v3 by
 Laksamadi Guko and is maintained by **GHAIB.NET**.
 Developer: **quiqxiq**.
 
+## [5.0.9] — 2026-12-05
+
+### Per-server user KPI semantics + softer light-theme text
+
+- Per-server dashboard cards now count **only users explicitly assigned to
+  that hotspot server** (`/ip/hotspot/user/print` field `server`). Users with
+  the RouterOS default server `all`/empty are not tied to a server and are no
+  longer counted anywhere; active user count remains the active sessions on
+  that server. Verified on the lab: two users assigned to `hs-ether2` + one
+  active showed `Total User: 2 / Active User: 1`, while an `all` user was
+  ignored.
+- Light themes (white/light, blue, green, pink): replaced the harsh pure-black
+  text from 5.0.4–5.0.8 with a consistent dark slate palette — main text
+  `#1f2937`, secondary/muted `#374151`; sidebar headings remain normal text,
+  muted labels no longer forced to black. Icons stay solid. Dark theme is
+  unchanged. Checked visually with headless Chrome on light and blue themes.
+- `composer qa` green: 227 tests, 1557 assertions.
+
 ## [5.0.8] — 2026-12-05
 
 ### Dashboard per-server KPI: total & active users

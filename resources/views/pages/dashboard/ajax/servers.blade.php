@@ -15,7 +15,6 @@
                                 <div style="font-size:12px;">Month: <b>{{ $srv['month_sum_fmt'] }}</b> ({{ number_format($srv['month_count'], 0, ',', '.') }})</div>
                                 <div style="font-size:12px;margin-top:6px;padding-top:5px;border-top:1px solid rgba(255,255,255,.35);">
                                     <i class="fa fa-users"></i> Total User: <b>{{ number_format($srv['total_users'], 0, ',', '.') }}</b>
-                                    <span style="opacity:.85;">({{ number_format($srv['specific_users'], 0, ',', '.') }} server + {{ number_format($srv['all_users'], 0, ',', '.') }} semua server)</span>
                                 </div>
                                 <div style="font-size:12px;"><i class="fa fa-laptop"></i> Active User: <b>{{ number_format($srv['active_users'], 0, ',', '.') }}</b></div>
                             </a>

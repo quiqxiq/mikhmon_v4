@@ -107,8 +107,6 @@ final class HotspotServerResolverTest extends TestCase
                     'today_sum_fmt' => 'Rp 8.000',
                     'month_count' => 10,
                     'month_sum_fmt' => 'Rp 45.000',
-                    'specific_users' => 3,
-                    'all_users' => 2,
                     'total_users' => 5,
                     'active_users' => 1,
                 ],
