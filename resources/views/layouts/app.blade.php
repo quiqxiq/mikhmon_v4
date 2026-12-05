@@ -1,6 +1,6 @@
 @php
     $themeName = $theme ?? 'dark';
-    $root = dirname(__DIR__, 3);
+    $root = dirname(__DIR__, 3) . '/public';
 @endphp
 <!DOCTYPE html>
 <html>

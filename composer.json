@@ -44,11 +44,13 @@
     "file-size": "php tools/check-file-size.php",
     "file-size:report": "php tools/check-file-size.php --report",
     "url-contract": "php tools/url-contract.php",
+    "structure": "php tools/check-structure.php",
     "qa": [
       "@lint",
       "@cs:check",
       "@stan",
       "@file-size",
+      "@structure",
       "@url-contract",
       "@test"
     ]

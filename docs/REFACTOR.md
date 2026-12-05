@@ -51,6 +51,7 @@ Key decisions:
 composer lint          # php -l on tracked PHP files
 composer cs:check      # PHP-CS-Fixer (PSR-12 + strict types) dry run
 composer stan          # PHPStan level 5 (baseline for legacy code)
+composer structure     # target layout gate (public-only entries, thin shims)
 composer file-size     # readability gate
 composer url-contract  # legacy URL contract check
 composer qa            # all of the above + PHPUnit
