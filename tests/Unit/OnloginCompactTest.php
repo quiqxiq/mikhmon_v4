@@ -37,6 +37,12 @@ final class OnloginCompactTest extends TestCase
         $this->assertStringContainsString('$sv = "all"', $onlogin);
         $this->assertStringContainsString('start-date=$dt', $onlogin);
         $this->assertStringContainsString(':if ($uc = "vc" or $uc = "up" or $c = "")', $onlogin);
+        // RouterOS v6 scripting fixes: :pick (not the invalid :pic) and the
+        // textual and/or operators (&&/|| are not accepted by older v6).
+        $this->assertStringContainsString(':local uc [:pick $c 0 2];', $onlogin);
+        $this->assertStringNotContainsString(':pic ', $onlogin);
+        $this->assertStringNotContainsString('&&', $onlogin);
+        $this->assertStringNotContainsString('||', $onlogin);
         $this->assertLessThan(1800, strlen($onlogin));
     }
 

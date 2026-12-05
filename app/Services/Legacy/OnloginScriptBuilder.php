@@ -240,9 +240,9 @@ ROS;
         $recordAndHook = '';
         if ($shouldRecord) {
             $recordAndHook = ':local sv ""; '
-                . ':foreach u in=[/ip hotspot user find where name="$user"] do={:local us ([/ip hotspot user get $u server] . ""); :if ($us != "" && $us != "all") do={:set sv $us}}; '
-                . ':if ([:len $sv] = 0 || $sv = "all") do={:foreach a in=[/ip hotspot active find where user="$user"] do={:local as ([/ip hotspot active get $a server] . ""); :if ($as != "" && $as != "all") do={:set sv $as}}}; '
-                . ':local si ($interface . ""); :if (( [:len $sv] = 0 || $sv = "all" ) && [:len $si] > 0) do={:foreach h in=[/ip hotspot find where interface="$si"] do={:set sv ([/ip hotspot get $h name] . "")}}; '
+                . ':foreach u in=[/ip hotspot user find where name="$user"] do={:local us ([/ip hotspot user get $u server] . ""); :if ($us != "" and $us != "all") do={:set sv $us}}; '
+                . ':if ([:len $sv] = 0 or $sv = "all") do={:foreach a in=[/ip hotspot active find where user="$user"] do={:local as ([/ip hotspot active get $a server] . ""); :if ($as != "" and $as != "all") do={:set sv $as}}}; '
+                . ':local si ($interface . ""); :if (( [:len $sv] = 0 or $sv = "all" ) and [:len $si] > 0) do={:foreach h in=[/ip hotspot find where interface="$si"] do={:set sv ([/ip hotspot get $h name] . "")}}; '
                 . ':if ($sv = "all") do={:set sv ""}; '
                 . ':local mc $"mac-address"; '
                 . ':local tm [/system clock get time]; '
@@ -252,7 +252,7 @@ ROS;
         }
 
         return $put . '{:local c [/ip hotspot user get [find where name=$user] comment]; '
-            . ':local uc [:pic $c 0 2]; '
+            . ':local uc [:pick $c 0 2]; '
             . ':if ($uc = "vc" or $uc = "up" or $c = "") do={'
             . ':local dt [/system clock get date]; '
             . ':local tm2 [/system clock get time]; '

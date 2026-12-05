@@ -4,6 +4,20 @@ All notable changes to this edition. This project is based on Mikhmon v3 by
 Laksamadi Guko and is maintained by **GHAIB.NET**.
 Developer: **quiqxiq**.
 
+## [5.0.6] — 2026-12-05
+
+### RouterOS v6 on-login fix
+
+- Fixed the v6 compact on-login generator: `:pic` (invalid RouterOS
+  function) is now `:pick`. A scripting error in the profile on-login can make
+  the Hotspot login session end immediately.
+- Replaced `&&`/`||` with the text operators `and`/`or` in the generated v6
+  script for compatibility with older RouterOS 6 releases.
+- Added regression assertions to `OnloginCompactTest` (no `:pic`, no `&&`/`||`,
+  `:pick` present). RouterOS 7 generation is unchanged.
+- Existing v6 profiles must be re-saved (or recreated) from the profile page to
+  regenerate their on-login script with the fix.
+
 ## [5.0.5] — 2026-12-05
 
 ### UI contrast (light/white themes)
