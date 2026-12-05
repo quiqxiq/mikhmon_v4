@@ -4,6 +4,22 @@ All notable changes to this edition. This project is based on Mikhmon v3 by
 Laksamadi Guko and is maintained by **GHAIB.NET**.
 Developer: **quiqxiq**.
 
+## [5.0.11] — 2026-12-05
+
+### Consistent white text on colored cards/buttons (admin pages included)
+
+- All text and icons inside colored `.box` cards are now white on light
+  themes, not only KPI links: admin session cards (Router List on
+  `admin.php?id=sessions`), settings status cards and similar.
+- Colored buttons and the login button (`.btn`/`.btn-login` with a color
+  background, except `bg-light`/`bg-white`) now use white text on light
+  themes, fixing the dark "Login" label on the blue button.
+- Checked with headless Chrome: admin sessions, settings, template editor,
+  login page and the dashboard (light/blue themes); dark theme unchanged.
+- Also removed a test leftover session in the local DB and made the writer
+  test delete its temporary `__unit_writer__` session in `tearDown`.
+- `composer qa` green: 227 tests, 1557 assertions.
+
 ## [5.0.10] — 2026-12-05
 
 ### Colored KPI cards keep white text on light themes

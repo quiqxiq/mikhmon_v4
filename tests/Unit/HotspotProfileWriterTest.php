@@ -15,6 +15,14 @@ require_once __DIR__ . '/../../bootstrap/app.php';
  */
 final class HotspotProfileWriterTest extends TestCase
 {
+    protected function tearDown(): void
+    {
+        if (function_exists('mikhmon_session_delete')) {
+            \mikhmon_session_delete('__unit_writer__');
+        }
+        parent::tearDown();
+    }
+
     /**
      * @param array<int,array<int,string>> $calls
      */

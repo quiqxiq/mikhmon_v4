@@ -632,3 +632,61 @@ body.mm-theme-pink :is(.box.bg-blue, .box.bg-green, .box.bg-yellow, .box.bg-red,
   .box.bg-info, .box.bg-secondary) > a * {
   color: #fff !important;
 }
+
+/* All text/icons inside colored boxes (admin session cards, settings status
+ * cards, etc.) are white on light themes, matching KPI/per-server cards.
+ * Form controls are excluded so inputs remain readable. */
+body.mm-theme-light :is(.box.bg-blue, .box.bg-green, .box.bg-yellow, .box.bg-red,
+  .box.bg-indigo, .box.bg-purple, .box.bg-pink, .box.bg-orange, .box.bg-teal,
+  .box.bg-cyan, .box.bg-light-blue, .box.bg-grey, .box.bg-grey-dark,
+  .box.bg-primary, .box.bg-success, .box.bg-danger, .box.bg-warning,
+  .box.bg-info, .box.bg-secondary),
+body.mm-theme-blue :is(.box.bg-blue, .box.bg-green, .box.bg-yellow, .box.bg-red,
+  .box.bg-indigo, .box.bg-purple, .box.bg-pink, .box.bg-orange, .box.bg-teal,
+  .box.bg-cyan, .box.bg-light-blue, .box.bg-grey, .box.bg-grey-dark,
+  .box.bg-primary, .box.bg-success, .box.bg-danger, .box.bg-warning,
+  .box.bg-info, .box.bg-secondary),
+body.mm-theme-green :is(.box.bg-blue, .box.bg-green, .box.bg-yellow, .box.bg-red,
+  .box.bg-indigo, .box.bg-purple, .box.bg-pink, .box.bg-orange, .box.bg-teal,
+  .box.bg-cyan, .box.bg-light-blue, .box.bg-grey, .box.bg-grey-dark,
+  .box.bg-primary, .box.bg-success, .box.bg-danger, .box.bg-warning,
+  .box.bg-info, .box.bg-secondary),
+body.mm-theme-pink :is(.box.bg-blue, .box.bg-green, .box.bg-yellow, .box.bg-red,
+  .box.bg-indigo, .box.bg-purple, .box.bg-pink, .box.bg-orange, .box.bg-teal,
+  .box.bg-cyan, .box.bg-light-blue, .box.bg-grey, .box.bg-grey-dark,
+  .box.bg-primary, .box.bg-success, .box.bg-danger, .box.bg-warning,
+  .box.bg-info, .box.bg-secondary) {
+  color: #fff !important;
+}
+
+body.mm-theme-light :is(.box.bg-blue, .box.bg-green, .box.bg-yellow, .box.bg-red,
+  .box.bg-indigo, .box.bg-purple, .box.bg-pink, .box.bg-orange, .box.bg-teal,
+  .box.bg-cyan, .box.bg-light-blue, .box.bg-grey, .box.bg-grey-dark,
+  .box.bg-primary, .box.bg-success, .box.bg-danger, .box.bg-warning,
+  .box.bg-info, .box.bg-secondary) :not(input):not(select):not(textarea):not(.btn):not(option),
+body.mm-theme-blue :is(.box.bg-blue, .box.bg-green, .box.bg-yellow, .box.bg-red,
+  .box.bg-indigo, .box.bg-purple, .box.bg-pink, .box.bg-orange, .box.bg-teal,
+  .box.bg-cyan, .box.bg-light-blue, .box.bg-grey, .box.bg-grey-dark,
+  .box.bg-primary, .box.bg-success, .box.bg-danger, .box.bg-warning,
+  .box.bg-info, .box.bg-secondary) :not(input):not(select):not(textarea):not(.btn):not(option),
+body.mm-theme-green :is(.box.bg-blue, .box.bg-green, .box.bg-yellow, .box.bg-red,
+  .box.bg-indigo, .box.bg-purple, .box.bg-pink, .box.bg-orange, .box.bg-teal,
+  .box.bg-cyan, .box.bg-light-blue, .box.bg-grey, .box.bg-grey-dark,
+  .box.bg-primary, .box.bg-success, .box.bg-danger, .box.bg-warning,
+  .box.bg-info, .box.bg-secondary) :not(input):not(select):not(textarea):not(.btn):not(option),
+body.mm-theme-pink :is(.box.bg-blue, .box.bg-green, .box.bg-yellow, .box.bg-red,
+  .box.bg-indigo, .box.bg-purple, .box.bg-pink, .box.bg-orange, .box.bg-teal,
+  .box.bg-cyan, .box.bg-light-blue, .box.bg-grey, .box.bg-grey-dark,
+  .box.bg-primary, .box.bg-success, .box.bg-danger, .box.bg-warning,
+  .box.bg-info, .box.bg-secondary) :not(input):not(select):not(textarea):not(.btn):not(option) {
+  color: #fff !important;
+}
+
+/* Colored buttons (including the login button) keep white text on light
+ * themes; .bg-light/.bg-white buttons keep dark text. */
+body.mm-theme-light :is(.btn, .btn-login)[class*="bg-"]:not(.bg-light):not(.bg-white),
+body.mm-theme-blue :is(.btn, .btn-login)[class*="bg-"]:not(.bg-light):not(.bg-white),
+body.mm-theme-green :is(.btn, .btn-login)[class*="bg-"]:not(.bg-light):not(.bg-white),
+body.mm-theme-pink :is(.btn, .btn-login)[class*="bg-"]:not(.bg-light):not(.bg-white) {
+  color: #fff !important;
+}
