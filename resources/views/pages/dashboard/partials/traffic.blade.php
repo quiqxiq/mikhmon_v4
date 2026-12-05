@@ -23,6 +23,7 @@
                 reloadMs: {{ (int)$auto_reload_ms }}
             };
         </script>
-        <script src="js/dashboard-traffic.js"></script>
+        @php $trafficJs = dirname(__DIR__, 5) . '/public/js/dashboard-traffic.js'; @endphp
+        <script src="js/dashboard-traffic.js?v={{ is_file($trafficJs) ? filemtime($trafficJs) : '1' }}"></script>
     </div>
 </div>

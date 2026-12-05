@@ -18,7 +18,8 @@
                     loadingLabel: {!! json_encode($loading_interface_label) !!}
                 };
             </script>
-            <script src="js/traffic-monitor.js"></script>
+            @php $monitorJs = dirname(__DIR__, 4) . '/public/js/traffic-monitor.js'; @endphp
+            <script src="js/traffic-monitor.js?v={{ is_file($monitorJs) ? filemtime($monitorJs) : '1' }}"></script>
             <div class="col-12" id="trafficMonitor"></div>
         </div>
     </div>
