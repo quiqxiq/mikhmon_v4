@@ -18,6 +18,38 @@ use RouterosAPI;
 final class DashboardService
 {
     /**
+     * Filter /interface/print rows to Ethernet interfaces and return names.
+     *
+     * RouterOS marks physical Ethernet ports with type "ether" (both RouterOS
+     * 6 and 7); older cached rows may omit the type, in which case the
+     * conventional "ether*" name prefix is used.
+     *
+     * @param array<int,mixed> $rows
+     * @return array<int,string>
+     */
+    public static function ethernetInterfaceNames(array $rows): array
+    {
+        $names = [];
+        foreach ($rows as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $name = trim((string)($row['name'] ?? ''));
+            if ($name === '') {
+                continue;
+            }
+            $type = strtolower(trim((string)($row['type'] ?? '')));
+            $isEthernet = in_array($type, ['ether', 'ethernet'], true)
+                || ($type === '' && stripos($name, 'ether') === 0);
+            if ($isEthernet && !in_array($name, $names, true)) {
+                $names[] = $name;
+            }
+        }
+
+        return $names;
+    }
+
+    /**
      * @param array<string,mixed> $context
      * @return array<string,mixed>
      */
@@ -129,26 +161,19 @@ final class DashboardService
         $interfaces = [];
         if ($api->connected) {
             try {
-                $ifaceRead = mikhmon_router_cached($api, $session, '/interface/print', ['.proplist' => 'name'], 120);
+                $ifaceRead = mikhmon_router_cached($api, $session, '/interface/print', ['.proplist' => 'name,type'], 120);
                 $interfaces = (array)$ifaceRead['data'];
             } catch (\Throwable $e) {
                 $interfaces = [];
             }
             $api->disconnect();
         }
+        // Traffic chart is for Ethernet interfaces only (user request):
+        // bridges/vlans/wlan/pppoe are not selectable in the dashboard card.
+        $interfaceNames = self::ethernetInterfaceNames($interfaces);
         $iface = $context['iface'] ?? '';
         $ifaceIndex = (is_numeric($iface) && (int)$iface > 0) ? ((int)$iface - 1) : 0;
-        if (isset($interfaces[$ifaceIndex]['name'])) {
-            $interface = (string)$interfaces[$ifaceIndex]['name'];
-        } elseif (isset($interfaces[0]['name'])) {
-            $interface = (string)$interfaces[0]['name'];
-        }
-        $interfaceNames = [];
-        foreach ($interfaces as $row) {
-            if (is_array($row) && isset($row['name']) && $row['name'] !== '') {
-                $interfaceNames[] = (string)$row['name'];
-            }
-        }
+        $interface = $interfaceNames[$ifaceIndex] ?? ($interfaceNames[0] ?? '');
 
         $sessionDate = isset($clock['date']) ? \App\Support\RecordParser::dateKey((string)$clock['date']) : null;
         $_SESSION[$session . 'sdate'] = $sessionDate !== null ? $sessionDate : date('Y-m-d');

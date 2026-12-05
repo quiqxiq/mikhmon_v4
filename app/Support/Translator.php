@@ -33,6 +33,12 @@ final class Translator
             if (is_file($base . '/bootstrap/legacy/lang.php')) {
                 include $base . '/bootstrap/legacy/lang.php';
             }
+            // Deterministic language override (tests/dev); production keeps the
+            // language persisted by the settings switcher.
+            $envLang = getenv('MIKHMON_LANG');
+            if (is_string($envLang) && $envLang !== '') {
+                $langid = $envLang;
+            }
             $langFile = $base . '/resources/lang/' . (string)$langid . '.php';
             if (is_file($langFile)) {
                 include $langFile;

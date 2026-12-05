@@ -7,5 +7,6 @@
   </testsuites>
   <php>
     <env name="MIKHMON_LOG_LEVEL" value="error" />
+    <env name="MIKHMON_LANG" value="id" />
   </php>
 </phpunit>

@@ -74,6 +74,8 @@ if (!function_exists('t')) {
     }
 }
 
+require_once __DIR__ . '/compat.php';
+
 if (isset($_GET['session']) && class_exists('\\App\\Support\\ResultCache')) {
     $mikhmon_mutation_keys = [
         'remove-hotspot-user', 'remove-hotspot-users', 'remove-hotspot-user-by-comment',

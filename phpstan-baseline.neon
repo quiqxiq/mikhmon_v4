@@ -7,24 +7,6 @@ parameters:
 			path: app/Database/Migrator.php
 
 		-
-			message: '#^Function mikhmon_e not found\.$#'
-			identifier: function.notFound
-			count: 2
-			path: app/Http/Controllers/ReportController.php
-
-		-
-			message: '#^Function mikhmon_e not found\.$#'
-			identifier: function.notFound
-			count: 2
-			path: app/Http/Controllers/SellingController.php
-
-		-
-			message: '#^Function mikhmon_source_badge not found\.$#'
-			identifier: function.notFound
-			count: 1
-			path: app/Http/Controllers/SellingController.php
-
-		-
 			message: '#^Variable \$job might not be defined\.$#'
 			identifier: variable.undefined
 			count: 1
@@ -115,24 +97,6 @@ parameters:
 			path: app/Services/Report/PrintReportService.php
 
 		-
-			message: '#^Function mikhmon_money not found\.$#'
-			identifier: function.notFound
-			count: 3
-			path: app/Services/Report/PrintReportService.php
-
-		-
-			message: '#^Function mikhmon_e not found\.$#'
-			identifier: function.notFound
-			count: 1
-			path: app/Services/Report/SellingReportService.php
-
-		-
-			message: '#^Function mikhmon_money not found\.$#'
-			identifier: function.notFound
-			count: 6
-			path: app/Services/Report/SellingReportService.php
-
-		-
 			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
@@ -197,12 +161,6 @@ parameters:
 			identifier: notIdentical.alwaysTrue
 			count: 1
 			path: app/Support/SalesFilter.php
-
-		-
-			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: app/Support/Translator.php
 
 		-
 			message: '#^Function view\(\) should return Illuminate\\View\\View but returns Illuminate\\Contracts\\View\\View\.$#'

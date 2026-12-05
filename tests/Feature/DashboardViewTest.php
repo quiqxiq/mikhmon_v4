@@ -82,4 +82,17 @@ final class DashboardViewTest extends TestCase
         $this->assertStringNotContainsString('<script>alert(1)</script>', $html);
         $this->assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $html);
     }
+    public function testDashboardInterfaceListKeepsOnlyEthernet(): void
+    {
+        $names = \App\Services\Dashboard\DashboardService::ethernetInterfaceNames([
+            ['name' => 'ether1', 'type' => 'ether'],
+            ['name' => 'wlan1', 'type' => 'wlan'],
+            ['name' => 'bridge-local', 'type' => 'bridge'],
+            ['name' => 'vlan10', 'type' => 'vlan'],
+            ['name' => 'ether2'],
+            ['name' => 'ether1', 'type' => 'ether'],
+        ]);
+
+        $this->assertSame(['ether1', 'ether2'], $names);
+    }
 }

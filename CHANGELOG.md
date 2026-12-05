@@ -4,6 +4,29 @@ All notable changes to this edition. This project is based on Mikhmon v3 by
 Laksamadi Guko and is maintained by **GHAIB.NET**.
 Developer: **quiqxiq**.
 
+## [5.0.3] — 2026-12-05
+
+### Bug fixes
+
+- Fatal `Call to undefined function mikhmon_safe_session_row()` on selling
+  reports: the legacy helper shims were only loaded by some entries. A central
+  compatibility loader (`bootstrap/compat.php`, required from
+  `bootstrap/app.php`) now registers the helper functions
+  (`mikhmon_safe_session_row`, `mikhmon_live_sales_rows`,
+  `mikhmon_v3_onlogin_script`, session/sales helpers, RouterOS client, ...)
+  for **every** entry point. `?report=selling&session=parto` renders again.
+- Dashboard traffic card lists **Ethernet interfaces only** (`type=ether`);
+  cached rows without a type fall back to the `ether*` name prefix. Bridges,
+  VLANs, WLAN and PPPoE interfaces are no longer offered in the traffic
+  selector.
+- Tests are now independent of the runtime language preference: PHPUnit sets
+  `MIKHMON_LANG=id` and `Translator` honours that override, so changing the
+  UI language in the app no longer breaks the test suite.
+
+Verified: every URL in the contract renders (71 pages, sessions
+`livebarokah` + `parto`, router offline): 0 fatal; `composer qa` green:
+223 tests, 1523 assertions.
+
 ## [5.0.2] — 2026-12-05
 
 ### Bug fixes
