@@ -96,7 +96,9 @@ final class HotspotProfileWriterTest extends TestCase
         $this->assertArrayNotHasKey('parent-queue', $profileAdd);
         $onLogin = (string)($profileAdd['on-login'] ?? '');
         $this->assertStringContainsString('#MMSRV1#', $onLogin);
-        $this->assertStringContainsString('where interface=$interface', $onLogin);
+        $this->assertStringContainsString('/ip hotspot user find where name="$user"', $onLogin);
+        $this->assertStringContainsString('/ip hotspot active find where user="$user"', $onLogin);
+        $this->assertStringContainsString('where interface="$mmif"', $onLogin);
         $this->assertStringContainsString('/system scheduler add', $onLogin);
         $this->assertStringNotContainsString('/system/scheduler', $onLogin);
         $this->assertStringNotContainsString(':pic ', $onLogin);

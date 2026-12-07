@@ -23,12 +23,12 @@ final class OnloginUpgrader
 
     public static function serverLookupSnippet(): string
     {
-        return ':local mmsrv ""; '
-            . ':foreach mmu in=[/ip hotspot user find where name="$user"] do={ :local mmus ([/ip hotspot user get $mmu server] . ""); :if ($mmus != "" && $mmus != "all") do={ :set mmsrv $mmus } }; '
-            . ':if ($mmsrv = "" || $mmsrv = "all") do={ :foreach mma in=[/ip hotspot active find where user="$user"] do={ :local mmas ([/ip hotspot active get $mma server] . ""); :if ($mmas != "" && $mmas != "all") do={ :set mmsrv $mmas } } }; '
-            . ':local mmif ($interface . ""); '
-            . ':if (($mmsrv = "" || $mmsrv = "all") && $mmif != "") do={ :foreach mmh in=[/ip hotspot find where interface="$mmif"] do={ :set mmsrv ([/ip hotspot get $mmh name] . "") } }; '
-            . ':if ($mmsrv = "all") do={ :set mmsrv "" }; ';
+        return \App\Services\Legacy\OnloginScriptBuilder::serverLookupSnippet('mmsrv');
+    }
+
+    private static function serverLookupSnippetFor(string $variable): string
+    {
+        return \App\Services\Legacy\OnloginScriptBuilder::serverLookupSnippet($variable);
     }
 
     /**
@@ -76,7 +76,25 @@ final class OnloginUpgrader
      */
     public static function upgradeScript(string $onlogin): ?string
     {
-        if ($onlogin === '' || strpos($onlogin, '|#MMSRV1#|') !== false) {
+        if ($onlogin === '') {
+            return null;
+        }
+
+        // Compact generator v1..v5.0.14: an interface-only lookup. It can
+        // attribute the record to the wrong/empty hotspot server, so repair it
+        // even though the script already contains the |#MMSRV1#| marker.
+        $interfaceOnly = ':local sv ""; :foreach h in=[/ip hotspot find where interface=$interface] do={:set sv ([/ip hotspot get $h name] . "")};';
+        if (strpos($onlogin, $interfaceOnly) !== false) {
+            $repaired = str_replace(
+                $interfaceOnly,
+                self::serverLookupSnippetFor('sv'),
+                $onlogin,
+            );
+
+            return $repaired === $onlogin ? null : $repaired;
+        }
+
+        if (strpos($onlogin, '|#MMSRV1#|') !== false) {
             return null;
         }
 
@@ -128,7 +146,7 @@ final class OnloginUpgrader
                 $result['profiles']++;
                 $name = (string)$profile['name'];
                 $onlogin = isset($profile['on-login']) ? (string)$profile['on-login'] : '';
-                if ($onlogin === '' || strpos($onlogin, '|#MMSRV1#|') !== false) {
+                if ($onlogin === '') {
                     $result['skipped']++;
                     continue;
                 }
