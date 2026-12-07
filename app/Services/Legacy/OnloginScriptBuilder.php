@@ -197,6 +197,47 @@ ROS;
     }
 
     /**
+     * Resolve the hotspot server that actually served the login.
+     *
+     * Order matters:
+     *   1. the user's configured `server` when it is not `all`;
+     *   2. the active session's `server` (matching the client address);
+     *   3. the interface lookup as a last resort.
+     *
+     * The interface-only lookup used by the first compact generator was wrong
+     * for bridges with use-ip-firewall and for setups where the on-login
+     * `$interface` is not the hotspot server interface. That made webhook rows
+     * land on one server or an empty server even when the session was on
+     * another hotspot server.
+     *
+     * @param string $variable result variable name (sv or mmsrv)
+     */
+    public static function serverLookupSnippet(string $variable = 'mmsrv'): string
+    {
+        if (preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $variable) !== 1) {
+            $variable = 'mmsrv';
+        }
+        $ref = '$' . $variable;
+
+        return ':local ' . $variable . ' ""; '
+            . ':foreach mmu in=[/ip hotspot user find where name="$user"] do={'
+            . ' :local mmus ([/ip hotspot user get $mmu server] . ""); '
+            . ' :if ($mmus != "" and $mmus != "all") do={ :set ' . $variable . ' $mmus } }; '
+            . ':if (' . $ref . ' = "" or ' . $ref . ' = "all") do={'
+            . ' :foreach mma in=[/ip hotspot active find where user="$user"] do={'
+            . ' :local mmas ([/ip hotspot active get $mma server] . ""); '
+            . ' :local mmad ([/ip hotspot active get $mma address] . ""); '
+            . ' :if (($mmad = $address or $mmad = "") and $mmas != "" and $mmas != "all") do={ :set ' . $variable . ' $mmas } } }; '
+            . ':local mmif ($interface . ""); '
+            . ':if ((' . $ref . ' = "" or ' . $ref . ' = "all") and $mmif != "") do={'
+            . ' :foreach mmh in=[/ip hotspot find where interface="$mmif"] do={'
+            . ' :local mmhs ([/ip hotspot get $mmh name] . ""); '
+            . ' :if ($mmhs != "") do={ :set ' . $variable . ' $mmhs } } }; '
+            . ':if (' . $ref . ' = "all") do={ :set ' . $variable . ' "" }; ';
+    }
+
+
+    /**
      * Compact on-login for legacy RouterOS 6, whose profile on-login field
      * rejects the full expiry logic once a webhook is added.
      *
@@ -235,8 +276,10 @@ ROS;
 
         // Several variables available on ROS6 are missing/empty on ROS7:
         // $server, $comment and $profile are empty on 7.22/7.24. Resolve the
-        // server from the hotspot interface and the comment from the user row,
-        // which works on every tested RouterOS version (v6.49 and v7.22/7.24).
+        // server from the user/active session first and fall back to the
+        // hotspot interface. An interface-only lookup attributes all records
+        // to the wrong server when the interface is a bridge slave or when
+        // multiple hotspot servers exist.
         $recordMode = in_array($expmode, ['remc', 'ntfc'], true);
         $action = $mode === 'remove'
             ? '"/ip hotspot user remove [find name=" . $user . "]; /ip hotspot active remove [find user=" . $user . "]")'
@@ -244,8 +287,8 @@ ROS;
 
         $body = ':local c [/ip hotspot user get [find where name=$user] comment]; '
             . ':if ([:pick $c 0 2] = "vc" or [:pick $c 0 2] = "up" or $c = "") do={ '
-            . ':local sv ""; :foreach h in=[/ip hotspot find where interface=$interface] do={:set sv ([/ip hotspot get $h name] . "")}; '
-            . ':local mac $"mac-address"; :local dt [/system clock get date]; :local tm [/system clock get time]; ';
+            . ':local mac $"mac-address"; :local dt [/system clock get date]; :local tm [/system clock get time]; '
+            . self::serverLookupSnippet('sv');
 
         if ($recordMode) {
             $body .= ':local sname "$dt-|-$tm-|-$user-|-' . $price . '-|-$address-|-$mac-|-' . $validity

@@ -14,8 +14,36 @@ Variant branch based on v5.0.12:
   contract on this branch.
 - Adds the `db:import-config` command from v5.0.13 (legacy `config.php` to
   SQLite sessions/admin).
-- Tests/docs updated; `composer qa` green (212 tests, 1479 assertions).
-- Includes the v5.0.14 `.htaccess` asset-routing fix for subfolder deployments.
+- Tests/docs updated; `composer qa` green (214 tests, 1499 assertions).
+- Includes the v5.0.14 `.htaccess` asset-routing fix and the v5.0.15
+  per-server attribution fix.
+
+## [5.0.15] — 2026-12-07
+
+### Fix: per-server attribution in webhook/sync records
+
+The first compact on-login generator resolved the hotspot server only from
+`$interface`. It lost the older resolver order used by 99barokah/parto:
+
+1. user's configured `server` (not `all`);
+2. active session's `server` (matched by client address);
+3. hotspot server bound to `$interface`.
+
+With a bridge (`use-ip-firewall`), a bridge slave interface, or a login before
+the active row was visible, records could be written to the wrong server or
+with an empty `server_name`. Mixed profile generations (some profiles saved
+before the compact generator, some after) made reports appear to land on only
+one/some servers.
+
+- Restored the robust resolver in `ServerLookupSnippet`, reused by the compact
+  generator and the on-login upgrader.
+- `router:onlogin-upgrade` now repairs profiles that already contain
+  `|#MMSRV1#|` but still use the interface-only compact lookup; backup is
+  created before apply.
+- Existing historical rows with wrong/empty server names are not rewritten
+  automatically; new logins after repair are accurate.
+- Added regression tests, including RouterOS `:set name $value` syntax.
+- `composer qa` green: 234 tests, 1621 assertions.
 
 ## [5.0.14] — 2026-12-06
 

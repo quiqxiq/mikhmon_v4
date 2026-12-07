@@ -50,4 +50,19 @@ final class OnloginUpgraderTest extends TestCase
         $this->assertNull(OnloginUpgrader::upgradeScript(':local sname "x|#MMSRV1#|$mmsrv";'));
         $this->assertNull(OnloginUpgrader::upgradeScript(':put "custom";'));
     }
+
+    public function testRepairsCompactInterfaceOnlyServerLookup(): void
+    {
+        $old = ':local sv ""; :foreach h in=[/ip hotspot find where interface=$interface] do={:set sv ([/ip hotspot get $h name] . "")}; '
+            . ':local sname "$date-|-$time-|-$user-|-$price-|-$address-|-$mac-|-$validity-|-$profile-|-$comment|#MMSRV1#|$sv"; /system script add name=$sname comment=mikhmon';
+        $new = OnloginUpgrader::upgradeScript($old);
+
+        $this->assertNotNull($new);
+        $this->assertStringNotContainsString('where interface=$interface', $new);
+        $this->assertStringContainsString('/ip hotspot user find where name="$user"', $new);
+        $this->assertStringContainsString('/ip hotspot active find where user="$user"', $new);
+        $this->assertStringContainsString('where interface="$mmif"', $new);
+        $this->assertStringContainsString('|#MMSRV1#|$sv', $new);
+        $this->assertStringNotContainsString(':set $', $new);
+    }
 }

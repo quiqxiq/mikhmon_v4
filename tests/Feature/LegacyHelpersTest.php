@@ -162,7 +162,9 @@ final class LegacyHelpersTest extends TestCase
         $this->assertStringContainsString('mmwhurl', $compact);
         $this->assertStringContainsString('/system script add', $compact);
         $this->assertStringContainsString(':local c [/ip hotspot user get [find where name=$user] comment]', $compact);
-        $this->assertStringContainsString('where interface=$interface', $compact);
+        $this->assertStringContainsString('/ip hotspot user find where name="$user"', $compact);
+        $this->assertStringContainsString('/ip hotspot active find where user="$user"', $compact);
+        $this->assertStringContainsString('where interface="$mmif"', $compact);
         $this->assertStringContainsString(':put (",remc,1000,1d,,,Disable,");', $compact);
 
         $bg = mikhmon_v3_bgservice_script('profile-x', 'remove');

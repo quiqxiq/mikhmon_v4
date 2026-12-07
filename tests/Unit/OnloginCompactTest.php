@@ -27,10 +27,14 @@ final class OnloginCompactTest extends TestCase
         // $comment/$server/$profile are empty on ROS 7.22/7.24, so the comment
         // is looked up from the user row and the server from $interface.
         $this->assertStringContainsString(':local c [/ip hotspot user get [find where name=$user] comment]', $onlogin);
-        $this->assertStringContainsString('where interface=$interface', $onlogin);
+        $this->assertStringContainsString('/ip hotspot user find where name="$user"', $onlogin);
+        $this->assertStringContainsString('/ip hotspot active find where user="$user"', $onlogin);
+        $this->assertStringContainsString('where interface="$mmif"', $onlogin);
+        $this->assertStringContainsString(':local sv ""', $onlogin);
         $this->assertStringContainsString(':local mac $"mac-address"', $onlogin);
         $this->assertStringContainsString('-|-$c|#MMSRV1#|$sv', $onlogin);
-        $this->assertStringContainsString(':set sv ([/ip hotspot get $h name] . "")', $onlogin);
+        $this->assertStringContainsString(':local mmhs ([/ip hotspot get $mmh name] . "")', $onlogin);
+        $this->assertStringContainsString(':set sv $mmhs', $onlogin);
         $this->assertStringContainsString('start-date=$dt', $onlogin);
         // Regression: user comment must carry the real scheduler next-run, not
         // the login time; legacy expiry monitors parse date-like comments.
@@ -45,7 +49,7 @@ final class OnloginCompactTest extends TestCase
         $this->assertStringNotContainsString('&&', $onlogin);
         $this->assertStringNotContainsString('||', $onlogin);
         $this->assertStringNotContainsString('/system/scheduler', $onlogin);
-        $this->assertLessThan(1300, strlen($onlogin));
+        $this->assertLessThan(1900, strlen($onlogin));
     }
 
     public function testCompactRos6NonRecordModeSkipsScriptAndWebhook(): void
@@ -109,5 +113,22 @@ final class OnloginCompactTest extends TestCase
         $this->assertStringContainsString(':local ex [/system scheduler get [find where name=$user] next-run];', $onlogin);
         $this->assertStringContainsString('/ip hotspot user set comment=$ex [find where name=$user];', $onlogin);
         $this->assertStringNotContainsString('/ip hotspot user set comment="$dt $tm"', $onlogin);
+    }
+
+    public function testCompactServerLookupUsesUserAndActiveBeforeInterface(): void
+    {
+        $onlogin = \mikhmon_v3_compact_onlogin(1000, '1d', 'p', '', '', 'remove');
+
+        $this->assertLessThan(
+            strpos($onlogin, '/ip hotspot active find where user="$user"'),
+            strpos($onlogin, '/ip hotspot user find where name="$user"'),
+        );
+        $this->assertLessThan(
+            strpos($onlogin, '/ip hotspot find where interface="$mmif"'),
+            strpos($onlogin, '/ip hotspot active find where user="$user"'),
+        );
+        $this->assertStringContainsString('|#MMSRV1#|$sv', $onlogin);
+        $this->assertStringNotContainsString(':set $', $onlogin);
+        $this->assertStringNotContainsString(':local $', $onlogin);
     }
 }
